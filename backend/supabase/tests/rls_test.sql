@@ -231,7 +231,7 @@ select results_eq(
        and has_function_privilege('anon', p.oid, 'execute')
      order by 1 $$,
   array['is_moderator', 'is_pattern_code', 'is_public_app', 'is_reserved_code',
-        'leaderboard', 'lookup_code', 'normalize_name', 'recent_reports'],
+        'leaderboard', 'lookup_code', 'normalize_name', 'recent_reports', 'top_sharers'],
   'anon can execute exactly the public read functions'
 );
 select results_eq(
@@ -239,9 +239,10 @@ select results_eq(
      where p.pronamespace = 'public'::regnamespace
        and has_function_privilege('authenticated', p.oid, 'execute')
      order by 1 $$,
-  array['approve_post', 'is_moderator', 'is_pattern_code', 'is_public_app', 'is_reserved_code',
-        'leaderboard', 'lookup_code', 'normalize_name', 'recent_reports', 'reject_post', 'remove_app'],
-  'signed-in users can additionally call only the moderation functions (which check the role inside)'
+  array['approve_post', 'claim_referral', 'is_moderator', 'is_pattern_code', 'is_public_app', 'is_reserved_code',
+        'leaderboard', 'lookup_code', 'normalize_name', 'recent_reports', 'record_share', 'reject_post',
+        'remove_app', 'top_sharers'],
+  'signed-in users can additionally call only moderation (role checked inside) and sharing functions'
 );
 
 select * from finish();
