@@ -30,7 +30,11 @@ revoke all on all tables in schema public from anon, authenticated;
 alter default privileges for role postgres in schema public
   revoke all on tables from anon, authenticated;
 alter default privileges for role postgres in schema public
-  revoke execute on functions from anon, authenticated, public;
+  revoke execute on functions from anon, authenticated;
+-- "Every role may execute new functions" is a GLOBAL Postgres default; it can
+-- only be removed globally (a per-schema revoke silently does nothing).
+alter default privileges for role postgres
+  revoke execute on functions from public;
 
 -- Nothing in `private` is callable by clients.
 revoke execute on all functions in schema private from public, anon, authenticated;
@@ -41,6 +45,10 @@ alter default privileges for role postgres in schema private
 revoke execute on function public.handle_new_auth_user()     from public, anon, authenticated;
 revoke execute on function public.short_codes_immutable()    from public, anon, authenticated;
 revoke execute on function public.touch_updated_at()         from public, anon, authenticated;
+revoke execute on function public.is_pattern_code(text)      from public;
+revoke execute on function public.is_reserved_code(text)     from public;
+grant  execute on function public.is_pattern_code(text)      to anon, authenticated;
+grant  execute on function public.is_reserved_code(text)     to anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Moderator check

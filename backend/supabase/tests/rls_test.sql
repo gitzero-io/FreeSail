@@ -6,7 +6,7 @@
 -- (that's where auth.uid() reads it from).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(35);
+select plan(37);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures (as postgres)
@@ -220,6 +220,29 @@ select throws_ok(
   '42501', null, 'moderator writes go through backend functions, not direct table updates'
 );
 reset role;
+
+-- ---------------------------------------------------------------------------
+-- Function privileges: the complete list clients can call. A new function
+-- that shows up here by accident fails this test.
+-- ---------------------------------------------------------------------------
+select results_eq(
+  $$ select p.proname::text collate "default" from pg_proc p
+     where p.pronamespace = 'public'::regnamespace
+       and has_function_privilege('anon', p.oid, 'execute')
+     order by 1 $$,
+  array['is_moderator', 'is_pattern_code', 'is_public_app', 'is_reserved_code',
+        'leaderboard', 'lookup_code', 'normalize_name', 'recent_reports'],
+  'anon can execute exactly the public read functions'
+);
+select results_eq(
+  $$ select p.proname::text collate "default" from pg_proc p
+     where p.pronamespace = 'public'::regnamespace
+       and has_function_privilege('authenticated', p.oid, 'execute')
+     order by 1 $$,
+  array['approve_post', 'is_moderator', 'is_pattern_code', 'is_public_app', 'is_reserved_code',
+        'leaderboard', 'lookup_code', 'normalize_name', 'recent_reports', 'reject_post', 'remove_app'],
+  'signed-in users can additionally call only the moderation functions (which check the role inside)'
+);
 
 select * from finish();
 rollback;
