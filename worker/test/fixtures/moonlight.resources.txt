@@ -1,0 +1,31 @@
+Binary APK
+Package name=com.limelight id=7f
+  type anim id=01 entryCount=2
+  type anim id=01 entryCount=2
+  type array id=02 entryCount=14
+  type color id=03 entryCount=2
+  type dimen id=04 entryCount=4
+  type drawable id=05 entryCount=14
+    resource 0x7f050001 drawable/atv_banner
+      (xhdpi) (file) res/gd.png type=PNG
+    resource 0x7f050002 drawable/ic_add
+      () (file) res/Av.xml type=XML
+  type id id=06 entryCount=23
+  type layout id=07 entryCount=12
+  type mipmap id=08 entryCount=4
+    resource 0x7f080000 mipmap/ic_launcher
+      (mdpi) (file) res/9w.png type=PNG
+      (hdpi) (file) res/yn.png type=PNG
+      (xhdpi) (file) res/FS.png type=PNG
+      (xxhdpi) (file) res/RJ.png type=PNG
+      (xxxhdpi) (file) res/o-.png type=PNG
+      (anydpi-v26) (file) res/BW.xml type=XML
+    resource 0x7f080001 mipmap/ic_launcher_foreground
+      (mdpi) (file) res/QZ.png type=PNG
+      (hdpi) (file) res/zr.png type=PNG
+      (xhdpi) (file) res/Em.png type=PNG
+      (xxhdpi) (file) res/Lf.png type=PNG
+      (xxxhdpi) (file) res/as.png type=PNG
+  type string id=09 entryCount=257
+  type style id=0a entryCount=4
+  type xml id=0b entryCount=6

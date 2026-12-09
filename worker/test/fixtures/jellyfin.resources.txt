@@ -1,0 +1,37 @@
+Binary APK
+Package name=org.jellyfin.androidtv id=7f
+  type anim id=01 entryCount=24
+  type anim id=01 entryCount=24
+  type animator id=02 entryCount=14
+  type array id=03 entryCount=1
+  type attr id=04 entryCount=665
+  type bool id=05 entryCount=5
+  type color id=06 entryCount=119
+  type dimen id=07 entryCount=219
+  type drawable id=08 entryCount=341
+  type font id=09 entryCount=1
+  type fraction id=0a entryCount=10
+  type id id=0b entryCount=781
+  type integer id=0c entryCount=29
+  type interpolator id=0d entryCount=7
+  type layout id=0e entryCount=77
+  type mipmap id=0f entryCount=2
+    resource 0x7f0f0000 mipmap/app_banner
+      (mdpi) (file) res/Ti.png type=PNG
+      (hdpi) (file) res/kr.png type=PNG
+      (xhdpi) (file) res/a3.png type=PNG
+      (xxhdpi) (file) res/O4.png type=PNG
+      (xxxhdpi) (file) res/BP.png type=PNG
+    resource 0x7f0f0001 mipmap/app_icon
+      (mdpi) (file) res/W5.png type=PNG
+      (hdpi) (file) res/YA.png type=PNG
+      (xhdpi) (file) res/l4.png type=PNG
+      (xxhdpi) (file) res/Iw.png type=PNG
+      (xxxhdpi) (file) res/oj.png type=PNG
+      (anydpi-v26) (file) res/Qu.xml type=XML
+  type plurals id=10 entryCount=11
+  type raw id=11 entryCount=14
+  type string id=12 entryCount=667
+  type style id=13 entryCount=310
+  type transition id=15 entryCount=10
+  type xml id=16 entryCount=4

@@ -1,0 +1,36 @@
+Binary APK
+Package name=org.courville.nova id=7f
+  type anim id=01 entryCount=46
+  type anim id=01 entryCount=46
+  type animator id=02 entryCount=15
+  type array id=03 entryCount=34
+  type attr id=04 entryCount=711
+  type bool id=05 entryCount=5
+  type color id=06 entryCount=200
+  type dimen id=07 entryCount=475
+  type drawable id=08 entryCount=528
+    resource 0x7f08024d drawable/nova_banner
+      (mdpi) (file) res/XP.webp
+      (hdpi) (file) res/hH.webp
+      (xhdpi) (file) res/ib.webp
+      (xxhdpi) (file) res/NK.webp
+      (xxxhdpi) (file) res/_q.webp
+  type fraction id=09 entryCount=10
+  type id id=0a entryCount=1253
+  type integer id=0b entryCount=41
+  type interpolator id=0c entryCount=10
+  type layout id=0d entryCount=317
+  type mipmap id=0f entryCount=4
+    resource 0x7f0f0000 mipmap/ic_launcher
+      (mdpi) (file) res/d2.webp
+      (hdpi) (file) res/MO.webp
+      (xhdpi) (file) res/qs.webp
+      (xxhdpi) (file) res/Sn.webp
+      (xxxhdpi) (file) res/sK.webp
+      (anydpi-v26) (file) res/BW.xml type=XML
+  type plurals id=10 entryCount=4
+  type raw id=11 entryCount=8
+  type string id=12 entryCount=1142
+  type style id=13 entryCount=471
+  type transition id=15 entryCount=11
+  type xml id=16 entryCount=11
