@@ -59,8 +59,9 @@ class MainActivity : ComponentActivity() {
             FreeSailTheme {
                 var tab by rememberSaveable { mutableStateOf(Tab.Home) }
                 val stack = remember { mutableStateListOf<Route>() }
-                val open: (String) -> Unit = { stack.add(Route.App(it)) }
-                val install: (String) -> Unit = { stack.add(Route.App(it, install = true)) }
+                val returnFocus = remember { mutableStateOf<String?>(null) }
+                val open: (String) -> Unit = { returnFocus.value = it; stack.add(Route.App(it)) }
+                val install: (String) -> Unit = { returnFocus.value = it; stack.add(Route.App(it, install = true)) }
                 val back: () -> Unit = { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) }
                 BackHandler(enabled = stack.isNotEmpty()) { stack.removeAt(stack.lastIndex) }
 
@@ -69,8 +70,8 @@ class MainActivity : ComponentActivity() {
                     Modifier.fillMaxSize().background(FsColors.Background).padding(start = 56.px, end = 56.px, top = 36.px),
                     verticalArrangement = Arrangement.spacedBy(26.px),
                 ) {
-                    TopBar(current = if (stack.isEmpty()) tab else null, onSelect = { tab = it; stack.clear() })
-                    Box(Modifier.weight(1f)) {
+                    TopBar(current = if (stack.isEmpty()) tab else null, onSelect = { tab = it; stack.clear(); returnFocus.value = null })
+                    Box(Modifier.weight(1f)) { androidx.compose.runtime.CompositionLocalProvider(app.freesail.tv.ui.LocalReturnFocus provides returnFocus) {
                         when (val top = stack.lastOrNull()) {
                             is Route.App -> AppScreen(top.id, top.install, onBack = back, needsSetup = { stack.add(Route.Setup) })
                             Route.Setup -> SetupGuideScreen(onDone = { stack.removeAt(stack.lastIndex) })
@@ -82,7 +83,7 @@ class MainActivity : ComponentActivity() {
                                 Tab.MyApps -> MyAppsScreen(open)
                             }
                         }
-                    }
+                    } }
                 }
             }
         }

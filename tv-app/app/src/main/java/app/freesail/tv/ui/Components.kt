@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
@@ -274,4 +275,24 @@ fun Message(text: String, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) {
         Text(text, style = FsType.Body, maxLines = 3, overflow = TextOverflow.Ellipsis)
     }
+}
+
+/**
+ * Focus return after Back. Opening an app stores its id here; when the list
+ * underneath is shown again, the tile/row with that id takes focus once.
+ * (Screens are rebuilt on Back, so without this focus lands on the nav.)
+ */
+val LocalReturnFocus = androidx.compose.runtime.staticCompositionLocalOf { androidx.compose.runtime.mutableStateOf<String?>(null) }
+
+@Composable
+fun Modifier.returnFocusTarget(key: String): Modifier {
+    val target = LocalReturnFocus.current
+    val requester = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
+    androidx.compose.runtime.LaunchedEffect(target.value) {
+        if (target.value == key) {
+            kotlinx.coroutines.yield() // let the item finish laying out first
+            if (runCatching { requester.requestFocus() }.isSuccess) target.value = null
+        }
+    }
+    return this.focusRequester(requester)
 }

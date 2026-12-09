@@ -124,7 +124,7 @@ fun HomeScreen(onOpenApp: (String) -> Unit, onInstall: (String) -> Unit, onSeeAl
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.px)) {
             vm.rows.take(6).forEach { r ->
-                AppTile(r.name, r.iconUrl, if (vm.weekly) r.periodLikes.toInt() else r.likeCount, r.workingPct, Modifier.weight(1f)) { onOpenApp(r.appId) }
+                AppTile(r.name, r.iconUrl, if (vm.weekly) r.periodLikes.toInt() else r.likeCount, r.workingPct, Modifier.weight(1f).returnFocusTarget(r.appId)) { onOpenApp(r.appId) }
             }
             repeat(6 - vm.rows.size.coerceAtMost(6)) { Spacer(Modifier.weight(1f)) }
         }
@@ -203,7 +203,7 @@ fun LeaderboardScreen(onOpenApp: (String) -> Unit, onInstall: (String) -> Unit) 
 private fun LeaderRowItem(row: LeaderRow, period: Period, onFocus: () -> Unit, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     GlassSurface(
-        onClick, Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocus() },
+        onClick, Modifier.fillMaxWidth().returnFocusTarget(row.appId).onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocus() },
         shape = RoundedCornerShape(20.px), container = FsColors.Row, border = Color.Transparent, borderWidth = 2.px, focusedScale = 1f,
     ) {
         Row(Modifier.padding(horizontal = 20.px, vertical = 12.px), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.px)) {

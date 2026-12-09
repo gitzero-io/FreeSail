@@ -84,7 +84,7 @@ fun BrowseScreen(onOpenApp: (String) -> Unit) {
     vm.error?.let { Message(it); return }
     LazyVerticalGrid(GridCells.Fixed(6), contentPadding = PaddingValues(vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-        items(vm.apps, key = { it.id }) { a -> AppTile(a.name, a.iconUrl, a.likeCount, a.workingPct) { onOpenApp(a.id) } }
+        items(vm.apps, key = { it.id }) { a -> AppTile(a.name, a.iconUrl, a.likeCount, a.workingPct, Modifier.returnFocusTarget(a.id)) { onOpenApp(a.id) } }
     }
 }
 
@@ -96,7 +96,7 @@ fun MyAppsScreen(onOpenApp: (String) -> Unit) {
     if (vm.loaded && installed.isEmpty()) { Message("Apps you install from FreeSail show up here."); return }
     LazyColumn(contentPadding = PaddingValues(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         items(installed, key = { it.first.id }) { (a, state) ->
-            GlassSurface({ onOpenApp(a.id) }, Modifier.fillMaxWidth()) {
+            GlassSurface({ onOpenApp(a.id) }, Modifier.fillMaxWidth().returnFocusTarget(a.id)) {
                 Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                     AppIcon(a.iconUrl, a.name, 52.dp)
                     Text(a.name, style = FsType.Label, modifier = Modifier.weight(1f))
