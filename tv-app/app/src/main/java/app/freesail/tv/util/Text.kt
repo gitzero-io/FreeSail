@@ -64,11 +64,63 @@ data class CodeEntry(val digits: String = "") {
     }
 }
 
+/** Design style: "4,812" up to 99,999, then "123k", "1.2M". */
 fun formatCount(n: Int): String = when {
-    n >= 1_000_000 -> "%.1fM".format(n / 1_000_000.0)
-    n >= 10_000 -> "${n / 1000}k"
-    n >= 1_000 -> "%.1fk".format(n / 1000.0)
-    else -> n.toString()
+    n >= 1_000_000 -> String.format(java.util.Locale.US, "%.1fM", n / 1_000_000.0)
+    n >= 100_000 -> "${n / 1000}k"
+    else -> String.format(java.util.Locale.US, "%,d", n)
+}
+
+fun formatSize(bytes: Long): String = when {
+    bytes >= 1_000_000_000 -> String.format(java.util.Locale.US, "%.1f GB", bytes / 1e9)
+    bytes >= 1_000_000 -> "${(bytes / 1e6).toInt().coerceAtLeast(1)} MB"
+    else -> "${(bytes / 1e3).toInt().coerceAtLeast(1)} KB"
+}
+
+/**
+ * One plain sentence for the trust card ("Uses the internet. Can use the
+ * microphone and see your approximate location."). Sensitive access is
+ * always named; harmless permissions are left to the detail list.
+ */
+fun permissionSummary(raw: List<String>): String {
+    val internet = raw.any { it.endsWith(".INTERNET") || it == "INTERNET" }
+    val sensitive = describePermissions(raw).filter { it.sensitive }.map { it.text.removePrefix("Can ") }
+    val lead = if (internet) "Uses the internet. " else ""
+    if (sensitive.isEmpty()) return lead + "No access to your files, microphone, camera or location."
+    val named = sensitive.take(4)
+    val more = sensitive.size - named.size
+    val list = when {
+        more > 0 -> named.joinToString(", ") + " and ${more} more"
+        named.size == 1 -> named[0]
+        else -> named.dropLast(1).joinToString(", ") + " and " + named.last()
+    }
+    return "${lead}Can $list."
+}
+
+private val ANDROID_NAMES = mapOf(
+    21 to "5.0", 22 to "5.1", 23 to "6.0", 24 to "7.0", 25 to "7.1", 26 to "8.0", 27 to "8.1", 28 to "9",
+    29 to "10", 30 to "11", 31 to "12", 32 to "12L", 33 to "13", 34 to "14", 35 to "15", 36 to "16", 37 to "17",
+)
+
+fun androidVersionName(sdk: Int): String = ANDROID_NAMES[sdk] ?: if (sdk < 21) "4.x" else "API $sdk"
+
+/**
+ * "2h" / "5d" (short) or "2 hours ago" / "3 days ago" (long) from a Postgres
+ * timestamp like 2026-12-09T14:52:47.12+00:00 (Supabase returns UTC).
+ */
+fun ageLabel(iso: String, long: Boolean = false, nowMillis: Long = System.currentTimeMillis()): String {
+    val fmt = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }
+    val then = runCatching { fmt.parse(iso.take(19))!!.time }.getOrNull() ?: return ""
+    val mins = ((nowMillis - then) / 60_000).coerceAtLeast(0)
+    fun unit(n: Long, short: String, word: String) = if (long) "$n $word${if (n == 1L) "" else "s"} ago" else "$n$short"
+    return when {
+        mins < 1 -> if (long) "just now" else "now"
+        mins < 60 -> unit(mins, "m", "minute")
+        mins < 60 * 24 -> unit(mins / 60, "h", "hour")
+        mins < 60 * 24 * 30 -> unit(mins / (60 * 24), "d", "day")
+        mins < 60 * 24 * 365 -> unit(mins / (60 * 24 * 30), "mo", "month")
+        else -> unit(mins / (60 * 24 * 365), "y", "year")
+    }
 }
 
 fun shortCert(hex: String): String = hex.take(8).uppercase().chunked(4).joinToString(" ") + " … " + hex.takeLast(4).uppercase()

@@ -57,158 +57,6 @@ import app.freesail.tv.install.installState
 import app.freesail.tv.util.CodeEntry
 import kotlinx.coroutines.launch
 
-private const val OFFLINE = "Can't reach FreeSail right now. Check the TV's internet connection."
-
-// =============================================================== Home
-
-class HomeVm : ViewModel() {
-    var rows by mutableStateOf<List<LeaderRow>>(emptyList()); private set
-    var hero by mutableStateOf<AppDetail?>(null); private set
-    var error by mutableStateOf<String?>(null); private set
-    var liked by mutableStateOf(false); private set
-    var heroLabel by mutableStateOf("#1 this week"); private set
-
-    init {
-        viewModelScope.launch {
-            runCatching {
-                // Early on the week may be empty: fall back to all-time (SPEC §4.4 note).
-                val week = Services.api.leaderboard(Period.Week, 20)
-                rows = week.ifEmpty { heroLabel = "#1 all time"; Services.api.leaderboard(Period.All, 20) }
-                hero = rows.firstOrNull()?.let { Services.api.app(it.appId) }
-                hero?.let { liked = runCatching { Services.api.isLiked(it.id) }.getOrDefault(false) }
-            }.onFailure { error = OFFLINE }
-        }
-    }
-
-    fun toggleLike() {
-        val h = hero ?: return
-        viewModelScope.launch {
-            runCatching { Services.api.setLiked(h.id, !liked) }.onSuccess {
-                liked = !liked
-                hero = h.copy(likeCount = h.likeCount + if (liked) 1 else -1)
-            }
-        }
-    }
-}
-
-@Composable
-fun HomeScreen(onOpenApp: (String) -> Unit) {
-    val vm: HomeVm = viewModel()
-    val hero = vm.hero
-    LazyColumn(contentPadding = PaddingValues(horizontal = 40.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-        vm.error?.let { item { Message(it) } }
-        if (hero != null) item {
-            Row(Modifier.fillMaxWidth().glass().padding(24.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                AppIcon(hero.iconUrl, hero.name, 96.dp)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(vm.heroLabel, style = FsType.Small.copy(color = FsColors.Accent))
-                    Text(hero.name, style = FsType.Hero, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(hero.description, style = FsType.Body, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                        Likes(hero.likeCount); WorkingBar(hero.workingPct); CodeBadge(hero.shortCode)
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        FsButton("Install", { onOpenApp(hero.id) }, primary = true)
-                        FsButton(if (vm.liked) "♥ Liked" else "♡ Like", vm::toggleLike)
-                        FsButton("Details", { onOpenApp(hero.id) })
-                    }
-                }
-            }
-        }
-        if (vm.rows.isNotEmpty()) item {
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Text(if (vm.heroLabel == "#1 this week") "Most liked this week" else "Most liked", style = FsType.Heading)
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(20.dp), contentPadding = PaddingValues(vertical = 12.dp)) {
-                    items(vm.rows, key = { it.appId }) { row ->
-                        AppTile(row.name, row.iconUrl, row.likeCount, row.shortCode) { onOpenApp(row.appId) }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun AppTile(name: String, icon: String?, likes: Int, code: String?, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    GlassSurface(onClick, modifier.width(180.dp).height(124.dp)) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            AppIcon(icon, name, 40.dp)
-            Text(name, style = FsType.Label, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                Likes(likes)
-                code?.let { Text(it, style = FsType.Small) }
-            }
-        }
-    }
-}
-
-// =============================================================== Leaderboard
-
-class LeaderboardVm : ViewModel() {
-    var period by mutableStateOf(Period.Week); private set
-    var rows by mutableStateOf<List<LeaderRow>>(emptyList()); private set
-    var focused by mutableStateOf<LeaderRow?>(null); private set
-    var focusedDetail by mutableStateOf<AppDetail?>(null); private set
-    var error by mutableStateOf<String?>(null); private set
-
-    init { select(Period.Week) }
-
-    fun select(p: Period) {
-        period = p
-        viewModelScope.launch {
-            runCatching { Services.api.leaderboard(p, 50) }
-                .onSuccess { rows = it; error = null; focus(it.firstOrNull()) }
-                .onFailure { error = OFFLINE }
-        }
-    }
-
-    fun focus(row: LeaderRow?) {
-        if (row == null || row.appId == focused?.appId) return
-        focused = row
-        focusedDetail = null
-        viewModelScope.launch { focusedDetail = runCatching { Services.api.app(row.appId) }.getOrNull() }
-    }
-}
-
-@Composable
-fun LeaderboardScreen(onOpenApp: (String) -> Unit) {
-    val vm: LeaderboardVm = viewModel()
-    Column(Modifier.padding(horizontal = 48.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Period.entries.forEach { p -> FsButton(p.label, { vm.select(p) }, primary = p == vm.period) }
-        }
-        vm.error?.let { Message(it) }
-        if (vm.error == null && vm.rows.isEmpty()) Message("No likes in this period yet.")
-        Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
-            LazyColumn(Modifier.weight(0.6f), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 8.dp, horizontal = 8.dp)) {
-                items(vm.rows, key = { it.appId }) { row ->
-                    GlassSurface({ onOpenApp(row.appId) }, Modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) vm.focus(row) }) {
-                        Row(Modifier.padding(horizontal = 18.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                            Text("${row.rank}", style = FsType.Rank, modifier = Modifier.width(44.dp))
-                            AppIcon(row.iconUrl, row.name, 40.dp)
-                            Column(Modifier.weight(1f)) {
-                                Text(row.name, style = FsType.Label, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(row.developerName, style = FsType.Small, maxLines = 1)
-                            }
-                            WorkingBar(row.workingPct, width = 90.dp)
-                            Likes(if (vm.period == Period.All) row.likeCount else row.periodLikes.toInt())
-                        }
-                    }
-                }
-            }
-            vm.focused?.let { f ->
-                Column(Modifier.weight(0.4f).glass().padding(28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    AppIcon(f.iconUrl, f.name, 72.dp)
-                    Text(f.name, style = FsType.Title)
-                    Text(vm.focusedDetail?.description.orEmpty(), style = FsType.Body, maxLines = 5, overflow = TextOverflow.Ellipsis)
-                    Likes(f.likeCount); WorkingBar(f.workingPct); CodeBadge(f.shortCode)
-                    Text("Press OK to open", style = FsType.Small)
-                }
-            }
-        }
-    }
-}
-
 // =============================================================== Browse / My apps
 
 class CatalogVm(app: Application) : AndroidViewModel(app) {
@@ -234,9 +82,9 @@ class CatalogVm(app: Application) : AndroidViewModel(app) {
 fun BrowseScreen(onOpenApp: (String) -> Unit) {
     val vm: CatalogVm = viewModel()
     vm.error?.let { Message(it); return }
-    LazyVerticalGrid(GridCells.Adaptive(180.dp), contentPadding = PaddingValues(horizontal = 48.dp, vertical = 12.dp),
+    LazyVerticalGrid(GridCells.Fixed(6), contentPadding = PaddingValues(vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-        items(vm.apps, key = { it.id }) { a -> AppTile(a.name, a.iconUrl, a.likeCount, a.shortCode) { onOpenApp(a.id) } }
+        items(vm.apps, key = { it.id }) { a -> AppTile(a.name, a.iconUrl, a.likeCount, a.workingPct) { onOpenApp(a.id) } }
     }
 }
 
@@ -246,7 +94,7 @@ fun MyAppsScreen(onOpenApp: (String) -> Unit) {
     val installed = vm.apps.mapNotNull { a -> vm.stateOf(a)?.let { a to it } }
     vm.error?.let { Message(it); return }
     if (vm.loaded && installed.isEmpty()) { Message("Apps you install from FreeSail show up here."); return }
-    LazyColumn(contentPadding = PaddingValues(horizontal = 48.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(contentPadding = PaddingValues(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         items(installed, key = { it.first.id }) { (a, state) ->
             GlassSurface({ onOpenApp(a.id) }, Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {

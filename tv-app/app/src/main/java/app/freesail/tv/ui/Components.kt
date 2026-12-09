@@ -6,13 +6,13 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -25,18 +25,21 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import app.freesail.tv.util.formatCount
 import coil3.compose.AsyncImage
+import kotlin.math.abs
 
-val CardShape = RoundedCornerShape(20.dp)
+val CardShape = RoundedCornerShape(22.px)
 
 /**
- * The one focusable building block. Focus = 2dp accent border + scale 1.05
- * (SPEC §7), so every screen behaves the same with a D-pad.
+ * The one focusable building block. Focus = 2dp accent border + scale
+ * (1.05 per SPEC §7; full-width list rows use 1.0, as in the leaderboard design).
  */
 @Composable
 fun GlassSurface(
@@ -45,6 +48,9 @@ fun GlassSurface(
     shape: Shape = CardShape,
     container: Color = FsColors.Glass,
     focusedContainer: Color = FsColors.GlassFocused,
+    border: Color = FsColors.GlassBorder,
+    borderWidth: Dp = 1.dp,
+    focusedScale: Float = 1.05f,
     content: @Composable BoxScope.() -> Unit,
 ) {
     Surface(
@@ -59,99 +65,198 @@ fun GlassSurface(
             focusedContentColor = FsColors.Text,
         ),
         border = ClickableSurfaceDefaults.border(
-            border = Border(BorderStroke(1.dp, FsColors.GlassBorder), shape = shape),
+            border = Border(BorderStroke(borderWidth, border), shape = shape),
             focusedBorder = Border(BorderStroke(2.dp, FsColors.Accent), shape = shape),
         ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.05f),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = focusedScale),
         content = content,
     )
 }
 
 /** Non-focusable glass panel. */
-fun Modifier.glass(shape: Shape = CardShape): Modifier =
-    this.clip(shape).background(FsColors.Glass).border(1.dp, FsColors.GlassBorder, shape)
+fun Modifier.glass(shape: Shape = CardShape, fill: Color = FsColors.Glass, border: Color = FsColors.GlassBorder): Modifier =
+    this.clip(shape).background(fill).border(1.dp, border, shape)
 
+enum class ButtonKind { Primary, Secondary, Ghost }
+
+/** Buttons from the designs: 14px corners, 14px vertical padding, 16px text. */
 @Composable
-fun FsButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, primary: Boolean = false, enabled: Boolean = true) {
-    val shape = RoundedCornerShape(50)
+fun FsButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    primary: Boolean = false,
+    kind: ButtonKind = if (primary) ButtonKind.Primary else ButtonKind.Secondary,
+    enabled: Boolean = true,
+    sizePx: Int = 16,
+    padH: Int = if (kind == ButtonKind.Primary) 30 else 24,
+) {
+    val fill: Color; val border: Color; val color: Color; val weight: Int
+    when {
+        !enabled -> { fill = FsColors.Control; border = FsColors.ControlBorder; color = FsColors.TextFaint; weight = 600 }
+        kind == ButtonKind.Primary -> { fill = FsColors.Accent; border = FsColors.Accent; color = FsColors.OnAccent; weight = 700 }
+        kind == ButtonKind.Secondary -> { fill = FsColors.Control; border = FsColors.ControlBorder; color = FsColors.Text; weight = 600 }
+        else -> { fill = Color.Transparent; border = FsColors.ControlBorder; color = FsColors.TextNav; weight = 500 }
+    }
     GlassSurface(
         onClick = { if (enabled) onClick() },
-        modifier = modifier.height(36.dp),
-        shape = shape,
-        container = if (primary && enabled) FsColors.Accent else FsColors.Glass,
-        focusedContainer = if (primary && enabled) FsColors.Accent.copy(alpha = 0.9f) else FsColors.GlassFocused,
+        modifier = modifier,
+        shape = RoundedCornerShape(14.px),
+        container = fill,
+        focusedContainer = if (kind == ButtonKind.Primary && enabled) fill else FsColors.GlassFocused,
+        border = border,
     ) {
         Text(
-            text,
-            style = FsType.Label.copy(color = if (enabled) FsColors.Text else FsColors.TextFaint),
-            modifier = Modifier.align(Alignment.Center).padding(horizontal = 18.dp),
+            text, style = inter(sizePx, weight, color), maxLines = 1,
+            modifier = Modifier.align(Alignment.Center).padding(horizontal = padH.px, vertical = 14.px),
         )
     }
 }
 
+// Letter tiles for apps without an icon, in the designs' tile colors.
+private val TILE_COLORS = listOf(
+    Color(0xFFE5484D) to Color.White, Color(0xFF3B82F6) to Color.White, Color(0xFF8B5CF6) to Color.White,
+    Color(0xFFF59E0B) to Color(0xFF2A1700), Color(0xFF14B8A6) to Color(0xFF03211D),
+    Color(0xFF64748B) to Color.White, Color(0xFF0EA5E9) to Color(0xFF031A26),
+)
+
+fun tileColors(name: String): Pair<Color, Color> = TILE_COLORS[abs(name.lowercase().hashCode() % TILE_COLORS.size)]
+
+/** App icon, or a colored letter tile. [radius] defaults to the designs' ~0.29 ratio. */
 @Composable
-fun AppIcon(url: String?, name: String, size: Dp, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(size * 0.22f)
-    Box(modifier.size(size).clip(shape).background(FsColors.Accent.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
-        Text(name.take(1).uppercase(), style = FsType.Title.copy(color = FsColors.Accent))
-        if (url != null) {
-            AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(size))
-        }
+fun AppIcon(url: String?, name: String, size: Dp, modifier: Modifier = Modifier, radius: Dp = size * 0.29f) {
+    val (bg, fg) = tileColors(name)
+    Box(modifier.size(size).clip(RoundedCornerShape(radius)).background(bg), contentAlignment = Alignment.Center) {
+        Text(name.take(1).uppercase(), style = grotesk(20, color = fg).copy(fontSize = (size.value * 0.45f).sp))
+        if (url != null) AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(size))
     }
 }
 
 @Composable
-fun Likes(count: Int, modifier: Modifier = Modifier) {
-    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text("\u2665\uFE0E", style = FsType.Number.copy(color = FsColors.Accent))
-        Text(formatCount(count), style = FsType.Number)
+fun Heart(sizePx: Int, color: Color = FsColors.Accent) =
+    Text("♥︎", style = inter(sizePx, 600, color)) // text-style heart, not the red emoji
+
+/** "♥ 4,812 likes" in accent. */
+@Composable
+fun Likes(count: Int, sizePx: Int = 15, suffix: String = if (count == 1) " like" else " likes") {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.px)) {
+        Heart(sizePx)
+        Text(formatCount(count) + suffix, style = inter(sizePx, 600, FsColors.Accent))
     }
 }
 
+fun workingColor(pct: Double) = if (pct >= 50) FsColors.Working else FsColors.Broken
+
+/** "● 96% working" (green/red only here, SPEC §7). */
 @Composable
-fun CodeBadge(code: String?) {
+fun WorkingDot(pct: Double?, sizePx: Int = 15) {
+    if (pct == null) { Text("Not enough reports yet", style = inter(sizePx, 400, FsColors.TextFaint)); return }
+    val c = workingColor(pct)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.px)) {
+        Box(Modifier.size(8.px).clip(CircleShape).background(c))
+        Text("${pct.toInt()}% working", style = inter(sizePx, 600, c))
+    }
+}
+
+/** Tinted pill, leaderboard rows. */
+@Composable
+fun WorkingChip(pct: Double?) {
+    if (pct == null) { Text("No reports yet", style = inter(13, 500, FsColors.TextFaint)); return }
+    val c = workingColor(pct)
+    Text(
+        "${pct.toInt()}% working", style = inter(13, 600, c),
+        modifier = Modifier.clip(RoundedCornerShape(50)).background(c.copy(alpha = 0.12f)).padding(horizontal = 10.px, vertical = 6.px),
+    )
+}
+
+/** Green/red split bar. [single] draws one colored bar on a faint track (home tiles). */
+@Composable
+fun SplitBar(pct: Double?, heightPx: Int, modifier: Modifier = Modifier, single: Boolean = false) {
+    Row(modifier.fillMaxWidth().height(heightPx.px).clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.1f))) {
+        if (pct == null) return@Row
+        val w = (pct / 100).toFloat().coerceIn(0f, 1f)
+        if (w > 0f) Box(Modifier.weight(w).fillMaxHeight().background(if (single) workingColor(pct) else FsColors.Working))
+        if (w < 1f) Box(Modifier.weight(1f - w).fillMaxHeight().background(if (single) Color.Transparent else FsColors.Broken))
+    }
+}
+
+/** "Code 40271". */
+@Composable
+fun CodeText(code: String?, sizePx: Int = 15) {
     if (code == null) return
-    Text(code, style = FsType.Code, modifier = Modifier.glass(RoundedCornerShape(12.dp)).padding(horizontal = 10.dp, vertical = 3.dp))
+    Row {
+        Text("Code ", style = inter(sizePx, 400, FsColors.TextDim))
+        Text(code, style = inter(sizePx, 700).copy(letterSpacing = 0.06.em))
+    }
 }
 
-/** "Is it working?" bar. Green/red only here (SPEC §7). */
+/** Home "Most liked" tile and Browse grid tile. */
 @Composable
-fun WorkingBar(pct: Double?, modifier: Modifier = Modifier, width: Dp = 140.dp) {
-    if (pct == null) {
-        Text("Not enough reports yet", style = FsType.Small, modifier = modifier)
-        return
-    }
-    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(Modifier.width(width).height(6.dp).clip(CircleShape)) {
-            val w = (pct / 100).toFloat().coerceIn(0f, 1f)
-            if (w > 0f) Box(Modifier.weight(w).fillMaxHeight().background(FsColors.Working))
-            if (w < 1f) Box(Modifier.weight(1f - w).fillMaxHeight().background(FsColors.Broken))
+fun AppTile(name: String, icon: String?, likes: Int, pct: Double?, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    GlassSurface(onClick, modifier, shape = RoundedCornerShape(20.px)) {
+        Column(Modifier.padding(14.px), verticalArrangement = Arrangement.spacedBy(8.px)) {
+            AppIcon(icon, name, 48.px, radius = 14.px)
+            Text(name, style = inter(15, 600), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(formatCount(likes), style = inter(13, 600, FsColors.Accent))
+                Text(pct?.let { "${it.toInt()}%" } ?: "–", style = inter(13, 400, pct?.let(::workingColor) ?: FsColors.TextFaint))
+            }
+            SplitBar(pct, 4, single = true)
         }
-        Text("${pct.toInt()}% working", style = FsType.Label.copy(color = if (pct >= 50) FsColors.Working else FsColors.Broken))
     }
 }
 
-/** Floating pill-shaped top nav (SPEC §7). */
+/** Top bar: logo left, floating pill nav centered (SPEC §7). */
 enum class Tab(val label: String) { Home("Home"), Leaderboard("Leaderboard"), Browse("Browse"), Code("Enter code"), MyApps("My apps") }
 
 @Composable
-fun PillNav(current: Tab?, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier) {
-    Row(
-        modifier.glass(RoundedCornerShape(50)).padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Tab.entries.forEach { tab ->
-            val selected = tab == current
+fun TopBar(current: Tab?, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth().height(48.px)) {
+        Row(Modifier.align(Alignment.CenterStart), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.px)) {
+            Box(Modifier.size(34.px).clip(RoundedCornerShape(10.px)).background(FsColors.Accent), contentAlignment = Alignment.Center) {
+                Text("F", style = grotesk(18, color = FsColors.OnAccent))
+            }
+            Text("FreeSail", style = grotesk(18, 600))
+        }
+        Row(
+            Modifier.align(Alignment.Center).glass(RoundedCornerShape(50), FsColors.Control).padding(5.px),
+            horizontalArrangement = Arrangement.spacedBy(4.px),
+        ) {
+            Tab.entries.forEach { tab ->
+                val selected = tab == current
+                GlassSurface(
+                    onClick = { onSelect(tab) },
+                    shape = RoundedCornerShape(50),
+                    container = if (selected) FsColors.Text else Color.Transparent,
+                    focusedContainer = if (selected) FsColors.Text else FsColors.GlassFocused,
+                    border = Color.Transparent,
+                ) {
+                    Text(
+                        tab.label,
+                        style = inter(14, if (selected) 600 else 500, if (selected) FsColors.Background else FsColors.TextNav),
+                        modifier = Modifier.padding(horizontal = 20.px, vertical = 10.px),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Segmented pill control (leaderboard periods). */
+@Composable
+fun <T> Segmented(options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit) {
+    Row(Modifier.glass(RoundedCornerShape(50), FsColors.Control).padding(4.px), horizontalArrangement = Arrangement.spacedBy(4.px)) {
+        options.forEach { o ->
+            val on = o == selected
             GlassSurface(
-                onClick = { onSelect(tab) },
-                shape = RoundedCornerShape(50),
-                container = if (selected) FsColors.Accent.copy(alpha = 0.18f) else Color.Transparent,
-                focusedContainer = FsColors.GlassFocused,
+                onClick = { onSelect(o) }, shape = RoundedCornerShape(50),
+                container = if (on) FsColors.Accent else Color.Transparent,
+                focusedContainer = if (on) FsColors.Accent else FsColors.GlassFocused,
+                border = Color.Transparent,
             ) {
                 Text(
-                    tab.label,
-                    style = FsType.Label.copy(color = if (selected) FsColors.Accent else FsColors.TextDim),
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                    label(o), style = inter(13, if (on) 700 else 500, if (on) FsColors.OnAccent else FsColors.TextNav),
+                    modifier = Modifier.padding(horizontal = 16.px, vertical = 8.px),
                 )
             }
         }

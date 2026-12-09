@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,7 +29,8 @@ import app.freesail.tv.ui.FsColors
 import app.freesail.tv.ui.HomeScreen
 import app.freesail.tv.ui.LeaderboardScreen
 import app.freesail.tv.ui.MyAppsScreen
-import app.freesail.tv.ui.PillNav
+import app.freesail.tv.ui.TopBar
+import app.freesail.tv.ui.px
 import app.freesail.tv.ui.SetupGuideScreen
 import app.freesail.tv.ui.Tab
 
@@ -46,7 +48,7 @@ class FreeSailApplication : Application() {
 
 /** Screens beyond the top-level tabs, pushed on a small back stack. */
 sealed interface Route {
-    data class App(val id: String) : Route
+    data class App(val id: String, val install: Boolean = false) : Route
     data object Setup : Route
 }
 
@@ -58,21 +60,23 @@ class MainActivity : ComponentActivity() {
                 var tab by rememberSaveable { mutableStateOf(Tab.Home) }
                 val stack = remember { mutableStateListOf<Route>() }
                 val open: (String) -> Unit = { stack.add(Route.App(it)) }
+                val install: (String) -> Unit = { stack.add(Route.App(it, install = true)) }
+                val back: () -> Unit = { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) }
                 BackHandler(enabled = stack.isNotEmpty()) { stack.removeAt(stack.lastIndex) }
 
-                Column(Modifier.fillMaxSize().background(FsColors.Background)) {
-                    PillNav(
-                        current = if (stack.isEmpty()) tab else null,
-                        onSelect = { tab = it; stack.clear() },
-                        modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 16.dp, bottom = 14.dp),
-                    )
+                // Frame from docs/designs: 36px top, 56px sides, 26px between bar and page.
+                Column(
+                    Modifier.fillMaxSize().background(FsColors.Background).padding(start = 56.px, end = 56.px, top = 36.px),
+                    verticalArrangement = Arrangement.spacedBy(26.px),
+                ) {
+                    TopBar(current = if (stack.isEmpty()) tab else null, onSelect = { tab = it; stack.clear() })
                     Box(Modifier.weight(1f)) {
                         when (val top = stack.lastOrNull()) {
-                            is Route.App -> AppScreen(top.id, needsSetup = { stack.add(Route.Setup) })
+                            is Route.App -> AppScreen(top.id, top.install, onBack = back, needsSetup = { stack.add(Route.Setup) })
                             Route.Setup -> SetupGuideScreen(onDone = { stack.removeAt(stack.lastIndex) })
                             null -> when (tab) {
-                                Tab.Home -> HomeScreen(open)
-                                Tab.Leaderboard -> LeaderboardScreen(open)
+                                Tab.Home -> HomeScreen(open, install, onSeeAll = { tab = Tab.Leaderboard })
+                                Tab.Leaderboard -> LeaderboardScreen(open, install)
                                 Tab.Browse -> BrowseScreen(open)
                                 Tab.Code -> EnterCodeScreen(open)
                                 Tab.MyApps -> MyAppsScreen(open)

@@ -49,6 +49,7 @@ data class Version(
     val permissions: List<String> = emptyList(),
     val scanStatus: String = "unknown",
     val scanCheckedAt: String? = null,
+    val createdAt: String? = null,
 )
 
 @Serializable

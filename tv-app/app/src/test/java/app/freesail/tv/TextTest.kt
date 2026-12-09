@@ -37,8 +37,41 @@ class TextTest {
 
     @Test fun counts() {
         assertEquals("999", formatCount(999))
-        assertEquals("1.5k", formatCount(1500))
-        assertEquals("12k", formatCount(12_400))
+        assertEquals("1,500", formatCount(1500))
+        assertEquals("12,400", formatCount(12_400))
         assertEquals("2.0M", formatCount(2_000_000))
+    }
+}
+
+class DesignTextTest {
+    @Test fun countsUseCommasLikeTheDesigns() {
+        org.junit.Assert.assertEquals("4,812", app.freesail.tv.util.formatCount(4812))
+        org.junit.Assert.assertEquals("99,999", app.freesail.tv.util.formatCount(99_999))
+        org.junit.Assert.assertEquals("123k", app.freesail.tv.util.formatCount(123_456))
+        org.junit.Assert.assertEquals("2.0M", app.freesail.tv.util.formatCount(2_000_000))
+    }
+
+    @Test fun permissionSentence() {
+        val p = app.freesail.tv.util.permissionSummary(listOf("android.permission.INTERNET"))
+        org.junit.Assert.assertEquals("Uses the internet. No access to your files, microphone, camera or location.", p)
+        val q = app.freesail.tv.util.permissionSummary(listOf("android.permission.RECORD_AUDIO", "android.permission.CAMERA"))
+        org.junit.Assert.assertEquals("Can use the microphone and use the camera.", q)
+        val many = app.freesail.tv.util.permissionSummary(listOf("RECORD_AUDIO", "CAMERA", "READ_CONTACTS", "ACCESS_FINE_LOCATION", "SYSTEM_ALERT_WINDOW").map { "android.permission.$it" })
+        org.junit.Assert.assertTrue(many, many.endsWith(" and 1 more."))
+    }
+
+    @Test fun ages() {
+        val t0 = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.US)
+            .apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }.parse("2026-12-09T12:00:00")!!.time
+        val age = { iso: String, long: Boolean -> app.freesail.tv.util.ageLabel(iso, long, t0) }
+        org.junit.Assert.assertEquals("2h", age("2026-12-09T10:00:00.5+00:00", false))
+        org.junit.Assert.assertEquals("3 days ago", age("2026-12-06T11:00:00+00:00", true))
+        org.junit.Assert.assertEquals("1 day ago", age("2026-12-08T11:00:00+00:00", true))
+        org.junit.Assert.assertEquals("", age("garbage", false))
+    }
+
+    @Test fun androidNames() {
+        org.junit.Assert.assertEquals("5.0", app.freesail.tv.util.androidVersionName(21))
+        org.junit.Assert.assertEquals("12L", app.freesail.tv.util.androidVersionName(32))
     }
 }
