@@ -1,0 +1,19 @@
+# OS / editors
+.DS_Store
+*.swp
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+
+# Node (backend functions, worker, web)
+node_modules/
+dist/
+.next/
+
+# Supabase local state
+backend/supabase/.branches/
+backend/supabase/.temp/
