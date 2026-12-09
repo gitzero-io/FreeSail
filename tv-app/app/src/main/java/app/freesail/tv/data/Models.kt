@@ -19,7 +19,11 @@ data class AppSummary(
     val workingPct: Double? = null,
     val packageName: String = "",
     val certSha256: String = "",
+    @SerialName("latest") val latest: LatestCode? = null,
 )
+
+@Serializable
+data class LatestCode(val versionCode: Long)
 
 @Serializable
 data class LeaderRow(

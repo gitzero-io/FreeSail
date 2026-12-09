@@ -72,9 +72,8 @@ class CatalogVm(app: Application) : AndroidViewModel(app) {
     }
 
     fun stateOf(a: AppSummary): InstallState? = Installed.info(getApplication(), a.packageName)?.let {
-        // My apps can't see the latest version code without a detail call; a
-        // signer mismatch is still worth flagging here.
-        installState(it, it.versionCode, a.certSha256)
+        // Same rule as the App page: update only for a higher version AND the same signer.
+        installState(it, a.latest?.versionCode ?: it.versionCode, a.certSha256)
     }
 }
 
@@ -100,7 +99,14 @@ fun MyAppsScreen(onOpenApp: (String) -> Unit) {
                 Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                     AppIcon(a.iconUrl, a.name, 52.dp)
                     Text(a.name, style = FsType.Label, modifier = Modifier.weight(1f))
-                    Text(if (state == InstallState.SignedDifferently) "Installed from another source" else "Installed", style = FsType.Small)
+                    Text(
+                        when (state) {
+                            InstallState.SignedDifferently -> "Installed from another source"
+                            InstallState.UpdateAvailable -> "Update available"
+                            else -> "Installed"
+                        },
+                        style = if (state == InstallState.UpdateAvailable) FsType.Label.copy(color = FsColors.Accent) else FsType.Small,
+                    )
                 }
             }
         }
