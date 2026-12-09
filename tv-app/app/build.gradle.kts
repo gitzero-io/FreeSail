@@ -1,22 +1,35 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
 }
 
+// Supabase address and public (anon) key, from local.properties (not in git):
+//   freesail.supabaseUrl=http://10.0.2.2:54321   (emulator -> your Mac's local stack)
+//   freesail.supabaseAnonKey=...
+val localProps = Properties().apply {
+    rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+}
+fun prop(key: String, default: String) = (localProps.getProperty(key) ?: default).replace("\"", "")
+
 android {
-    namespace = "com.example.freesail"
+    namespace = "app.freesail.tv"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.example.freesail"
-        minSdk = 24
+        applicationId = "app.freesail.tv"
+        minSdk = 23
         targetSdk = 37
         versionCode = 1
-        versionName = "1.0"
+        versionName = "0.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "SUPABASE_URL", "\"${prop("freesail.supabaseUrl", "http://10.0.2.2:54321")}\"")
+        buildConfigField("String", "SUPABASE_ANON_KEY", "\"${prop("freesail.supabaseAnonKey", "")}\"")
     }
 
     buildTypes {
@@ -32,18 +45,25 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
 dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
-    implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.tv.material)
+    implementation(libs.okhttp)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network.okhttp)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
