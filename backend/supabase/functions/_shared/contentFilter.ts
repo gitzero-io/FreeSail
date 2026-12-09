@@ -1,0 +1,188 @@
+// Content filter (SPEC §5.3). Pure logic: the word list is passed in (loaded
+// from the filter_terms table by the caller), so tests need no database.
+//
+// How a term can match (FilterMatch.how):
+//   word       'word' term found as whole words, or as one whole token with
+//              the spaces removed ("f r e e m o v i e s" -> "freemovies")
+//   glued      'word' term (6+ letters) found only INSIDE a longer word
+//              ("Carefree Movies" -> "carefreemovies" contains "freemovies")
+//   substring  'substring' term found anywhere in the joined-up text
+//   regex      'regex' term matched the readable text
+//
+// Decision rules:
+//   block  + word/substring/regex  -> reject post
+//   block  + glued                 -> review (could be innocent; a human decides)
+//   review + word/substring/regex  -> review (e.g. a brand name on its own)
+//   adult  + word/substring/regex  -> is_adult = true (doesn't block or review)
+//   review/adult + glued           -> ignored ("Sussex" is not adult)
+
+import { normalize, type Normalized } from "./normalize.ts";
+
+export type Category = "block" | "review" | "adult";
+export type MatchType = "substring" | "word" | "regex";
+export type Field = "name" | "description" | "tags" | "developer_name" | "apk_label";
+
+// Why a block term blocks; drives the message the poster sees.
+export type BlockReason = "free_paid_content" | "channel_count" | "cracked" | "illegal_sexual";
+
+export interface FilterTerm {
+  term: string;
+  category: Category;
+  match_type: MatchType;
+  reason?: BlockReason | null;
+  note?: string | null;
+}
+
+export interface FilterInput {
+  name: string;
+  description?: string;
+  tags?: string[];
+  developer_name?: string;
+  apk_label?: string;
+}
+
+export type MatchHow = "word" | "glued" | "substring" | "regex";
+
+export interface FilterMatch {
+  term: string;
+  category: Category;
+  field: Field;
+  how: MatchHow;
+  reason?: BlockReason | null;
+}
+
+export interface FilterResult {
+  decision: "allow" | "review" | "block";
+  isAdult: boolean;
+  matches: FilterMatch[];
+  // Stored on posts.review_reasons, e.g. "filter:review:netflix".
+  reviewReasons: string[];
+  // Present when decision = "block".
+  blocked: { reason: BlockReason; field: Field; term: string }[];
+}
+
+interface CompiledTerm extends FilterTerm {
+  words?: string[]; // for 'word'
+  joined?: string; // for 'substring'
+  regex?: RegExp; // for 'regex'
+}
+
+export interface CompileResult {
+  terms: CompiledTerm[];
+  // Terms that couldn't be used (e.g. a broken regex). Logged, never fatal:
+  // one bad row in the word list must not take posting down.
+  skipped: { term: string; error: string }[];
+}
+
+export function compileTerms(rows: FilterTerm[]): CompileResult {
+  const terms: CompiledTerm[] = [];
+  const skipped: CompileResult["skipped"] = [];
+  for (const row of rows) {
+    try {
+      if (row.match_type === "regex") {
+        terms.push({ ...row, regex: new RegExp(row.term, "iu") });
+      } else if (row.match_type === "word") {
+        const words = normalize(row.term).tokens;
+        if (words.length === 0) throw new Error("term is empty after normalizing");
+        terms.push({ ...row, words });
+      } else {
+        const joined = normalize(row.term).stripped;
+        if (!joined) throw new Error("term is empty after normalizing");
+        terms.push({ ...row, joined });
+      }
+    } catch (e) {
+      skipped.push({ term: row.term, error: e instanceof Error ? e.message : String(e) });
+    }
+  }
+  return { terms, skipped };
+}
+
+function containsSequence(tokens: string[], words: string[]): boolean {
+  outer: for (let i = 0; i + words.length <= tokens.length; i++) {
+    for (let j = 0; j < words.length; j++) {
+      if (tokens[i + j] !== words[j]) continue outer;
+    }
+    return true;
+  }
+  return false;
+}
+
+const MIN_GLUED_LENGTH = 6;
+
+// How did this term match this text? null = no match.
+function matchTerm(t: CompiledTerm, text: Normalized): MatchHow | null {
+  if (t.regex) return t.regex.test(text.plain) ? "regex" : null;
+  if (t.words) {
+    if (containsSequence(text.tokens, t.words)) return "word";
+    const glued = t.words.join("");
+    if (text.tokens.includes(glued)) return "word";
+    // Short terms turn up inside innocent words too often ("pthc" in
+    // "depthcharge"), so only terms of 6+ letters are looked for glued.
+    return glued.length >= MIN_GLUED_LENGTH && text.stripped.includes(glued) ? "glued" : null;
+  }
+  if (t.joined) return text.stripped.includes(t.joined) ? "substring" : null;
+  return null;
+}
+
+export function checkContent(input: FilterInput, compiled: CompileResult): FilterResult {
+  const fields: [Field, string][] = [
+    ["name", input.name],
+    ["description", input.description ?? ""],
+    // Each tag is checked on its own so tags don't run into each other.
+    ...(input.tags ?? []).map((t): [Field, string] => ["tags", t]),
+    ["developer_name", input.developer_name ?? ""],
+    ["apk_label", input.apk_label ?? ""],
+  ];
+
+  const matches: FilterMatch[] = [];
+  for (const [field, raw] of fields) {
+    if (!raw) continue;
+    const text = normalize(raw);
+    for (const t of compiled.terms) {
+      const how = matchTerm(t, text);
+      if (how) matches.push({ term: t.term, category: t.category, field, how, reason: t.reason });
+    }
+  }
+
+  const blocked: FilterResult["blocked"] = [];
+  const review = new Set<string>();
+  let isAdult = false;
+  for (const m of matches) {
+    if (m.category === "block") {
+      if (m.how === "glued") review.add(`filter:possible_block:${m.term}`);
+      else blocked.push({ reason: m.reason ?? "free_paid_content", field: m.field, term: m.term });
+    } else if (m.how === "glued") {
+      continue; // review/adult words inside other words are ignored
+    } else if (m.category === "review") {
+      review.add(`filter:review:${m.term}`);
+    } else {
+      isAdult = true;
+    }
+  }
+
+  return {
+    decision: blocked.length > 0 ? "block" : review.size > 0 ? "review" : "allow",
+    isAdult,
+    matches,
+    reviewReasons: [...review].sort(),
+    blocked,
+  };
+}
+
+// What the poster sees when a post is blocked. Kept here so wording is
+// consistent everywhere; the ingest endpoint adds which field it was in.
+export const BLOCK_MESSAGES: Record<BlockReason, string> = {
+  free_paid_content:
+    "FreeSail doesn't allow listings that promise free access to paid movies, TV, sports or other paid content.",
+  channel_count: "FreeSail doesn't allow listings that advertise channel counts (for example \"10,000+ channels\").",
+  cracked: "FreeSail doesn't allow cracked, modded or \"premium unlocked\" apps.",
+  illegal_sexual: "This listing contains terms associated with illegal sexual content and can't be posted.",
+};
+
+export const FIELD_LABELS: Record<Field, string> = {
+  name: "app name",
+  description: "description",
+  tags: "tags",
+  developer_name: "developer name",
+  apk_label: "app's own name inside the APK",
+};
