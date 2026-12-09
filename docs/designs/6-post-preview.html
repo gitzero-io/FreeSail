@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Preview and publish on phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#9AA3AE}a:hover{color:#E8EAED}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #0B0D11; color: #E8EAED; font-family: Inter, system-ui, sans-serif; padding: 18px 20px 22px; display: flex; flex-direction: column; gap: 16px; overflow: hidden">
+
+<div style="display: flex; align-items: center; justify-content: space-between; height: 44px">
+<a href="PostForm.dc.html" style="font-size: 15px; text-decoration: none">Edit</a>
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 700">Preview</span>
+<span style="font-size: 13px; color: #7C8592">2 of 2</span>
+</div>
+
+<div style="font-size: 13px; color: #9AA3AE">How your app will look on the TV</div>
+<div style="border-radius: 20px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.09); overflow: hidden">
+<div style="height: 150px; background: #2A1517; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #C99A9C">Your cover photo</div>
+<div style="display: flex; gap: 12px; align-items: center; padding: 14px 16px">
+<span style="width: 48px; height: 48px; border-radius: 14px; background: #E5484D; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 20px; flex-shrink: 0; margin-top: -34px; border: 3px solid #0B0D11">S</span>
+<div style="flex: 1; min-width: 0"><div style="font-size: 17px; font-weight: 700">SmartTube</div><div style="font-size: 13px; color: #9AA3AE">by @sideloadsam · v29.4</div></div>
+<span style="font-size: 12px; font-weight: 600; color: {{accent}}; background: rgba(61,155,255,0.12); padding: 5px 9px; border-radius: 999px">New</span>
+</div>
+<div style="padding: 0 16px 16px; display: flex; flex-direction: column; gap: 10px">
+<p style="margin: 0; font-size: 13px; line-height: 1.45; color: #B4BAC3">Ad-free YouTube for Android TV and Google TV. Skips sponsor segments and plays in 4K.</p>
+<div style="display: flex; gap: 6px"><span style="font-size: 12px; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,0.08); color: #E8EAED">Media</span><span style="font-size: 12px; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,0.08); color: #E8EAED">Ad-free</span></div>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; gap: 10px; align-items: center; font-size: 14px"><span style="color: #2BD67B; font-weight: 700">✓</span>APK downloaded and read</div>
+<div style="display: flex; gap: 10px; align-items: center; font-size: 14px"><span style="color: #2BD67B; font-weight: 700">✓</span>Signature saved to protect future updates</div>
+<div style="display: flex; gap: 10px; align-items: center; font-size: 14px"><span style="color: #2BD67B; font-weight: 700">✓</span>Scanned clean</div>
+</div>
+
+<div style="border-radius: 20px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.09); padding: 18px; display: flex; flex-direction: column; align-items: center; gap: 6px">
+<span style="font-size: 13px; color: #9AA3AE">Your short code</span>
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 46px; font-weight: 700; letter-spacing: 0.12em; line-height: 1.1">40271</span>
+<span style="font-size: 13px; color: #9AA3AE; text-align: center">Anyone can type this on their TV to install your app</span>
+</div>
+
+<div style="margin-top: auto; display: flex; flex-direction: column; gap: 10px">
+<button style="height: 52px; border: 0; border-radius: 14px; background: {{accent}}; color: #04172E; font-size: 16px; font-weight: 700">Publish</button>
+<span style="font-size: 12px; color: #7C8592; text-align: center">Your first post is reviewed before it goes live, usually within [REVIEW TIME]</span>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#3D9BFF","options":["#3D9BFF","#22D3EE","#A07CFF","#FF7A3D"]},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return { accent: this.props.accent ?? '#3D9BFF' };
+}
+}
+</script>
+</body>
+</html>

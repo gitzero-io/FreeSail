@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Leaderboard tab</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#9AA3AE}a:hover{color:#E8EAED}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 1280px; height: 720px; box-sizing: border-box; background: #0B0D11; color: #E8EAED; font-family: Inter, system-ui, sans-serif; padding: 36px 56px; display: flex; flex-direction: column; gap: 24px; overflow: hidden">
+
+<div style="display: flex; align-items: center; justify-content: space-between">
+<div style="display: flex; align-items: center; gap: 10px">
+<div style="width: 34px; height: 34px; border-radius: 10px; background: {{accent}}; display: flex; align-items: center; justify-content: center; color: #04172E; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 18px">F</div>
+<span style="font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 18px">FreeSail</span>
+</div>
+<nav style="display: flex; gap: 4px; padding: 5px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.08)">
+<a href="Main.dc.html" style="border-radius: 999px; padding: 10px 20px; background: transparent; color: #B4BAC3; font-size: 14px; font-weight: 500; text-decoration: none">Home</a>
+<a href="GlassLeaderboard.dc.html" aria-current="page" style="border-radius: 999px; padding: 10px 20px; background: #E8EAED; color: #0B0D11; font-size: 14px; font-weight: 600; text-decoration: none">Leaderboard</a>
+<button style="border: 0; border-radius: 999px; padding: 10px 20px; background: transparent; color: #B4BAC3; font-size: 14px; font-weight: 500">Browse</button>
+<button style="border: 0; border-radius: 999px; padding: 10px 20px; background: transparent; color: #B4BAC3; font-size: 14px; font-weight: 500">Enter code</button>
+<button style="border: 0; border-radius: 999px; padding: 10px 20px; background: transparent; color: #B4BAC3; font-size: 14px; font-weight: 500">My apps</button>
+</nav>
+<div style="display: flex; gap: 10px">
+<button aria-label="Search" style="width: 44px; height: 44px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.06); color: #E8EAED; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+<button aria-label="Profile" style="width: 44px; height: 44px; border-radius: 999px; border: 0; background: #2A3140; color: #E8EAED; font-weight: 600; font-size: 14px">JB</button>
+</div>
+</div>
+
+<div style="display: flex; justify-content: space-between; align-items: center">
+<div style="display: flex; align-items: baseline; gap: 16px">
+<h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 34px; font-weight: 700; letter-spacing: -0.02em">Leaderboard</h1>
+<span style="font-size: 14px; color: #7C8592">Ranked by likes from people who installed</span>
+</div>
+<div style="display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.08)">
+<button style="border: 0; border-radius: 999px; padding: 8px 16px; background: {{accent}}; color: #04172E; font-size: 13px; font-weight: 700">This week</button>
+<button style="border: 0; border-radius: 999px; padding: 8px 16px; background: transparent; color: #B4BAC3; font-size: 13px; font-weight: 500">This month</button>
+<button style="border: 0; border-radius: 999px; padding: 8px 16px; background: transparent; color: #B4BAC3; font-size: 13px; font-weight: 500">All time</button>
+<button style="border: 0; border-radius: 999px; padding: 8px 16px; background: transparent; color: #B4BAC3; font-size: 13px; font-weight: 500">Rising</button>
+</div>
+</div>
+
+<div style="flex: 1; display: flex; gap: 28px; min-height: 0">
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+
+<a href="Spotlight.dc.html" style="display: flex; align-items: center; gap: 20px; padding: 12px 20px; border-radius: 20px; background: rgba(255,255,255,0.07); border: 2px solid {{accent}}; color: inherit; text-decoration: none">
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 40px; font-weight: 700; width: 56px; line-height: 1">01</span>
+<span style="width: 46px; height: 46px; border-radius: 14px; background: #E5484D; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 19px; flex-shrink: 0">S</span>
+<div style="flex: 1; min-width: 0"><div style="font-size: 17px; font-weight: 600">SmartTube</div><div style="font-size: 13px; color: #7C8592">u/sideloadsam · Media</div></div>
+<span style="font-size: 13px; font-weight: 600; color: #2BD67B; background: rgba(43,214,123,0.12); padding: 6px 10px; border-radius: 999px">96% working</span>
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 700; width: 76px; text-align: right; color: {{accent}}">4,812</span>
+</a>
+
+<div style="display: flex; align-items: center; gap: 20px; padding: 12px 20px; border-radius: 20px; background: rgba(255,255,255,0.03); border: 2px solid transparent">
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 40px; font-weight: 700; width: 56px; line-height: 1; color: #5A616C">02</span>
+<span style="width: 46px; height: 46px; border-radius: 14px; background: #3B82F6; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 19px; flex-shrink: 0">K</span>
+<div style="flex: 1; min-width: 0"><div style="font-size: 17px; font-weight: 600">Kodi</div><div style="font-size: 13px; color: #7C8592">u/mediabox · Players</div></div>
+<span style="font-size: 13px; font-weight: 600; color: #2BD67B; background: rgba(43,214,123,0.12); padding: 6px 10px; border-radius: 999px">92% working</span>
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 700; width: 76px; text-align: right">3,140</span>
+</div>
+
+<div style="display: flex; align-items: center; gap: 20px; padding: 12px 20px; border-radius: 20px; background: rgba(255,255,255,0.03); border: 2px solid transparent">
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 40px; font-weight: 700; width: 56px; line-height: 1; color: #5A616C">03</span>
+<span style="width: 46px; height: 46px; border-radius: 14px; background: #8B5CF6; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 19px; flex-shrink: 0">P</span>
+<div style="flex: 1; min-width: 0"><div style="font-size: 17px; font-weight: 600">Projectivy Launcher</div><div style="font-size: 13px; color: #7C8592">u/couchcoder · Launchers</div></div>
+<span style="font-size: 13px; font-weight: 600; color: #2BD67B; background: rgba(43,214,123,0.12); padding: 6px 10px; border-radius: 999px">98% working</span>
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 700; width: 76px; text-align: right">2,906</span>
+</div>
+
+<div style="display: flex; align-items: center; gap: 20px; padding: 12px 20px; border-radius: 20px; background: rgba(255,255,255,0.03); border: 2px solid transparent">
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 40px; font-weight: 700; width: 56px; line-height: 1; color: #5A616C">04</span>
+<span style="width: 46px; height: 46px; border-radius: 14px; background: #F59E0B; color: #2A1700; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 19px; flex-shrink: 0">V</span>
+<div style="flex: 1; min-width: 0"><div style="font-size: 17px; font-weight: 600">VLC</div><div style="font-size: 13px; color: #7C8592">u/videolan · Players</div></div>
+<span style="font-size: 13px; font-weight: 600; color: #2BD67B; background: rgba(43,214,123,0.12); padding: 6px 10px; border-radius: 999px">99% working</span>
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 700; width: 76px; text-align: right">2,377</span>
+</div>
+
+<div style="display: flex; align-items: center; gap: 20px; padding: 12px 20px; border-radius: 20px; background: rgba(255,255,255,0.03); border: 2px solid transparent">
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 40px; font-weight: 700; width: 56px; line-height: 1; color: #5A616C">05</span>
+<span style="width: 46px; height: 46px; border-radius: 14px; background: #14B8A6; color: #03211D; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 19px; flex-shrink: 0">R</span>
+<div style="flex: 1; min-width: 0"><div style="font-size: 17px; font-weight: 600">RetroArch</div><div style="font-size: 13px; color: #7C8592">u/retrofan · Games</div></div>
+<span style="font-size: 13px; font-weight: 600; color: #2BD67B; background: rgba(43,214,123,0.12); padding: 6px 10px; border-radius: 999px">88% working</span>
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 700; width: 76px; text-align: right">1,958</span>
+</div>
+
+<div style="display: flex; align-items: center; gap: 20px; padding: 12px 20px; border-radius: 20px; background: rgba(255,255,255,0.03); border: 2px solid transparent">
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 40px; font-weight: 700; width: 56px; line-height: 1; color: #5A616C">06</span>
+<span style="width: 46px; height: 46px; border-radius: 14px; background: #0EA5E9; color: #031A26; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 19px; flex-shrink: 0">A</span>
+<div style="flex: 1; min-width: 0"><div style="font-size: 17px; font-weight: 600">Aurora Store</div><div style="font-size: 13px; color: #7C8592">u/droidfan · Utilities</div></div>
+<span style="font-size: 13px; font-weight: 600; color: #F2555A; background: rgba(242,85,90,0.12); padding: 6px 10px; border-radius: 999px">41% working</span>
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 700; width: 76px; text-align: right">1,204</span>
+</div>
+
+</div>
+
+<div style="width: 380px; flex-shrink: 0; border-radius: 28px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); padding: 26px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; gap: 14px; align-items: center">
+<span style="width: 56px; height: 56px; border-radius: 16px; background: #E5484D; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 26px">S</span>
+<div><div style="font-size: 19px; font-weight: 600">SmartTube</div><div style="font-size: 13px; color: #7C8592">#1 this week · up 2 spots</div></div>
+</div>
+<div><div style="font-family: 'Space Grotesk', sans-serif; font-size: 80px; font-weight: 700; line-height: 0.95; letter-spacing: -0.03em">4,812</div><div style="font-size: 14px; color: #9AA3AE; margin-top: 6px">likes · <span style="color: {{accent}}; font-weight: 600">+312 today</span></div></div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; font-size: 14px"><span style="color: #2BD67B; font-weight: 600">Working 96%</span><span style="color: #F2555A; font-weight: 600">Broken 4%</span></div>
+<div style="display: flex; height: 8px; border-radius: 4px; overflow: hidden"><div style="width: 96%; background: #2BD67B"></div><div style="width: 4%; background: #F2555A"></div></div>
+<div style="font-size: 12px; color: #7C8592">218 reports in the last 7 days</div>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: center; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.08)"><span style="font-size: 14px; color: #9AA3AE">Short code</span><span style="font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 700; letter-spacing: 0.08em">40271</span></div>
+<div style="display: flex; gap: 10px; margin-top: auto">
+<button style="flex: 1; border: 0; border-radius: 14px; padding: 13px 0; background: {{accent}}; color: #04172E; font-size: 15px; font-weight: 700">Install</button>
+<button style="flex: 1; border-radius: 14px; padding: 13px 0; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #E8EAED; font-size: 15px; font-weight: 600">Like</button>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#3D9BFF","options":["#3D9BFF","#22D3EE","#A07CFF","#FF7A3D"]},"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+renderVals() {
+return { accent: this.props.accent ?? '#3D9BFF' };
+}
+}
+</script>
+</body>
+</html>

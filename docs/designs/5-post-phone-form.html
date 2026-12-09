@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Post an app form on phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#9AA3AE}a:hover{color:#E8EAED}
+button,input{font-family:inherit}
+input{outline:none}
+</style>
+</helmet>
+<div style="width: 390px; height: 1260px; box-sizing: border-box; background: #0B0D11; color: #E8EAED; font-family: Inter, system-ui, sans-serif; padding: 18px 20px 22px; display: flex; flex-direction: column; gap: 16px; overflow: hidden">
+
+<div style="display: flex; align-items: center; justify-content: space-between; height: 44px">
+<a href="PostApp.dc.html" style="font-size: 15px; text-decoration: none">Cancel</a>
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 700">Post an app</span>
+<span style="font-size: 13px; color: #7C8592">1 of 2</span>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="apk" style="font-size: 13px; font-weight: 600">APK link</label>
+<div style="display: flex; gap: 8px">
+<input id="apk" value="github.com/yuliskov/SmartTube/releases/latest" style="flex: 1; min-width: 0; height: 48px; box-sizing: border-box; border-radius: 12px; border: 2px solid {{accent}}; background: rgba(255,255,255,0.05); color: #E8EAED; padding: 0 12px; font-size: 14px">
+<button style="height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.06); color: #E8EAED; font-size: 14px; font-weight: 600">Paste</button>
+</div>
+<span style="font-size: 12px; color: #7C8592">A direct .apk link, a GitHub release or the developer's download page</span>
+</div>
+
+<div style="display: flex; gap: 12px; align-items: center; padding: 12px; border-radius: 14px; background: rgba(43,214,123,0.08); border: 1px solid rgba(43,214,123,0.25)">
+<span style="width: 40px; height: 40px; border-radius: 11px; background: #E5484D; display: flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0">S</span>
+<div style="flex: 1; min-width: 0">
+<div style="font-size: 14px; font-weight: 600">Found SmartTube v29.4 · 18 MB</div>
+<div style="font-size: 12px; color: #2BD67B; font-weight: 600">Name, icon and version filled in from the APK</div>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><label for="name" style="font-size: 13px; font-weight: 600">App name</label><span style="font-size: 12px; color: #7C8592">From the APK, edit if you like</span></div>
+<input id="name" value="SmartTube" style="height: 48px; box-sizing: border-box; border-radius: 12px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.05); color: #E8EAED; padding: 0 12px; font-size: 15px">
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><label for="desc" style="font-size: 13px; font-weight: 600">Description</label><span style="font-size: 12px; color: #7C8592">86 / 300</span></div>
+<textarea id="desc" rows="4" value="Ad-free YouTube for Android TV and Google TV. Skips sponsor segments and plays in 4K." style="height: 104px; box-sizing: border-box; border-radius: 12px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.05); color: #E8EAED; padding: 12px; font-size: 14px; line-height: 1.45; resize: none; font-family: inherit"></textarea>
+<span style="font-size: 12px; color: #7C8592">Pulled from the GitHub repo when there is one. Edit it freely</span>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><span id="tags-label" style="font-size: 13px; font-weight: 600">Category tags</span><span style="font-size: 12px; color: #7C8592">Pick up to 3</span></div>
+<div role="group" aria-labelledby="tags-label" style="display: flex; flex-wrap: wrap; gap: 8px">
+<button aria-pressed="true" style="height: 36px; padding: 0 14px; border-radius: 999px; border: 0; background: {accent}; color: #04172E; font-size: 14px; font-weight: 600">Media</button>
+<button aria-pressed="true" style="height: 36px; padding: 0 14px; border-radius: 999px; border: 0; background: {accent}; color: #04172E; font-size: 14px; font-weight: 600">Ad-free</button>
+<button aria-pressed="false" style="height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.14); background: transparent; color: #B4BAC3; font-size: 14px; font-weight: 500">Launchers</button>
+<button aria-pressed="false" style="height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.14); background: transparent; color: #B4BAC3; font-size: 14px; font-weight: 500">Players</button>
+<button aria-pressed="false" style="height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.14); background: transparent; color: #B4BAC3; font-size: 14px; font-weight: 500">Sports</button>
+<button aria-pressed="false" style="height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.14); background: transparent; color: #B4BAC3; font-size: 14px; font-weight: 500">Live TV</button>
+<button aria-pressed="false" style="height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.14); background: transparent; color: #B4BAC3; font-size: 14px; font-weight: 500">Games</button>
+<button aria-pressed="false" style="height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.14); background: transparent; color: #B4BAC3; font-size: 14px; font-weight: 500">Emulators</button>
+<button aria-pressed="false" style="height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.14); background: transparent; color: #B4BAC3; font-size: 14px; font-weight: 500">Utilities</button>
+<button aria-pressed="false" style="height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.14); background: transparent; color: #B4BAC3; font-size: 14px; font-weight: 500">Tools</button>
+<button aria-pressed="false" style="height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.14); background: transparent; color: #B4BAC3; font-size: 14px; font-weight: 500">Kids</button>
+<button style="height: 36px; padding: 0 14px; border-radius: 999px; border: 1px dashed rgba(255,255,255,0.24); background: transparent; color: #E8EAED; font-size: 14px; font-weight: 500">+ Add tag</button>
+</div>
+</div>
+
+<fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+<legend style="font-size: 13px; font-weight: 600; padding: 0; margin-bottom: 6px">Developer</legend>
+<label style="display: flex; gap: 12px; align-items: center; padding: 12px; border-radius: 14px; border: 2px solid {{accent}}; background: rgba(61,155,255,0.08)">
+<input type="radio" name="dev" checked style="width: 18px; height: 18px; margin: 0; accent-color: {{accent}}">
+<span style="width: 30px; height: 30px; border-radius: 999px; background: #2A3140; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0">JB</span>
+<span style="display: flex; flex-direction: column"><span style="font-size: 14px; font-weight: 600">Post as @sideloadsam</span><span style="font-size: 12px; color: #9AA3AE">Your account. Builds your profile</span></span>
+</label>
+<label style="display: flex; gap: 12px; align-items: center; padding: 12px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.12)">
+<input type="radio" name="dev" style="width: 18px; height: 18px; margin: 0; accent-color: {{accent}}">
+<span style="display: flex; flex-direction: column"><span style="font-size: 14px; font-weight: 600">Type a developer name</span><span style="font-size: 12px; color: #9AA3AE">If you're sharing someone else's app</span></span>
+</label>
+</fieldset>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><label for="cover" style="font-size: 13px; font-weight: 600">Cover photo link</label><span style="font-size: 12px; color: #7C8592">Optional</span></div>
+<input id="cover" value="i.imgur.com/smarttube-cover.jpg" style="height: 48px; box-sizing: border-box; border-radius: 12px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.05); color: #E8EAED; padding: 0 12px; font-size: 14px">
+<div style="height: 96px; border-radius: 12px; background: #2A1517; border: 1px solid rgba(255,255,255,0.08); display: flex; align-items: center; justify-content: center; font-size: 12px; color: #C99A9C">Cover preview, 16:9</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 13px; font-weight: 600">Preview photos</span><span style="font-size: 12px; color: #7C8592">2 of 6 · optional</span></div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<div style="width: 96px; height: 54px; border-radius: 8px; background: #1E2230; border: 1px solid rgba(255,255,255,0.08); flex-shrink: 0"></div>
+<div style="width: 96px; height: 54px; border-radius: 8px; background: #2A1517; border: 1px solid rgba(255,255,255,0.08); flex-shrink: 0"></div>
+<button style="width: 96px; height: 54px; border-radius: 8px; border: 1px dashed rgba(255,255,255,0.24); background: transparent; color: #E8EAED; font-size: 13px; font-weight: 600">+ Add</button>
+</div>
+<span style="font-size: 12px; color: #7C8592">Screenshots of the app on a TV. Paste links or upload from your phone</span>
+</div>
+
+<a href="PostDone.dc.html" style="margin-top: auto; height: 52px; border-radius: 14px; background: {{accent}}; color: #04172E; font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; text-decoration: none">Preview and publish</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#3D9BFF","options":["#3D9BFF","#22D3EE","#A07CFF","#FF7A3D"]},"$preview":{"width":390,"height":1260}}'>
+class Component extends DCLogic {
+renderVals() {
+return { accent: this.props.accent ?? '#3D9BFF' };
+}
+}
+</script>
+</body>
+</html>

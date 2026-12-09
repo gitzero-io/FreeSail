@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Post an app on TV</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#9AA3AE}a:hover{color:#E8EAED}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 1280px; height: 720px; box-sizing: border-box; background: #0B0D11; color: #E8EAED; font-family: Inter, system-ui, sans-serif; padding: 32px 56px; display: flex; flex-direction: column; gap: 30px; overflow: hidden">
+
+<div style="display: flex; align-items: center; justify-content: space-between">
+<div style="display: flex; align-items: center; gap: 10px">
+<div style="width: 34px; height: 34px; border-radius: 10px; background: {{accent}}; display: flex; align-items: center; justify-content: center; color: #04172E; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 18px">F</div>
+<span style="font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 18px">FreeSail</span>
+</div>
+<nav style="display: flex; gap: 4px; padding: 5px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.08)">
+<a href="Main.dc.html" style="border-radius: 999px; padding: 10px 20px; color: #B4BAC3; font-size: 14px; font-weight: 500; text-decoration: none">Home</a>
+<a href="GlassLeaderboard.dc.html" style="border-radius: 999px; padding: 10px 20px; color: #B4BAC3; font-size: 14px; font-weight: 500; text-decoration: none">Leaderboard</a>
+<button style="border: 0; border-radius: 999px; padding: 10px 20px; background: transparent; color: #B4BAC3; font-size: 14px; font-weight: 500">Browse</button>
+<button style="border: 0; border-radius: 999px; padding: 10px 20px; background: transparent; color: #B4BAC3; font-size: 14px; font-weight: 500">Enter code</button>
+<button style="border: 0; border-radius: 999px; padding: 10px 20px; background: transparent; color: #B4BAC3; font-size: 14px; font-weight: 500">My apps</button>
+</nav>
+<div style="display: flex; gap: 10px; align-items: center">
+<button style="border: 0; border-radius: 999px; padding: 11px 18px; background: {{accent}}; color: #04172E; font-size: 14px; font-weight: 700">+ Post an app</button>
+<button aria-label="Profile" style="width: 44px; height: 44px; border-radius: 999px; border: 0; background: #2A3140; color: #E8EAED; font-weight: 600; font-size: 14px">JB</button>
+</div>
+</div>
+
+<div style="flex: 1; display: flex; gap: 48px; align-items: center">
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 26px">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: {{accent}}; font-weight: 600">Post an app</div>
+<h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 52px; line-height: 1.05; font-weight: 700; letter-spacing: -0.02em">Share your app in about a minute</h1>
+<p style="margin: 0; font-size: 17px; line-height: 1.5; color: #9AA3AE; max-width: 560px">Typing on a remote is slow, so you post from your phone. Paste the APK link and we fill in the rest.</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; gap: 16px; align-items: center"><span style="width: 40px; height: 40px; border-radius: 999px; background: rgba(255,255,255,0.08); display: flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0">1</span><span style="font-size: 17px">Scan the code with your phone camera</span></div>
+<div style="display: flex; gap: 16px; align-items: center"><span style="width: 40px; height: 40px; border-radius: 999px; background: rgba(255,255,255,0.08); display: flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0">2</span><span style="font-size: 17px">Paste the APK link. Name, icon and version fill in for you</span></div>
+<div style="display: flex; gap: 16px; align-items: center"><span style="width: 40px; height: 40px; border-radius: 999px; background: rgba(255,255,255,0.08); display: flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0">3</span><span style="font-size: 17px">Add a cover photo link and publish. You get a short code</span></div>
+</div>
+</div>
+
+<div style="width: 400px; flex-shrink: 0; border-radius: 28px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.09); padding: 30px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 18px">
+<div aria-hidden="true" style="width: 220px; height: 220px; border-radius: 20px; background: #FFFFFF; padding: 16px; box-sizing: border-box; display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 4px">
+<span style="background:#0B0D11;border-radius:3px"></span><span style="background:#0B0D11;border-radius:3px"></span><span style="background:#0B0D11;border-radius:3px"></span><span></span><span style="background:#0B0D11;border-radius:3px"></span><span></span><span style="background:#0B0D11;border-radius:3px"></span><span style="background:#0B0D11;border-radius:3px"></span><span style="background:#0B0D11;border-radius:3px"></span>
+<span style="background:#0B0D11;border-radius:3px"></span><span></span><span style="background:#0B0D11;border-radius:3px"></span><span style="background:#0B0D11;border-radius:3px"></span><span></span><span></span><span style="background:#0B0D11;border-radius:3px"></span><span></span><span style="background:#0B0D11;border-radius:3px"></span>
+<span style="background:#0B0D11;border-radius:3px"></span><span style="background:#0B0D11;border-radius:3px"></span><span style="background:#0B0D11;border-radius:3px"></span><span></span><span style="background:#0B0D11;border-radius:3px"></span><span style="background:#0B0D11;border-radius:3px"></span><span style="background:#0B0D11;border-radius:3px"></span><span style="background:#0B0D11;border-radius:3px"></span><span style="background:#0B0D11;border-radius:3px"></span>
+<span></span><span style="background:#0B0D11;border-radius:3px"></span><span></span><span style="background:#0B0D11;border-radius:3px"></span><span></span><span style="background:#0B0D11;border-radius:3px"></span><span></span><span style="background:#0B0D11;border-radius:3px"></span><span></span>
+<span style="background:#0B0D11;border-radius:3px"></span><span></span><span style="background:#0B0D11;border-radius:3px"></span><span style="background:#0B0D11;border-radius:3px"></span><span style="background:{{accent}};border-radius:3px"></span><span style="background:#0B0D11;border-radius:3px"></span><span></span><span></span><span style="background:#0B0D11;border-radius:3px"></span>
+<span></span><span style="background:#0B0D11;border-radius:3px"></span><span></span><span></span><span style="background:#0B0D11;border-radius:3px"></span><span></span><span style="background:#0B0D11;border-radius:3px"></span><span style="background:#0B0D11;border-radius:3px"></span><span></span>
+<span style="background:#0B0D11;border-radius:3px"></span><span style="background:#0B0D11;border-radius:3px"></span><span style="background:#0B0D11;border-radius:3px"></span><span></span><span style="background:#0B0D11;border-radius:3px"></span><span></span><span></span><span style="background:#0B0D11;border-radius:3px"></span><span style="background:#0B0D11;border-radius:3px"></span>
+<span style="background:#0B0D11;border-radius:3px"></span><span></span><span style="background:#0B0D11;border-radius:3px"></span><span style="background:#0B0D11;border-radius:3px"></span><span></span><span style="background:#0B0D11;border-radius:3px"></span><span style="background:#0B0D11;border-radius:3px"></span><span></span><span style="background:#0B0D11;border-radius:3px"></span>
+<span style="background:#0B0D11;border-radius:3px"></span><span style="background:#0B0D11;border-radius:3px"></span><span style="background:#0B0D11;border-radius:3px"></span><span></span><span style="background:#0B0D11;border-radius:3px"></span><span style="background:#0B0D11;border-radius:3px"></span><span></span><span style="background:#0B0D11;border-radius:3px"></span><span style="background:#0B0D11;border-radius:3px"></span>
+</div>
+<div style="text-align: center; display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 15px; color: #9AA3AE">No camera? Go to [yoursite]/post and enter</div>
+<div style="font-family: 'Space Grotesk', sans-serif; font-size: 34px; font-weight: 700; letter-spacing: 0.18em">642 198</div>
+</div>
+<div style="font-size: 13px; color: #7C8592; text-align: center">Signed in as JB. Apps you post appear on your profile.</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#3D9BFF","options":["#3D9BFF","#22D3EE","#A07CFF","#FF7A3D"]},"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+renderVals() {
+return { accent: this.props.accent ?? '#3D9BFF' };
+}
+}
+</script>
+</body>
+</html>
