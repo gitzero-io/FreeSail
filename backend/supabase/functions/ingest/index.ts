@@ -1,0 +1,235 @@
+// Posting endpoint (M2). Signed-in users only (the Supabase gateway checks
+// the JWT; we read the user from it).
+//
+//   POST /ingest           new post   -> 200 {draft} | 4xx {errors:[...]}
+//   POST /ingest/confirm   {post_id}  -> 200 {status, short_code, ...} | 4xx {errors}
+//
+// Pipeline (SPEC M2): validate -> resolve source -> worker (download, hash,
+// manifest, cert) -> duplicate/fraud rules -> content filter -> image check
+// -> malware lookup -> store icon -> create draft. The code is assigned on
+// confirm.
+
+import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
+import { BLOCK_MESSAGES, checkContent, compileTerms, FIELD_LABELS, type FilterTerm } from "../_shared/contentFilter.ts";
+import { latestReleaseAsset, parseRepo } from "../_shared/github.ts";
+import { message } from "../_shared/messages.ts";
+import {
+  type ImageModerator, type MalwareScanner, stubImageModerator, stubMalwareScanner, virusTotalScanner,
+} from "../_shared/moderation.ts";
+import { type FieldError, type PostInput, validatePost } from "../_shared/validate.ts";
+
+const env = (k: string) => Deno.env.get(k) ?? "";
+const WORKER_URL = env("WORKER_URL");
+const WORKER_SECRET = env("WORKER_SECRET");
+const GITHUB_TOKEN = env("GITHUB_TOKEN") || undefined;
+
+const images: ImageModerator = stubImageModerator;
+const scanner: MalwareScanner = env("VIRUSTOTAL_API_KEY") ? virusTotalScanner(env("VIRUSTOTAL_API_KEY")) : stubMalwareScanner;
+
+const db: SupabaseClient = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), {
+  auth: { persistSession: false },
+});
+
+class Fail extends Error {
+  status: number;
+  errors: FieldError[];
+  extra?: Record<string, unknown>;
+  constructor(status: number, code: string, opts: { field?: string; detail?: string; extra?: Record<string, unknown> } = {}) {
+    super(code);
+    this.status = status;
+    this.errors = [{ code, field: opts.field ?? "", message: opts.detail ?? message(code) }];
+    this.extra = opts.extra;
+  }
+}
+
+const json = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+
+// Database rules raise P0001 with the code as message; DETAIL may be JSON.
+function dbFail(error: { message: string; details?: string | null }): Fail {
+  const code = error.message;
+  let extra: Record<string, unknown> | undefined;
+  try {
+    extra = error.details ? JSON.parse(error.details) : undefined;
+  } catch { /* plain-text detail */ }
+  let detail = message(code, error.details ?? undefined);
+  if (code === "identical_file" && extra?.existing_code) {
+    detail = `This exact file is already on FreeSail as code ${extra.existing_code}.`;
+  }
+  if (code === "duplicate_version" && extra?.existing_code) {
+    detail = `This version is already on FreeSail (code ${extra.existing_code}). Post a newer version as an update.`;
+  }
+  const known = message(code, "") !== "";
+  return new Fail(known ? 422 : 500, known ? code : "internal", { detail: known ? detail : undefined, extra });
+}
+
+async function userId(req: Request): Promise<string> {
+  const jwt = req.headers.get("authorization")?.replace(/^Bearer /, "") ?? "";
+  const { data, error } = await db.auth.getUser(jwt);
+  if (error || !data.user) throw new Fail(401, "unauthorized");
+  return data.user.id;
+}
+
+async function resolveApkUrl(input: PostInput, user: string): Promise<{ url: string; sourceUrl: string }> {
+  const s = input.source;
+  if (s.type === "apk_url") return { url: s.url!, sourceUrl: s.url! };
+  if (s.type === "upload") {
+    // Uploads go to the public "apks" bucket under the poster's own folder
+    // (storage policy in migration 08), so the TV gets a permanent link.
+    if (!s.path!.startsWith(`${user}/`)) {
+      throw new Fail(422, "post_not_found", { field: "source.path", detail: "The uploaded file wasn't found." });
+    }
+    const url = db.storage.from("apks").getPublicUrl(s.path!).data.publicUrl;
+    return { url, sourceUrl: url };
+  }
+  const repo = parseRepo(s.repo!);
+  if (!repo) throw new Fail(422, "github_no_apk", { field: "source.repo" });
+  let choice;
+  try {
+    choice = await latestReleaseAsset(repo, s.asset, GITHUB_TOKEN);
+  } catch {
+    throw new Fail(502, "github_unavailable");
+  }
+  if (!choice.ok) {
+    throw new Fail(422, choice.code, { field: "source.repo", detail: choice.message, extra: { options: choice.options } });
+  }
+  return { url: choice.asset.browser_download_url, sourceUrl: `https://github.com/${repo}` };
+}
+
+// deno-lint-ignore no-explicit-any
+async function callWorker(url: string): Promise<any> {
+  const res = await fetch(`${WORKER_URL}/inspect`, {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${WORKER_SECRET}` },
+    body: JSON.stringify({ url }),
+  }).catch(() => null);
+  if (!res) throw new Fail(503, "busy", { detail: "The APK reader is offline. Try again shortly." });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Fail(res.status >= 500 ? 502 : 422, body.error ?? "internal", { field: "source" });
+  return body;
+}
+
+async function storeImage(path: string, img: { mime: string; base64: string } | null): Promise<string | null> {
+  if (!img) return null;
+  const bytes = Uint8Array.from(atob(img.base64), (c) => c.charCodeAt(0));
+  const { error } = await db.storage.from("app-images").upload(path, bytes, { contentType: img.mime, upsert: true });
+  if (error) return null; // best effort: a listing without an icon still works
+  return db.storage.from("app-images").getPublicUrl(path).data.publicUrl;
+}
+
+async function rejectAudit(user: string, reasons: string[]) {
+  await db.rpc("record_rejected_post", { p_user_id: user, p_reasons: reasons });
+}
+
+async function submit(req: Request): Promise<Response> {
+  const user = await userId(req);
+  const { input, errors } = validatePost(await req.json().catch(() => null));
+  if (!input) return json(400, { errors });
+
+  const { url, sourceUrl } = await resolveApkUrl(input, user);
+  const apk = await callWorker(url);
+
+  // Fail fast on duplicates before the slower checks.
+  const cls = await db.rpc("classify_submission", {
+    p_package: apk.package_name, p_cert: apk.cert_sha256, p_file_sha256: apk.file_sha256,
+    p_version_code: apk.version_code, p_user_id: user,
+  });
+  if (cls.error) throw dbFail(cls.error);
+  if (cls.data.outcome === "reject") {
+    throw dbFail({ message: cls.data.reason, details: JSON.stringify(cls.data) });
+  }
+
+  // Content filter on everything the TV will show, including the APK's own label.
+  const terms = await db.from("filter_terms").select("term,category,match_type,reason");
+  if (terms.error) throw new Fail(500, "internal");
+  const compiled = compileTerms(terms.data as FilterTerm[]);
+  if (compiled.skipped.length) console.warn("filter terms skipped", compiled.skipped);
+  const filter = checkContent({
+    name: input.name, description: input.description, tags: input.tags,
+    developer_name: input.developer_name, apk_label: apk.label ?? "",
+  }, compiled);
+  if (filter.decision === "block") {
+    await rejectAudit(user, filter.blocked.map((b) => `filter:${b.reason}:${b.term}`));
+    const errs = filter.blocked.map((b) => ({
+      code: `blocked_${b.reason}`, field: b.field, message: `${BLOCK_MESSAGES[b.reason]} (Found in the ${FIELD_LABELS[b.field]}.)`,
+    }));
+    return json(422, { errors: errs });
+  }
+
+  const reviewReasons = [...filter.reviewReasons];
+
+  const photos = [input.cover_url, ...input.preview_urls].filter(Boolean) as string[];
+  if (photos.length) {
+    const verdicts = await images.check(photos);
+    if (verdicts.some((v) => v.verdict === "nudity")) {
+      await rejectAudit(user, ["image_nudity"]);
+      throw new Fail(422, "image_nudity", { field: "preview_urls" });
+    }
+    if (verdicts.some((v) => v.verdict === "unchecked")) reviewReasons.push("images_unchecked");
+  }
+
+  const scan = await scanner.lookup(apk.file_sha256);
+  if (scan === "flagged") {
+    await rejectAudit(user, ["malware_flagged"]);
+    throw new Fail(422, "malware_flagged");
+  }
+
+  const iconUrl = await storeImage(`icons/${apk.file_sha256}`, apk.icon);
+  const bannerUrl = await storeImage(`banners/${apk.file_sha256}`, apk.banner);
+
+  const draft = await db.rpc("create_draft", {
+    p_user_id: user,
+    p: {
+      package_name: apk.package_name, cert_sha256: apk.cert_sha256, file_sha256: apk.file_sha256,
+      file_size: apk.file_size, version_code: apk.version_code, version_name: apk.version_name,
+      min_sdk: apk.min_sdk, apk_url: url, apk_label: apk.label,
+      permissions: apk.permissions, scan_status: scan,
+      name: input.name, description: input.description, tags: input.tags,
+      developer_name: input.developer_name, cover_url: input.cover_url ?? bannerUrl,
+      preview_urls: input.preview_urls, icon_url: iconUrl, icon_phash: apk.icon?.phash ?? null,
+      is_adult: filter.isAdult, source_type: input.source.type, source_url: sourceUrl,
+      requested_code: input.requested_code, review_reasons: reviewReasons,
+    },
+  });
+  if (draft.error) throw dbFail(draft.error);
+
+  return json(200, {
+    draft: {
+      ...draft.data,
+      listing: {
+        name: input.name, description: input.description, tags: input.tags,
+        developer_name: input.developer_name, icon_url: iconUrl, cover_url: input.cover_url ?? bannerUrl,
+        preview_urls: input.preview_urls, is_adult: filter.isAdult,
+      },
+      apk: {
+        package_name: apk.package_name, version_name: apk.version_name, version_code: apk.version_code,
+        min_sdk: apk.min_sdk, file_size: apk.file_size, file_sha256: apk.file_sha256,
+        cert_sha256: apk.cert_sha256, permissions: apk.permissions, tv_ready: apk.leanback, scan,
+      },
+      warnings: apk.leanback ? [] : ["This app has no Android TV launcher entry; it may not appear on the TV home screen."],
+    },
+  });
+}
+
+async function confirm(req: Request): Promise<Response> {
+  const user = await userId(req);
+  const body = await req.json().catch(() => ({}));
+  if (typeof body?.post_id !== "string") return json(400, { errors: [{ code: "bad_request", field: "post_id", message: "post_id is required." }] });
+  const { data, error } = await db.rpc("confirm_post", { p_post_id: body.post_id, p_user_id: user });
+  if (error) throw dbFail(error);
+  return json(200, data);
+}
+
+Deno.serve(async (req) => {
+  try {
+    if (req.method !== "POST") return json(405, { errors: [{ code: "method", field: "", message: "Use POST." }] });
+    const path = new URL(req.url).pathname.replace(/\/+$/, "");
+    if (path.endsWith("/ingest/confirm")) return await confirm(req);
+    if (path.endsWith("/ingest")) return await submit(req);
+    return json(404, { errors: [{ code: "not_found", field: "", message: "Not found." }] });
+  } catch (e) {
+    if (e instanceof Fail) return json(e.status, { errors: e.errors, ...(e.extra ? { details: e.extra } : {}) });
+    console.error(e);
+    return json(500, { errors: [{ code: "internal", field: "", message: message("internal") }] });
+  }
+});

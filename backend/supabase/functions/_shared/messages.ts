@@ -1,0 +1,42 @@
+// Poster-facing text for every error code the pipeline can produce
+// (worker, database rules, checks). One place, so wording stays consistent.
+
+export const MESSAGES: Record<string, string> = {
+  // worker / download
+  url_invalid: "That doesn't look like a valid link.",
+  url_not_https: "The APK link must start with https://.",
+  url_blocked: "That link points somewhere FreeSail can't download from.",
+  download_failed: "We couldn't download the APK from that link. Check that it's public and points straight to the file.",
+  timeout: "Downloading the APK took too long. Try again, or use a faster link.",
+  too_large: "The APK is too large (the limit is 300 MB).",
+  not_an_apk: "The link didn't lead to an Android app (APK) file.",
+  signature_invalid: "The APK's signature doesn't check out; the file may be damaged or tampered with.",
+  multiple_signers: "This APK is signed with more than one certificate, which FreeSail doesn't support yet.",
+  busy: "FreeSail is busy reading other apps. Try again in a minute.",
+  // GitHub
+  github_no_apk: "That GitHub repo has no APK attached to its latest release.",
+  github_choose_asset: "That release has several APKs. Pick one.",
+  github_unavailable: "GitHub didn't answer. Try again shortly, or paste the APK link directly.",
+  // duplicate / fraud rules
+  identical_file: "This exact file is already on FreeSail.",
+  file_pending_elsewhere: "Someone just submitted this exact file and it's waiting to be confirmed.",
+  duplicate_version: "This version (or a newer one) is already on FreeSail. Post a newer version as an update.",
+  app_removed: "This app was removed from FreeSail and can't be posted again.",
+  app_pending_elsewhere: "Another post of this app is waiting to be confirmed.",
+  // codes
+  code_invalid: "Codes are 5 to 7 digits.",
+  code_reserved: "That code is reserved. Try another.",
+  code_taken: "That code is already taken. Try another.",
+  custom_code_not_allowed: "You can choose your own code after your first post is approved.",
+  code_not_for_updates: "Updates keep the app's existing code.",
+  // posting
+  rate_limited: "You've reached today's limit of 10 posts. Try again tomorrow.",
+  post_not_found: "That post wasn't found, or it has expired. Submit it again.",
+  post_not_draft: "That post was already confirmed.",
+  malware_flagged: "Security scanners flagged this file as harmful, so it can't be posted.",
+  image_nudity: "One of the photos isn't allowed. Replace it and try again.",
+  unauthorized: "Sign in to post.",
+  internal: "Something went wrong on our side. Try again.",
+};
+
+export const message = (code: string, fallback?: string) => MESSAGES[code] ?? fallback ?? MESSAGES.internal;

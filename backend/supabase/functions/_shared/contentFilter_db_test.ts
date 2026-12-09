@@ -11,8 +11,9 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { checkContent, compileTerms, type FilterTerm } from "./contentFilter.ts";
 
-const url = Deno.env.get("SUPABASE_URL");
-const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+const canEnv = Deno.permissions.querySync({ name: "env" }).state === "granted";
+const url = canEnv ? Deno.env.get("SUPABASE_URL") : undefined;
+const key = canEnv ? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") : undefined;
 const ignore = !url || !key;
 
 async function loadTerms(): Promise<FilterTerm[]> {
