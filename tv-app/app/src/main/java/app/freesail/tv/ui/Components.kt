@@ -213,10 +213,16 @@ enum class Tab(val label: String) { Home("Home"), Leaderboard("Leaderboard"), Br
 fun TopBar(current: Tab?, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().height(48.px)) {
         Row(Modifier.align(Alignment.CenterStart), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.px)) {
-            Box(Modifier.size(34.px).clip(RoundedCornerShape(10.px)).background(FsColors.Accent), contentAlignment = Alignment.Center) {
-                Text("F", style = grotesk(18, color = FsColors.OnAccent))
+            // Brand sails icon (docs/brand), in the design's 34px rounded square.
+            androidx.compose.foundation.Image(
+                painter = androidx.compose.ui.res.painterResource(app.freesail.tv.R.drawable.fs_sails),
+                contentDescription = null,
+                modifier = Modifier.size(34.px).clip(RoundedCornerShape(10.px)),
+            )
+            Row {
+                Text("Free", style = grotesk(18, 600))
+                Text("Sail", style = grotesk(18, 600, FsColors.Accent))
             }
-            Text("FreeSail", style = grotesk(18, 600))
         }
         Row(
             Modifier.align(Alignment.Center).glass(RoundedCornerShape(50), FsColors.Control).padding(5.px),
