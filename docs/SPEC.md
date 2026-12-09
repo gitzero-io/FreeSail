@@ -1,6 +1,7 @@
 # FreeSail — Product Spec
 
-> **Status: DRAFT v0.1 (2026-12-09).** Written from the founder's project brief.
+> **Status: DRAFT v0.2 (2026-12-09).** Written from the founder's project brief;
+> v0.2 records decisions made while building M1 (database).
 > Anything marked **[DEFAULT]** was not in the brief and is a recommended choice
 > that can be changed. This file is the source of truth: if code and spec
 > disagree, the spec wins until it is updated.
@@ -60,6 +61,7 @@ FreeSail lists and installs apps. It never hosts, streams or links to media cont
 ### 4.3 "Is it working?" reports
 - A signed-in user reports `working` or `broken` for an app, optionally with a
   short note. Device model and Android version are attached by the TV app.
+  The report's timestamp is set by the server, never by the client.
 - **[DEFAULT]** One active report per user per app per version; a new report
   replaces the old one.
 - **[DEFAULT]** `apps.working_pct` = share of `working` reports **on the latest
@@ -68,6 +70,8 @@ FreeSail lists and installs apps. It never hosts, streams or links to media cont
   reports go stale when a new version ships.
 - Abuse reports (malware, illegal content, impersonation) use the same table
   with `kind = 'abuse'` and a reason. They never affect `working_pct`.
+- The app page shows recent working/broken reports (note, device, version)
+  **without** saying who filed them. Abuse reports are never shown publicly.
 
 ### 4.4 Leaderboard
 - Filters: **Week**, **Month**, **All time**, **Rising**.
@@ -75,6 +79,12 @@ FreeSail lists and installs apps. It never hosts, streams or links to media cont
 - **[DEFAULT]** Rising = likes in the last 7 days divided by (likes in the
   previous 28 days / 4 + 1), only for apps first listed in the last 60 days.
 - Ties are broken by `like_count`, then by the earliest listing.
+- "Listed" means the moment an app first went live (`apps.listed_at`), not when
+  its draft was created.
+- Week, Month and Rising show only apps with at least one like in the window;
+  All time shows every live app. (The TV home row can fall back to All time
+  while the weekly list is short.)
+- Like timestamps are set by the server, so likes can't be backdated.
 
 ### 4.5 Short codes
 - 5-7 digits, stored as text (leading zeros matter).
@@ -88,10 +98,15 @@ FreeSail lists and installs apps. It never hosts, streams or links to media cont
   then 7 once a length is ~70% used.
 - Custom codes: a poster may pick any free, non-reserved 5-7 digit code, but
   **only after their first approved post**.
+- Only the backend assigns or claims codes. Implementation and error messages:
+  `docs/decisions/0001-short-codes.md`.
+- A code that is unknown, retired, reserved, 18+ or in review opens nothing on
+  the TV ("No app or stack with that code"); the cases aren't distinguished.
 
 ### 4.6 18+ apps
 - `apps.is_adult` flag. Set automatically when the content filter matches
-  adult terms, or by a moderator.
+  adult terms, or by a moderator. "18+" is this flag only: it is not stored
+  in `tags` and does not count toward the 3-tag limit.
 - Excluded from **every** default query, leaderboard and code lookup in phase 1.
 - The 18+ section and PIN come later (not phase 1).
 
@@ -151,7 +166,7 @@ Applied to the name, description, tags, developer name and APK label.
    "free PPV", "all channels free"), channel-count promises ("10,000+ channels"),
    cracked / premium-unlocked / modded-premium claims, and illegal sexual content.
 3. **Review**: brand names on their own (Netflix, Disney+, ESPN…).
-4. **Adult**: adult terms set `is_adult = true` (and add the `18+` tag).
+4. **Adult**: adult terms set `is_adult = true` (shown as 18+; see §4.6).
 
 Word lists live in **database tables** (`filter_terms`) and are edited without
 an app release. Each term has a category (`block` / `review` / `adult`), a
@@ -176,8 +191,11 @@ All ids are UUIDs unless noted. Timestamps are `timestamptz`.
   `description` (≤300), `tags` (≤3), `developer_name`, `owner_id` (NULL =
   unclaimed), `cover_url`, `preview_urls` (≤6), `icon_url`, `status`,
   `is_adult`, `modified_of_app_id`, `latest_version_id`, `like_count`,
-  `working_pct`, `source_type`, `source_url`, `created_at`, `updated_at`.
-  Unique on (`package_name`, `cert_sha256`).
+  `working_pct`, `source_type`, `source_url`, `listed_at` (first went live),
+  `created_at`, `updated_at` (listing edits only; counter changes don't touch
+  it). Unique on (`package_name`, `cert_sha256`).
+  `latest_version_id` = the live version with the highest `version_code`
+  (kept by trigger).
 - **versions**: `id`, `app_id`, `version_code`, `version_name`, `min_sdk`,
   `apk_url`, `file_sha256` (unique), `file_size`, `cert_sha256`, `apk_label`,
   `permissions` (text[]), `scan_status`, `scan_checked_at`, `status`,
@@ -204,8 +222,14 @@ All ids are UUIDs unless noted. Timestamps are `timestamptz`.
 - Only signed-in users can like, report or post.
 - Users can read and edit only their own likes, reports, posts and drafts.
 - Status, counters, codes and scan fields are written only by backend
-  functions and triggers, never directly by clients.
-- Moderators can read and change everything.
+  functions and triggers, never directly by clients. This is enforced with
+  column-level grants as well as RLS.
+- Clients write directly only: their likes, their reports, their
+  `display_name`, and install records. Posting and editing drafts go through
+  the ingest endpoint, so the content filter always runs.
+- Moderators can read everything. Their changes (approve, reject, remove,
+  edit word lists) go through backend functions, not direct table writes.
+- Phase 1: 18+ apps are visible only to moderators and their owner.
 
 ## 7. Design (TV)
 
@@ -229,6 +253,13 @@ UI, comments, payments/Pro, verified-developer badges, 18+ section UI and PIN,
 listing claim flow.
 
 ## 9. Open questions
+- Per-ABI APKs: a version is one APK, so listings use universal APKs. Some
+  projects only publish per-ABI builds (e.g. LocalSend). Supporting them
+  needs a schema change (several files per version).
+- Icons: most apps use adaptive (XML) icons that must be rendered to an image
+  during ingest.
+- Install records can be written without sign-in and aren't rate limited;
+  fine while they don't affect rankings.
 - Nudity-moderation provider (founder to choose).
 - Malware provider and API key / cost (VirusTotal public API has strict rate
   limits and its terms restrict commercial use; check before launch).
