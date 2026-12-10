@@ -51,6 +51,7 @@ fun GlassSurface(
     focusedContainer: Color = FsColors.GlassFocused,
     border: Color = FsColors.GlassBorder,
     borderWidth: Dp = 1.dp,
+    focusedBorder: Color = FsColors.Accent,
     focusedScale: Float = 1.05f,
     content: @Composable BoxScope.() -> Unit,
 ) {
@@ -67,7 +68,7 @@ fun GlassSurface(
         ),
         border = ClickableSurfaceDefaults.border(
             border = Border(BorderStroke(borderWidth, border), shape = shape),
-            focusedBorder = Border(BorderStroke(2.dp, FsColors.Accent), shape = shape),
+            focusedBorder = Border(BorderStroke(2.dp, focusedBorder), shape = shape),
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = focusedScale),
         content = content,
@@ -106,6 +107,8 @@ fun FsButton(
         container = fill,
         focusedContainer = if (kind == ButtonKind.Primary && enabled) fill else FsColors.GlassFocused,
         border = border,
+        // A blue ring on a blue button can't be seen: primary buttons get a white one.
+        focusedBorder = if (kind == ButtonKind.Primary && enabled) Color.White else FsColors.Accent,
     ) {
         Text(
             text, style = inter(sizePx, weight, color), maxLines = 1,

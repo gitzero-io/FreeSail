@@ -65,6 +65,8 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch { Services.updates.checkIfDue() }
         setContent {
             FreeSailTheme {
+                var welcomed by remember { mutableStateOf(app.freesail.tv.ui.Welcome.seen(this)) }
+                if (!welcomed) { app.freesail.tv.ui.WelcomeScreen(onDone = { welcomed = true }); return@FreeSailTheme }
                 var tab by rememberSaveable { mutableStateOf(Tab.Home) }
                 val stack = remember { mutableStateListOf<Route>() }
                 val returnFocus = remember { mutableStateOf<String?>(null) }
@@ -98,7 +100,7 @@ class MainActivity : ComponentActivity() {
                                 Tab.Leaderboard -> LeaderboardScreen(open, install)
                                 Tab.Browse -> BrowseScreen(open)
                                 Tab.Code -> EnterCodeScreen(open)
-                                Tab.MyApps -> MyAppsScreen(open)
+                                Tab.MyApps -> MyAppsScreen(open, onPopular = { tab = Tab.Leaderboard }, onEnterCode = { tab = Tab.Code })
                             }
                         }
                     } }

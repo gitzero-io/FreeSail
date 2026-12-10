@@ -1,6 +1,7 @@
 package app.freesail.tv.ui
 
 import android.app.Application
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -88,11 +89,23 @@ fun BrowseScreen(onOpenApp: (String) -> Unit) {
 }
 
 @Composable
-fun MyAppsScreen(onOpenApp: (String) -> Unit) {
+fun MyAppsScreen(onOpenApp: (String) -> Unit, onPopular: () -> Unit = {}, onEnterCode: () -> Unit = {}) {
     val vm: CatalogVm = viewModel(key = "myapps")
     val installed = vm.apps.mapNotNull { a -> vm.stateOf(a)?.let { a to it } }
     vm.error?.let { Message(it); return }
-    if (vm.loaded && installed.isEmpty()) { Message("Apps you install from FreeSail show up here."); return }
+    if (vm.loaded && installed.isEmpty()) {
+        Column(Modifier.fillMaxWidth().padding(top = 80.px), horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(18.px)) {
+            Text("Nothing here yet", style = grotesk(40, 700, tracking = -0.02f))
+            Text("Apps you install from FreeSail show up here, with updates when there are any.",
+                style = inter(17, 400, FsColors.TextDim))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.px), modifier = Modifier.padding(top = 8.px)) {
+                FsButton("See what's popular", onPopular, kind = ButtonKind.Primary)
+                FsButton("Enter a code", onEnterCode)
+            }
+        }
+        return
+    }
     LazyColumn(contentPadding = PaddingValues(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         items(installed, key = { it.first.id }) { (a, state) ->
             GlassSurface({ onOpenApp(a.id) }, Modifier.fillMaxWidth().returnFocusTarget(a.id)) {
@@ -191,7 +204,13 @@ fun EnterCodeScreen(onOpenApp: (String) -> Unit) {
 fun SetupGuideScreen(onDone: () -> Unit) {
     val context = LocalContext.current
     var allowed by remember { mutableStateOf(UnknownSources.allowed(context)) }
+    val lifecycle = androidx.compose.ui.platform.LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) { allowed = UnknownSources.allowed(context) }
+    }
     val start = remember { FocusRequester() }
+    val cont = remember { FocusRequester() }
+    LaunchedEffect(allowed) { if (allowed) runCatching { cont.requestFocus() } }
     LaunchedEffect(Unit) { runCatching { start.requestFocus() } }
     Column(Modifier.padding(64.dp).glass().padding(40.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(18.dp)) {
         Text("Allow FreeSail to install apps", style = FsType.Title)
@@ -208,7 +227,7 @@ fun SetupGuideScreen(onDone: () -> Unit) {
             FsButton(if (allowed) "Continue" else "Check again", {
                 allowed = UnknownSources.allowed(context)
                 if (allowed) onDone()
-            }, primary = allowed)
+            }, Modifier.focusRequester(cont), primary = allowed)
         }
     }
 }
