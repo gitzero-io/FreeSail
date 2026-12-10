@@ -17,6 +17,17 @@ FreeSail lists and installs apps. It never hosts, streams or links to media cont
 > end to end on a developer machine. Nothing is deployed yet. The phone companion (posting UI,
 > sign-in, sharing) is phase 2. The full product spec is in [`docs/SPEC.md`](docs/SPEC.md).
 
+## Screenshots
+
+| Home | Leaderboard |
+|------|-------------|
+| ![Home: top app this week and the most liked row](docs/screenshots/1-home.png) | ![Leaderboard with working status and a detail panel](docs/screenshots/2-leaderboard.png) |
+| **App page** | **Enter code** |
+| ![App page with install, reports and trust check](docs/screenshots/3-app-page.png) | ![Number pad for entering a short code](docs/screenshots/4-enter-code.png) |
+
+<sub>Taken on the Android TV emulator against the local stack. Like counts and "working"
+reports are demo data; the apps, icons, versions and permissions are real.</sub>
+
 ## What works today
 
 **TV app** (`tv-app/`, Kotlin + Compose for TV, Android 6.0+)

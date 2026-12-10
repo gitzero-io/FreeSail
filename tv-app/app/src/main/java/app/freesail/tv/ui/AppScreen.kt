@@ -203,7 +203,9 @@ private fun Hero(vm: AppVm, d: AppDetail, focus: FocusRequester, onBack: () -> U
             }
             val eyebrow = listOfNotNull(d.modifiedOf?.let { "Modified version of ${it.name}" }) + d.tags.take(2)
             if (eyebrow.isNotEmpty()) Text(eyebrow.joinToString(" · ").uppercase(), style = FsType.Eyebrow, maxLines = 1)
-            Text(d.name, style = grotesk(60, tracking = -0.02f, lineHeight = 1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // Long names step down in size so they fit on one line (the hero card has a fixed height).
+            val titlePx = when { d.name.length > 30 -> 40; d.name.length > 20 -> 48; else -> 60 }
+            Text(d.name, style = grotesk(titlePx, tracking = -0.02f, lineHeight = 1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 listOf(d.description.trim().ifBlank { "No description." }, d.developerName.takeIf { it.isNotBlank() }?.let { "By $it." })
                     .filterNotNull().joinToString(" "),
