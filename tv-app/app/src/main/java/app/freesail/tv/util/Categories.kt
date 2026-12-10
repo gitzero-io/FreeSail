@@ -9,11 +9,11 @@ package app.freesail.tv.util
 enum class Category(val label: String, val blurb: String, tags: List<String>) {
     Video("Video & players", "Play your own movies and shows", listOf("media", "video", "player", "players", "movies", "media center")),
     Music("Music & audio", "Music, radio and podcasts", listOf("music", "audio", "radio", "podcasts")),
-    Games("Games", "Games, emulators and game streaming", listOf("games", "game", "emulator", "emulators", "remote play", "retro")),
+    Games("Games", "Emulators and game streaming", listOf("games", "game", "emulator", "emulators", "remote play", "retro")),
     LiveTv("Live TV & sports", "Channels and sports from official sources", listOf("live tv", "sports", "news")),
     Browsers("Browsers", "The web on your TV", listOf("browser", "browsers", "web")),
     Network("VPN & network", "VPNs and reaching your own devices", listOf("vpn", "network", "networking", "remote access")),
-    Launchers("Launchers & keyboards", "Change your home screen or keyboard", listOf("launcher", "launchers", "keyboard", "home screen")),
+    Launchers("Launchers & keyboards", "New home screens and keyboards", listOf("launcher", "launchers", "keyboard", "home screen")),
     Tools("Tools & utilities", "Files, settings and handy extras", listOf("tools", "tool", "utilities", "utility", "files")),
     Kids("Kids", "Made for children", listOf("kids", "children", "family"));
 
