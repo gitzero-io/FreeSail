@@ -17,7 +17,7 @@ FreeSail lists and installs apps. It never hosts, streams or links to media cont
 
 <img src="docs/qr-landing.svg" alt="QR code for gitzero-io.github.io/FreeSail" width="150" align="right">
 
-**[Download FreeSail 0.6.0](https://github.com/gitzero-io/FreeSail/releases/latest/download/FreeSail.apk)**
+**[Download FreeSail 0.7.0](https://github.com/gitzero-io/FreeSail/releases/latest/download/FreeSail.apk)**
 (8.5 MB, Android TV / Google TV, Android 6.0 or newer)
 
 With the **Downloader** app on your TV, enter the code **4644450** (or open

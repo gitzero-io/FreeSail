@@ -1,8 +1,8 @@
 {
-  "version_code": 6,
-  "version_name": "0.6.0",
-  "url": "https://github.com/gitzero-io/FreeSail/releases/download/v0.6.0/FreeSail.apk",
-  "sha256": "f2fc9f9eb5b2520bcb881e8ba30e6a7969671089dccc4be3a1a745e140cc5082",
-  "size": 8527591,
-  "notes": "A welcome screen, and easier to see where you are."
+  "version_code": 7,
+  "version_name": "0.7.0",
+  "url": "https://github.com/gitzero-io/FreeSail/releases/download/v0.7.0/FreeSail.apk",
+  "sha256": "309d2d267747b7ad14cd8613c8666ab4353e4e4b1b6ebe15e31390543082b1c3",
+  "size": 8527590,
+  "notes": "Browse apps by category, and 15 more apps to choose from."
 }
