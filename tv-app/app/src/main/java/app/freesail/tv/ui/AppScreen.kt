@@ -67,7 +67,6 @@ import app.freesail.tv.util.formatCount
 import app.freesail.tv.util.formatSize
 import app.freesail.tv.util.galleryImages
 import app.freesail.tv.util.resolveStorageUrl
-import app.freesail.tv.util.permissionSummary
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.launch
 
@@ -206,7 +205,6 @@ fun AppScreen(appId: String, autoInstall: Boolean, onBack: () -> Unit, needsSetu
         Row(Modifier.fillMaxWidth().weight(1f).padding(bottom = 32.px), horizontalArrangement = Arrangement.spacedBy(18.px)) {
             Card { Screenshots(d) }
             Card { Working(vm, d) }
-            Card { Trust(vm, d) }
         }
     }
 }
@@ -314,14 +312,15 @@ private fun ColumnScope.Screenshots(d: AppDetail) {
         return
     }
     // Vertical padding leaves room for the focused picture to grow without being clipped.
+    // Pictures take the card's height (16:9 from there), so they fit however wide the card is.
     LazyRow(
-        Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.px),
+        Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(12.px),
         contentPadding = PaddingValues(vertical = 6.px, horizontal = 4.px),
     ) {
         itemsIndexed(shots) { i, url ->
             GlassSurface(
                 { viewing = i },
-                Modifier.fillParentMaxWidth(if (shots.size == 1) 0.97f else 0.8f).aspectRatio(16f / 9f)
+                Modifier.fillParentMaxHeight().aspectRatio(16f / 9f, matchHeightConstraintsFirst = true)
                     .onFocusChanged { if (it.isFocused) focused = i },
                 shape = RoundedCornerShape(14.px), container = Color(0xFF12151B), focusedScale = 1.03f,
             ) {
@@ -380,36 +379,4 @@ private fun ColumnScope.Working(vm: AppVm, d: AppDetail) {
             NoteDialog(d.name, v.id, mine.id, mine.note, onSaved = vm::noteSaved, onClose = { noting = false })
         }
     } else Text("Install it to report whether it works on your TV.", style = inter(13, color = FsColors.TextFaint))
-}
-
-@Composable
-private fun ColumnScope.Trust(vm: AppVm, d: AppDetail) {
-    CardTitle("Trust check")
-    val v = d.latest ?: return
-    val scan = when (v.scanStatus) {
-        "clean" -> "Scanned clean"
-        "flagged" -> "Flagged by scanners"
-        "pending" -> "Scan in progress"
-        else -> "Not scanned yet"
-    }
-    val signer = when (vm.state) {
-        InstallState.UpToDate, InstallState.UpdateAvailable -> " · signature matches"
-        InstallState.SignedDifferently -> " · signed by a different developer"
-        InstallState.NotInstalled -> " · signer ${d.certSha256.take(8).uppercase()}"
-    }
-    Row {
-        // Not green: SPEC §7 keeps green/red for working/broken only.
-        Text(scan, style = inter(14, 700, if (v.scanStatus == "flagged") FsColors.Accent else FsColors.Text))
-        Text(signer, style = inter(14, color = FsColors.TextFaint), maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-    Text(permissionSummary(v.permissions), style = inter(14, color = FsColors.TextNav, lineHeight = 1.5f), maxLines = 4, overflow = TextOverflow.Ellipsis)
-    Spacer(Modifier.weight(1f))
-    Text(
-        listOfNotNull(
-            v.versionName?.let { "v$it" },
-            v.minSdk?.let { "Android ${androidVersionName(it)}+" },
-            v.createdAt?.let { "updated ${ageLabel(it, long = true)}" },
-        ).joinToString(" · "),
-        style = inter(13, color = FsColors.TextFaint), maxLines = 1,
-    )
 }

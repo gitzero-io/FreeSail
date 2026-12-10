@@ -381,7 +381,6 @@ function appPage(n, code) {
       if (navigator.share) navigator.share({ title: a.name, text: a.name + " on FreeSail: type code " + a.short_code + " on your TV.", url: shareUrl }).catch(function () {});
       else if (navigator.clipboard) navigator.clipboard.writeText(shareUrl).then(function () { shareBtn.textContent = "Link copied"; setTimeout(function () { shareBtn.textContent = "Share"; }, 2500); });
     } });
-    var scan = v.scan_status === "clean" ? ["Scanned clean", "good"] : v.scan_status === "flagged" ? ["Flagged by scanners", "bad"] : ["Not scanned yet", "quiet"];
     var pct = a.working_pct == null ? null : Math.round(a.working_pct);
     put(n, h("div", { class: "app" },
       h("div", null,
@@ -410,11 +409,6 @@ function appPage(n, code) {
           h("div", { class: "code", text: a.short_code }),
           h("p", null, "No FreeSail yet? In the ", h("b", { text: "Downloader" }), " app on your TV, enter ", h("b", { text: DOWNLOADER }), " to get it first."),
           shareBtn),
-        h("div", { class: "box" },
-          h("h3", { text: "Trust check" }),
-          h("p", { class: scan[1], style: "font-weight:700", text: scan[0] }),
-          h("p", { text: permissionSummary(v.permissions) }),
-          h("p", { text: "FreeSail checks every install matches this file and signer." })),
         h("div", { class: "box" },
           h("h3", { text: "Details" }),
           h("dl", null,
