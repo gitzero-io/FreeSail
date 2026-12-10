@@ -51,6 +51,7 @@ import androidx.tv.material3.Text
 import app.freesail.tv.BuildConfig
 import app.freesail.tv.Services
 import app.freesail.tv.data.AppDetail
+import app.freesail.tv.data.MyReport
 import app.freesail.tv.data.Report
 import app.freesail.tv.install.ApkInstaller
 import app.freesail.tv.install.HashMismatchException
@@ -86,6 +87,8 @@ class AppVm(app: Application) : AndroidViewModel(app) {
     var progress by mutableStateOf<Progress>(Progress.Idle); private set
     var error by mutableStateOf<String?>(null); private set
     var reported by mutableStateOf<String?>(null); private set
+    /** This TV's own working/broken report on the latest version, if any. */
+    var mine by mutableStateOf<MyReport?>(null); private set
     /** "Install" pressed on Home/Leaderboard: start once, as soon as the page has loaded. */
     var autoInstallHandled = false
     private val installer = ApkInstaller(app, Services.api.http)
@@ -115,6 +118,7 @@ class AppVm(app: Application) : AndroidViewModel(app) {
                     detail = d
                     reports = runCatching { Services.api.recentReports(id) }.getOrDefault(emptyList())
                     liked = runCatching { Services.api.isLiked(id) }.getOrDefault(false)
+                    mine = d.latest?.let { v -> runCatching { Services.api.myReport(v.id) }.getOrNull() }
                 }
                 .onFailure { error = OFFLINE }
         }
@@ -158,9 +162,19 @@ class AppVm(app: Application) : AndroidViewModel(app) {
         val v = d.latest ?: return
         viewModelScope.launch {
             runCatching { Services.api.report(d.id, v.id, working) }
-                .onSuccess { reported = "Thanks, saved."; reports = runCatching { Services.api.recentReports(d.id) }.getOrDefault(reports) }
+                .onSuccess { mine = it; reported = null; refreshReports() }
                 .onFailure { reported = "Couldn't save. Try later." }
         }
+    }
+
+    fun noteSaved(note: String?) {
+        mine = mine?.copy(note = note)
+        refreshReports()
+    }
+
+    private fun refreshReports() {
+        val d = detail ?: return
+        viewModelScope.launch { reports = runCatching { Services.api.recentReports(d.id) }.getOrDefault(reports) }
     }
 }
 
@@ -329,6 +343,7 @@ private fun ColumnScope.Working(vm: AppVm, d: AppDetail) {
     }
     SplitBar(pct, 6)
     val canReport = vm.state == InstallState.UpToDate || vm.state == InstallState.UpdateAvailable
+    var noting by rememberSaveable { mutableStateOf(false) }
     val shown = vm.reports.take(if (canReport) 2 else 3)
     if (shown.isEmpty()) Text("No reports yet.", style = inter(14, color = FsColors.TextFaint))
     Column(verticalArrangement = Arrangement.spacedBy(10.px)) {
@@ -342,14 +357,27 @@ private fun ColumnScope.Working(vm: AppVm, d: AppDetail) {
                 )
                 Text(ageLabel(r.createdAt), style = inter(13, color = FsColors.TextFaint))
             }
+            r.note?.let {
+                Text(
+                    "\u201C$it\u201D", style = inter(13, 400, FsColors.TextDim, lineHeight = 1.4f),
+                    maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 18.px),
+                )
+            }
         }
     }
     Spacer(Modifier.weight(1f))
     if (canReport) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.px), verticalAlignment = Alignment.CenterVertically) {
-            FsButton("It works", { vm.report(true) }, sizePx = 13, padH = 14)
-            FsButton("It's broken", { vm.report(false) }, sizePx = 13, padH = 14)
+            val mine = vm.mine
+            FsButton(if (mine?.kind == "working") "✓ It works" else "It works", { vm.report(true) }, sizePx = 13, padH = 14)
+            FsButton(if (mine?.kind == "broken") "✓ It's broken" else "It's broken", { vm.report(false) }, sizePx = 13, padH = 14)
+            if (mine != null) FsButton(if (mine.note == null) "Add a note" else "Edit note", { noting = true }, sizePx = 13, padH = 14)
             vm.reported?.let { Text(it, style = inter(12, color = FsColors.TextFaint)) }
+        }
+        val mine = vm.mine
+        val v = d.latest
+        if (noting && mine != null && v != null) {
+            NoteDialog(d.name, v.id, mine.id, mine.note, onSaved = vm::noteSaved, onClose = { noting = false })
         }
     } else Text("Install it to report whether it works on your TV.", style = inter(13, color = FsColors.TextFaint))
 }

@@ -168,17 +168,45 @@ class FreeSailApi(context: Context) {
         }
     }
 
-    /** "Is it working?" report. A new report replaces this device's previous one for the version. */
-    suspend fun report(appId: String, versionId: String, working: Boolean) {
+    /**
+     * "Is it working?" report. A new report replaces this TV's previous one for the
+     * version: it's changed in place, so a note added from the phone stays when the
+     * answer stays the same (the database clears it when Works flips to Broken).
+     */
+    suspend fun report(appId: String, versionId: String, working: Boolean): MyReport {
         val me = session().userId
-        call("/rest/v1/reports?user_id=eq.$me&version_id=eq.$versionId&kind=in.(working,broken)", "DELETE", signedIn = true)
-        call("/rest/v1/reports", "POST", buildJsonObject {
-            put("user_id", me); put("app_id", appId); put("version_id", versionId)
+        val fields = buildJsonObject {
             put("kind", if (working) "working" else "broken")
             put("device_model", "${Build.MANUFACTURER} ${Build.MODEL}".take(100))
             put("android_sdk", Build.VERSION.SDK_INT)
-        }.toString(), signedIn = true)
+        }
+        val updated = json.decodeFromString<List<MyReport>>(call(
+            "/rest/v1/reports?user_id=eq.$me&version_id=eq.$versionId&kind=in.(working,broken)&select=id,kind,note",
+            "PATCH", fields.toString(), signedIn = true, prefer = "return=representation",
+        ))
+        updated.firstOrNull()?.let { return it }
+        val row = buildJsonObject {
+            put("user_id", me); put("app_id", appId); put("version_id", versionId)
+            fields.forEach { (k, v) -> put(k, v) }
+        }
+        return json.decodeFromString<List<MyReport>>(call(
+            "/rest/v1/reports?select=id,kind,note", "POST", row.toString(), signedIn = true, prefer = "return=representation",
+        )).first()
     }
+
+    /** This TV's own working/broken report on a version, with its note. */
+    suspend fun myReport(versionId: String): MyReport? {
+        val me = session().userId
+        return json.decodeFromString<List<MyReport>>(call(
+            "/rest/v1/reports?user_id=eq.$me&version_id=eq.$versionId&kind=in.(working,broken)&select=id,kind,note",
+            signedIn = true,
+        )).firstOrNull()
+    }
+
+    /** QR/code hand-off for writing a note on [reportId] from a phone. */
+    suspend fun startNotePairing(reportId: String): Pairing =
+        json.decodeFromString<List<Pairing>>(call("/rest/v1/rpc/start_note_pairing", "POST",
+            buildJsonObject { put("p_report_id", reportId) }.toString(), signedIn = true)).first()
 
     // ---------------------------------------------------------------- sharing
 
