@@ -16,6 +16,15 @@ val localProps = Properties().apply {
 }
 fun prop(key: String, default: String) = (localProps.getProperty(key) ?: default).replace("\"", "")
 
+// Release signing key, kept outside the repo (default ~/freesail-keystore.properties;
+// override with freesail.signingProperties in local.properties). Without it, release
+// builds are produced unsigned.
+val signingProps = Properties().apply {
+    val path = localProps.getProperty("freesail.signingProperties")
+        ?: "${System.getProperty("user.home")}/freesail-keystore.properties"
+    file(path).takeIf { it.exists() }?.inputStream()?.use { load(it) }
+}
+
 android {
     namespace = "app.freesail.tv"
     compileSdk {
@@ -34,8 +43,18 @@ android {
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"${prop("freesail.supabaseAnonKey", "")}\"")
     }
 
+    signingConfigs {
+        if (signingProps.getProperty("storeFile") != null) create("release") {
+            storeFile = file(signingProps.getProperty("storeFile"))
+            storePassword = signingProps.getProperty("storePassword")
+            keyAlias = signingProps.getProperty("keyAlias")
+            keyPassword = signingProps.getProperty("keyPassword")
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
             // Release builds talk to the hosted project (freesail.release.* in local.properties).
             buildConfigField("String", "SUPABASE_URL", "\"${prop("freesail.release.supabaseUrl", "")}\"")
             buildConfigField("String", "SUPABASE_ANON_KEY", "\"${prop("freesail.release.supabaseAnonKey", "")}\"")
