@@ -6,7 +6,7 @@
 -- (that's where auth.uid() reads it from).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(37);
+select plan(45);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures (as postgres)
@@ -244,6 +244,17 @@ select results_eq(
         'reject_post', 'remove_app', 'start_post_pairing', 'top_sharers'],
   'signed-in users can additionally call only moderation (role checked inside), sharing and pairing functions'
 );
+
+-- The ingest function (service_role) can run what it calls. Hosted projects
+-- don't grant these by default, so they are granted explicitly.
+select ok(has_function_privilege('service_role', 'public.classify_submission(text,text,text,bigint,uuid)', 'execute'), 'service_role: classify_submission');
+select ok(has_function_privilege('service_role', 'public.create_draft(uuid,jsonb)', 'execute'), 'service_role: create_draft');
+select ok(has_function_privilege('service_role', 'public.confirm_post(uuid,uuid)', 'execute'), 'service_role: confirm_post');
+select ok(has_function_privilege('service_role', 'public.discard_own_draft(uuid,uuid)', 'execute'), 'service_role: discard_own_draft');
+select ok(has_function_privilege('service_role', 'public.record_rejected_post(uuid,text[])', 'execute'), 'service_role: record_rejected_post');
+select ok(has_function_privilege('service_role', 'public.resolve_post_pairing(text,text,text)', 'execute'), 'service_role: resolve_post_pairing');
+select ok(has_function_privilege('service_role', 'public.record_pairing_post(uuid,uuid)', 'execute'), 'service_role: record_pairing_post');
+select ok(has_table_privilege('service_role', 'public.filter_terms', 'select'), 'service_role: read filter_terms');
 
 select * from finish();
 rollback;

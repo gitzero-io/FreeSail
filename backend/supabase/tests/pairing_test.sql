@@ -30,7 +30,8 @@ select is((select count(*)::int from private.post_pairings p
            where p.token_hash = sha256(convert_to((select v from t where k = 'tok1'), 'UTF8'))), 1,
   'only the token hash is stored');
 select ok((select expires_at between now() + interval '14 minutes' and now() + interval '16 minutes'
-           from private.post_pairings limit 1), 'expires in 15 minutes');
+           from private.post_pairings p
+           where p.token_hash = sha256(convert_to((select v from t where k = 'tok1'), 'UTF8'))), 'expires in 15 minutes');
 
 -- A second start replaces the unused one. Keep its token and code.
 set local role authenticated;

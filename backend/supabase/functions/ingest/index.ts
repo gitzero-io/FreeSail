@@ -67,7 +67,7 @@ function withCors(req: Request, res: Response): Response {
 }
 
 // Database rules raise P0001 with the code as message; DETAIL may be JSON.
-function dbFail(error: { message: string; details?: string | null }): Fail {
+function dbFail(error: { message: string; details?: string | null; code?: string; hint?: string | null }): Fail {
   const code = error.message;
   let extra: Record<string, unknown> | undefined;
   try {
@@ -81,6 +81,8 @@ function dbFail(error: { message: string; details?: string | null }): Fail {
     detail = `This version is already on FreeSail (code ${extra.existing_code}). Post a newer version as an update.`;
   }
   const known = message(code, "") !== "";
+  // Unexpected database errors reach the user as "internal": keep the real one in the logs.
+  if (!known) console.error("db error", error.code, error.message, error.details ?? "", error.hint ?? "");
   return new Fail(known ? 422 : 500, known ? code : "internal", { detail: known ? detail : undefined, extra });
 }
 
