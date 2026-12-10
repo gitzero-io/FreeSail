@@ -17,7 +17,7 @@ FreeSail lists and installs apps. It never hosts, streams or links to media cont
 
 <img src="docs/qr-landing.svg" alt="QR code for gitzero-io.github.io/FreeSail" width="150" align="right">
 
-**[Download FreeSail 0.4.0](https://github.com/gitzero-io/FreeSail/releases/latest/download/FreeSail.apk)**
+**[Download FreeSail 0.5.0](https://github.com/gitzero-io/FreeSail/releases/latest/download/FreeSail.apk)**
 (8.5 MB, Android TV / Google TV, Android 6.0 or newer)
 
 With the **Downloader** app on your TV, enter the code **4644450** (or open
@@ -57,7 +57,8 @@ reports are demo data; the apps, icons, versions and permissions are real.</sub>
 - Home (top app plus a "Most liked" row), Leaderboard (this week / this month / all time / rising),
   Browse, Enter code (on-screen keypad or the remote's number keys), My apps.
 - App page with a trust check: malware scan status, signer, and permissions in plain language.
-- "Is it working?" reports from other people's TVs, likes, and one-press install.
+- "Is it working?" reports from other people's TVs, with short notes written on a phone, likes, and
+  one-press install. Every screenshot, with a full-screen viewer.
 - Safe installs: the APK is downloaded and its SHA-256 must match the listing (otherwise it's
   deleted); then it goes through Android's own installer. "Update available" only appears when
   the version is newer *and* the signing certificate matches what's installed.

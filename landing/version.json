@@ -1,8 +1,8 @@
 {
-  "version_code": 4,
-  "version_name": "0.4.0",
-  "url": "https://github.com/gitzero-io/FreeSail/releases/download/v0.4.0/FreeSail.apk",
-  "sha256": "dedcf5b0afeedfdca931d4f7174ade54c51b4650616aa21a11b7bb2ff421ecbd",
-  "size": 8494814,
-  "notes": "Share apps from your TV with a QR code."
+  "version_code": 5,
+  "version_name": "0.5.0",
+  "url": "https://github.com/gitzero-io/FreeSail/releases/download/v0.5.0/FreeSail.apk",
+  "sha256": "e44588759561c6ba39c9a259f9116ff4b38abf9bd503e02b2579256cd598f717",
+  "size": 8527594,
+  "notes": "Add notes to your reports, see every screenshot full screen."
 }
