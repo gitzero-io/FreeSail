@@ -26,11 +26,16 @@ unknown apps. Release notes, the APK hash and the signing fingerprint are on the
 [releases page](https://github.com/gitzero-io/FreeSail/releases).
 Scan the QR code to open the [install page](https://gitzero-io.github.io/FreeSail/) on your phone.
 
+On a computer or phone, browse the apps and post your own in the
+**[web store](https://gitzero-io.github.io/FreeSail/store/)** (sign in with GitHub to post).
+Installing always happens on the TV: every app has a short code to type in FreeSail.
+
 <br clear="right">
 
 > **Status:** the TV app is released and runs against the hosted backend: browse, like, report,
-> install, and post apps from your phone (new posts are checked by a person before they go live).
-> FreeSail keeps itself up to date from Settings. Accounts with sign-in and sharing come later.
+> install, and post apps from your phone or the web store (new posts are checked by a person
+> before they go live). FreeSail keeps itself up to date from Settings. Apps can be shared with a
+> QR code and a web page. Signing in on the TV comes later.
 > The full product spec is in [`docs/SPEC.md`](docs/SPEC.md).
 
 ## Screenshots
@@ -68,7 +73,13 @@ reports are demo data; the apps, icons, versions and permissions are real.</sub>
   content filter (it catches "free movies", channel-count claims, cracked apps and more, even
   when disguised with leetspeak, look-alike letters or extra spacing), stores the icon and
   banner, and creates a draft. The short code is assigned on confirm.
-- Sharing data for phase 2: share log, per-user referral codes, "Top sharers".
+- Sharing: share log, per-user referral codes, "Top sharers".
+- Sign in with GitHub (web only, through Supabase Auth).
+
+**Web** (`landing/`, plain HTML/JS on GitHub Pages)
+- `/`: the install page Downloader opens. `/store/`: the web store (Home, Leaderboard, Browse,
+  app pages, My posts). `/post/`: post an app, connected to a TV or signed in with GitHub.
+  `/a/?c=<code>`: the share page an app's QR code opens.
 
 **Worker** (`worker/`, Node in Docker)
 - Downloads an APK safely: HTTPS only, private network addresses blocked (also after
