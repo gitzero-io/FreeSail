@@ -22,6 +22,10 @@
   .brand { display:flex; align-items:center; gap:1vw; font-weight:700; font-size:1.9vw; letter-spacing:-.01em; }
   .brand img { width:3.6vw; height:3.6vw; border-radius:.9vw; background:#000; }
   .brand b { color:var(--accent); font-weight:700; }
+  .head { display:flex; align-items:center; gap:1.6vw; flex-wrap:wrap; }
+  .code { padding:.55vw 1.1vw; border-radius:5vw; border:1px solid var(--line); background:var(--card);
+          color:var(--dim); font-size:1.15vw; white-space:nowrap; }
+  .code b { color:var(--text); font-weight:700; letter-spacing:.06em; }
   h1 { margin-top:1.8vw; font-size:4.2vw; line-height:1; letter-spacing:-.03em; font-weight:700; }
   .lead { margin-top:1.2vw; color:var(--dim); font-size:1.5vw; line-height:1.45; max-width:42vw; }
   .bar { margin-top:1.8vw; height:.55vw; width:36vw; border-radius:1vw; background:var(--line); overflow:hidden; }
@@ -60,6 +64,7 @@
     body { font-size:16px; overflow-x:hidden; overflow-y:auto; align-items:flex-start; }
     main { grid-template-columns:minmax(0,1fr); padding:32px 22px; gap:28px; }
     .brand { font-size:22px; } .brand img { width:40px; height:40px; border-radius:10px; }
+    .head { gap:12px; } .code { font-size:14px; padding:6px 12px; border-radius:99px; }
     h1 { font-size:40px; margin-top:28px; } .lead { font-size:17px; max-width:none; }
     .qr { display:none; } /* already on a phone: nothing to scan */
     .bar { width:100%; height:6px; } .status,.note,.direct,li small { font-size:14px; }
@@ -75,7 +80,10 @@
 <div class="glow"></div>
 <main>
   <section>
-    <div class="brand"><img src="sails.png" alt=""><span>Free<b>Sail</b></span></div>
+    <div class="head">
+      <div class="brand"><img src="sails.png" alt=""><span>Free<b>Sail</b></span></div>
+      <div class="code">Downloader code <b>4644450</b></div>
+    </div>
     <h1>Your TV's app store is on its way.</h1>
     <p class="lead">Find great apps for Android TV and Google TV, see what's working for other people, and install with one press.</p>
     <div class="bar"><i></i></div>
