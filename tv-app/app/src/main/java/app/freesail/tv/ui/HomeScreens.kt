@@ -39,6 +39,11 @@ import app.freesail.tv.data.LeaderRow
 import app.freesail.tv.data.Period
 import app.freesail.tv.util.formatCount
 import kotlinx.coroutines.launch
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import app.freesail.tv.BuildConfig
+import app.freesail.tv.util.resolveStorageUrl
+import coil3.compose.AsyncImage
 
 internal const val OFFLINE = "Can't reach FreeSail right now. Check the TV's internet connection."
 
@@ -89,7 +94,9 @@ fun HomeScreen(onOpenApp: (String) -> Unit, onInstall: (String) -> Unit, onSeeAl
         Row(Modifier.fillMaxWidth().height(280.px), horizontalArrangement = Arrangement.spacedBy(48.px), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.px)) {
                 Text((if (vm.weekly) "Hot right now · #1 this week" else "Most liked · #1 all time").uppercase(), style = FsType.Eyebrow)
-                Text(hero.name, style = grotesk(68, tracking = -0.02f, lineHeight = 1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                // Long names step down in size so they fit on one line next to the cover.
+                val titlePx = when { hero.name.length > 30 -> 46; hero.name.length > 18 -> 56; else -> 68 }
+                Text(hero.name, style = grotesk(titlePx, tracking = -0.02f, lineHeight = 1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(hero.description, style = inter(17, color = FsColors.TextDim, lineHeight = 1.5f), maxLines = 2,
                     overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 520.px))
                 Row(horizontalArrangement = Arrangement.spacedBy(22.px), verticalAlignment = Alignment.CenterVertically) {
@@ -101,11 +108,21 @@ fun HomeScreen(onOpenApp: (String) -> Unit, onInstall: (String) -> Unit, onSeeAl
                     FsButton("Details", { onOpenApp(hero.id) }, kind = ButtonKind.Ghost)
                 }
             }
-            Box(Modifier.size(340.px, 280.px)) {
-                AppIcon(hero.iconUrl, hero.name, 250.px, Modifier.align(Alignment.TopEnd).offset(x = (-40).px, y = 10.px), radius = 60.px)
+            val cover = resolveStorageUrl(hero.coverUrl, BuildConfig.SUPABASE_URL)
+            // With a cover: the cover (16:9, the hero's height) with the icon over its corner.
+            // Without one: the big icon on its own, as before.
+            Box(Modifier.size(if (cover != null) 440.px else 340.px, 280.px)) {
+                if (cover != null) {
+                    AsyncImage(cover, null, contentScale = ContentScale.Crop,
+                        modifier = Modifier.align(Alignment.TopEnd).size(400.px, 225.px)
+                            .glass(RoundedCornerShape(22.px), Color(0xFF12151B), Color(0xFF23262E)).clip(RoundedCornerShape(22.px)))
+                    AppIcon(hero.iconUrl, hero.name, 96.px, Modifier.align(Alignment.BottomStart).offset(x = 4.px, y = (-6).px), radius = 24.px)
+                } else {
+                    AppIcon(hero.iconUrl, hero.name, 250.px, Modifier.align(Alignment.TopEnd).offset(x = (-40).px, y = 10.px), radius = 60.px)
+                }
                 if (vm.weekly && heroRow != null && heroRow.periodLikes > 0) {
                     Column(
-                        Modifier.align(Alignment.BottomStart).offset(y = (-18).px)
+                        Modifier.align(if (cover != null) Alignment.BottomEnd else Alignment.BottomStart).offset(y = (-18).px)
                             .glass(RoundedCornerShape(16.px), FsColors.Chip, Color.White.copy(alpha = 0.1f))
                             .padding(horizontal = 16.px, vertical = 12.px),
                         verticalArrangement = Arrangement.spacedBy(2.px),

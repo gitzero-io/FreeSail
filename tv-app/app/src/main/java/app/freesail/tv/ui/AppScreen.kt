@@ -4,6 +4,10 @@ import android.app.Application
 import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -22,7 +26,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -31,6 +37,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -41,6 +48,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.tv.material3.Text
+import app.freesail.tv.BuildConfig
 import app.freesail.tv.Services
 import app.freesail.tv.data.AppDetail
 import app.freesail.tv.data.Report
@@ -56,6 +64,8 @@ import app.freesail.tv.util.ageLabel
 import app.freesail.tv.util.androidVersionName
 import app.freesail.tv.util.formatCount
 import app.freesail.tv.util.formatSize
+import app.freesail.tv.util.galleryImages
+import app.freesail.tv.util.resolveStorageUrl
 import app.freesail.tv.util.permissionSummary
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.launch
@@ -270,22 +280,43 @@ private fun androidx.compose.foundation.layout.RowScope.Card(content: @Composabl
 @Composable
 private fun CardTitle(text: String) = Text(text, style = inter(16, 600))
 
+/**
+ * Every screenshot (the cover first) in a row the remote moves through; the row
+ * scrolls by itself as focus moves. OK opens the full-screen viewer.
+ */
 @Composable
 private fun ColumnScope.Screenshots(d: AppDetail) {
-    CardTitle("Screenshots")
-    val shots = (listOfNotNull(d.coverUrl) + d.previewUrls).take(2)
+    val shots = remember(d.id) { galleryImages(d.coverUrl, d.previewUrls) }
+    var focused by remember { mutableIntStateOf(0) }
+    var viewing by rememberSaveable { mutableStateOf<Int?>(null) }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        CardTitle("Screenshots")
+        if (shots.size > 1) Text("${focused + 1} of ${shots.size}", style = inter(13, color = FsColors.TextFaint))
+    }
     if (shots.isEmpty()) {
         Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(14.px)).background(Color(0xFF12151B)), contentAlignment = Alignment.Center) {
             Text("No screenshots yet", style = inter(13, color = FsColors.TextFaint))
         }
         return
     }
-    Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(10.px)) {
-        shots.forEach { url ->
-            AsyncImage(app.freesail.tv.util.resolveStorageUrl(url, app.freesail.tv.BuildConfig.SUPABASE_URL), null, contentScale = ContentScale.Crop,
-                modifier = Modifier.weight(1f).fillMaxHeight().glass(RoundedCornerShape(14.px), Color(0xFF12151B), Color(0xFF23262E)))
+    // Vertical padding leaves room for the focused picture to grow without being clipped.
+    LazyRow(
+        Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.px),
+        contentPadding = PaddingValues(vertical = 6.px, horizontal = 4.px),
+    ) {
+        itemsIndexed(shots) { i, url ->
+            GlassSurface(
+                { viewing = i },
+                Modifier.fillParentMaxWidth(if (shots.size == 1) 0.97f else 0.8f).aspectRatio(16f / 9f)
+                    .onFocusChanged { if (it.isFocused) focused = i },
+                shape = RoundedCornerShape(14.px), container = Color(0xFF12151B), focusedScale = 1.03f,
+            ) {
+                AsyncImage(resolveStorageUrl(url, BuildConfig.SUPABASE_URL), null, contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(14.px)))
+            }
         }
     }
+    viewing?.let { ScreenshotViewer(shots, it, onClose = { viewing = null }) }
 }
 
 @Composable

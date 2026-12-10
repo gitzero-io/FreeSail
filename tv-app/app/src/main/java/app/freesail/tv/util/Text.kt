@@ -163,3 +163,11 @@ fun shareLink(page: String, code: String, ref: String?): String {
     val r = ref?.takeIf { Regex("^[0-9a-f]{10}$").matches(it) }
     return "$base?c=$code" + (r?.let { "&ref=$it" } ?: "")
 }
+
+/** What the screenshot row shows: the cover first, then the screenshots; no blanks or repeats. */
+fun galleryImages(cover: String?, previews: List<String>, max: Int = 7): List<String> =
+    (listOfNotNull(cover) + previews).map { it.trim() }.filter { it.isNotEmpty() }.distinct().take(max)
+
+/** Next picture in the full-screen viewer. Stops at the ends rather than wrapping round. */
+fun galleryStep(index: Int, delta: Int, size: Int): Int =
+    if (size <= 0) 0 else (index + delta).coerceIn(0, size - 1)

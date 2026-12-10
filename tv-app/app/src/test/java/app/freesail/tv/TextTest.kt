@@ -121,3 +121,19 @@ class ShareLinkTest {
         org.junit.Assert.assertEquals("http://h/a/?c=1", app.freesail.tv.util.shareLink("http://h/a/?old=1#x", "1", ""))
     }
 }
+
+class GalleryTest {
+    private fun images(cover: String?, vararg p: String) = app.freesail.tv.util.galleryImages(cover, p.toList())
+    private fun step(i: Int, d: Int, n: Int) = app.freesail.tv.util.galleryStep(i, d, n)
+
+    @Test fun coverFirstThenScreenshots() = assertEquals(listOf("c", "a", "b"), images("c", "a", "b"))
+    @Test fun noCover() = assertEquals(listOf("a", "b"), images(null, "a", "b"))
+    @Test fun dropsBlanksAndRepeats() = assertEquals(listOf("c", "a"), images("c", " ", "a", "c", " a "))
+    @Test fun atMostSeven() = assertEquals(7, images("c", "1", "2", "3", "4", "5", "6", "7", "8").size)
+    @Test fun stepsWithinBounds() {
+        assertEquals(1, step(0, 1, 3))
+        assertEquals(2, step(2, 1, 3))   // stays on the last one
+        assertEquals(0, step(0, -1, 3))  // and on the first
+        assertEquals(0, step(0, 1, 0))   // nothing to show
+    }
+}
