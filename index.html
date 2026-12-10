@@ -3,7 +3,29 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Get FreeSail</title>
+<title>Get FreeSail: a community app store for Android TV and Google TV</title>
+<meta name="description" content="Find apps for Android TV and Google TV, see what works on other people's TVs, and install with one press. Free and open source.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://gitzero-io.github.io/FreeSail/">
+<meta property="og:title" content="FreeSail: a community app store for Android TV and Google TV">
+<meta property="og:description" content="Find apps for your TV, see what works on other people's TVs, and install with one press. Free and open source.">
+<meta property="og:image" content="https://gitzero-io.github.io/FreeSail/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="sails.png">
+<script>
+  // Phones and computers (someone following a link) see how to get FreeSail onto their TV
+  // instead of an unexpected APK download. Some TV browsers say "Mobile" in their user agent,
+  // so an Android device only counts as a phone if it has a touch screen (TVs don't).
+  (function () {
+    var ua = navigator.userAgent;
+    var computer = /iPhone|iPad|iPod|Windows NT|Macintosh|X11|CrOS/.test(ua) && !/Android/.test(ua);
+    var touch = window.matchMedia && matchMedia("(any-pointer: coarse)").matches;
+    var phone = /Android/.test(ua) && touch && !/AFT|BRAVIA|GoogleTV|Android TV|SMART-TV/i.test(ua);
+    if (computer || phone) document.documentElement.className = 'web';
+  })();
+</script>
 <!-- One place to change the APK address. GitHub's "latest/download" link always
      points at the newest release, so this page never needs editing per release. -->
 <meta id="apk" data-href="https://github.com/gitzero-io/FreeSail/releases/latest/download/FreeSail.apk">
@@ -60,6 +82,9 @@
   .shots figure { margin:0; }
   .shots img { display:block; width:100%; aspect-ratio:16/9; border-radius:.8vw; border:1px solid var(--line); background:var(--card); }
   .shots figcaption { margin-top:.5vw; color:var(--dim); font-size:1vw; text-align:center; }
+  /* On a TV (Downloader's browser) the page downloads FreeSail; anywhere else it explains how. */
+  html.web .tv-only, html:not(.web) .web-only { display:none !important; }
+  .btn.primary { background:var(--accent); border-color:var(--accent); color:#04172E; }
   /* Phones and narrow windows: stack the two columns and use readable sizes. */
   @media (max-aspect-ratio: 1/1) {
     body { font-size:16px; overflow-x:hidden; overflow-y:auto; align-items:flex-start; }
@@ -85,17 +110,29 @@
       <div class="brand"><img src="sails.png" alt=""><span>Free<b>Sail</b></span></div>
       <div class="code">Downloader code <b>4644450</b></div>
     </div>
-    <h1>Your TV's app store is on its way.</h1>
+    <h1 class="tv-only">Your TV's app store is on its way.</h1>
+    <h1 class="web-only">Get FreeSail on your TV.</h1>
     <p class="lead">Find great apps for Android TV and Google TV, see what's working for other people, and install with one press.</p>
-    <div class="bar"><i></i></div>
-    <p class="status" id="status">Starting your download…</p>
-    <a class="btn" id="again" href="#" autofocus>Download didn't start? Press OK</a>
+    <div class="tv-only">
+      <div class="bar"><i></i></div>
+      <p class="status" id="status">Starting your download…</p>
+      <a class="btn" id="again" href="#" autofocus>Download didn't start? Press OK</a>
+    </div>
+    <div class="web-only">
+      <a class="btn primary" href="store/">Browse the apps</a>
+      <p class="status">Install FreeSail on the TV itself: the steps are on this page. Works on Android TV and Google TV, like Chromecast with Google TV, NVIDIA Shield, Sony and TCL TVs.</p>
+    </div>
     <p class="direct">FreeSail 0.5.0 · 8.5 MB · Direct download:<br>
       <a class="apk-link" href="https://github.com/gitzero-io/FreeSail/releases/latest/download/FreeSail.apk">github.com/gitzero-io/FreeSail/releases/latest/download/FreeSail.apk</a></p>
   </section>
   <aside class="steps">
     <h2>Three quick steps</h2>
-    <ol>
+    <ol class="web-only">
+      <li><div>On your TV, install <b>Downloader</b><small>It's free in your TV's app store (search "Downloader").</small></div></li>
+      <li><div>Open it and enter <b>4644450</b><small>FreeSail downloads; choose <b>Install</b>. If asked, allow Downloader to install apps.</small></div></li>
+      <li><div>Open <b>FreeSail</b><small>It shows up with your other apps.</small></div></li>
+    </ol>
+    <ol class="tv-only">
       <li><div>Wait for the download to finish<small>It's about 8 MB.</small></div></li>
       <li><div>Choose <b>Install</b><small>If your TV asks, allow Downloader to install unknown apps.</small></div></li>
       <li><div>Open <b>FreeSail</b><small>It shows up with your other apps.</small></div></li>
@@ -109,7 +146,7 @@
   <section class="shots" aria-label="Screenshots">
     <figure><img src="screens/1-home.jpg" alt="Home: the top app this week and the most liked apps"><figcaption>Home</figcaption></figure>
     <figure><img src="screens/2-leaderboard.jpg" alt="Leaderboard ranked by likes, with how many people say each app works"><figcaption>Leaderboard</figcaption></figure>
-    <figure><img src="screens/3-app-page.jpg" alt="An app's page with install, reports and a trust check"><figcaption>App page</figcaption></figure>
+    <figure><img src="screens/3-app-page.jpg" alt="An app's page with install, screenshots and reports"><figcaption>App page</figcaption></figure>
     <figure><img src="screens/4-enter-code.jpg" alt="Number pad for typing an app's short code"><figcaption>Enter a code</figcaption></figure>
     <figure><img src="screens/5-post-an-app.jpg" alt="Post an app: scan the QR code with your phone"><figcaption>Post an app</figcaption></figure>
     <figure><img src="screens/6-settings.jpg" alt="Settings: updates, install permission and reset"><figcaption>Settings</figcaption></figure>
@@ -119,11 +156,14 @@
   // Downloader's browser takes over as soon as we navigate to an .apk and shows its own
   // download screen. A short pause first means people see this page before that happens.
   var apk = document.getElementById('apk').getAttribute('data-href');
+  // Only TVs get the automatic download (the check is in <head>).
+  if (!document.documentElement.classList.contains('web')) {
   var again = document.getElementById('again');
   again.href = apk;
   function go() { document.getElementById('status').textContent = 'Downloading FreeSail…'; window.location.href = apk; }
   setTimeout(go, 2500);
   again.focus();
+  }
 </script>
 <noscript><meta http-equiv="refresh" content="3;url=https://github.com/gitzero-io/FreeSail/releases/latest/download/FreeSail.apk"></noscript>
 </body>
