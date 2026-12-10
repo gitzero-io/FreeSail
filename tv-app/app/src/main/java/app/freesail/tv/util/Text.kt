@@ -138,3 +138,17 @@ fun resolveStorageUrl(url: String?, base: String): String? {
     val i = url.indexOf(STORAGE_PUBLIC)
     return if (i >= 0) base.trimEnd('/') + url.substring(i) else url
 }
+
+/**
+ * The link in the "Post an app" QR code. The token goes after '#', so it is
+ * never sent to the web server hosting the page (browsers keep the part after
+ * '#' to themselves); the page reads it and removes it from the address bar.
+ */
+fun pairingLink(page: String, token: String): String = page.substringBefore('#') + "#t=" + token
+
+/** The page address as people can type it: no scheme, query or trailing slash. */
+fun typeableAddress(page: String): String =
+    page.substringBefore('#').substringBefore('?').substringAfter("://").trimEnd('/')
+
+/** "642198" -> "642 198", easier to read across a room. */
+fun spacedCode(code: String): String = if (code.length == 6) code.take(3) + " " + code.drop(3) else code

@@ -14,6 +14,7 @@ plugins {
 val localProps = Properties().apply {
     rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
+val RELEASE_POST_PAGE = "https://gitzero-io.github.io/FreeSail/post/"
 fun prop(key: String, default: String) = (localProps.getProperty(key) ?: default).replace("\"", "")
 
 // Release signing key, kept outside the repo (default ~/freesail-keystore.properties;
@@ -41,6 +42,9 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "SUPABASE_URL", "\"${prop("freesail.supabaseUrl", "http://10.0.2.2:54321")}\"")
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"${prop("freesail.supabaseAnonKey", "")}\"")
+        // Phone page for "Post an app" (the TV shows it as a QR code). Debug builds can
+        // point at a local copy with freesail.postPageUrl; release builds use the live one.
+        buildConfigField("String", "POST_PAGE_URL", "\"${prop("freesail.postPageUrl", RELEASE_POST_PAGE)}\"")
     }
 
     signingConfigs {
@@ -58,6 +62,7 @@ android {
             // Release builds talk to the hosted project (freesail.release.* in local.properties).
             buildConfigField("String", "SUPABASE_URL", "\"${prop("freesail.release.supabaseUrl", "")}\"")
             buildConfigField("String", "SUPABASE_ANON_KEY", "\"${prop("freesail.release.supabaseAnonKey", "")}\"")
+            buildConfigField("String", "POST_PAGE_URL", "\"$RELEASE_POST_PAGE\"")
             optimization {
                 enable = false
             }
@@ -88,6 +93,7 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
+    implementation(libs.qrcodegen)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)

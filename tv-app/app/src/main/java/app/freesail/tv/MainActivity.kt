@@ -50,6 +50,7 @@ class FreeSailApplication : Application() {
 sealed interface Route {
     data class App(val id: String, val install: Boolean = false) : Route
     data object Setup : Route
+    data object Post : Route
 }
 
 class MainActivity : ComponentActivity() {
@@ -70,11 +71,17 @@ class MainActivity : ComponentActivity() {
                     Modifier.fillMaxSize().background(FsColors.Background).padding(start = 56.px, end = 56.px, top = 36.px),
                     verticalArrangement = Arrangement.spacedBy(26.px),
                 ) {
-                    TopBar(current = if (stack.isEmpty()) tab else null, onSelect = { tab = it; stack.clear(); returnFocus.value = null })
+                    TopBar(
+                        current = if (stack.isEmpty()) tab else null,
+                        onSelect = { tab = it; stack.clear(); returnFocus.value = null },
+                        onPost = { if (stack.lastOrNull() != Route.Post) { stack.clear(); stack.add(Route.Post) } },
+                        postSelected = stack.lastOrNull() == Route.Post,
+                    )
                     Box(Modifier.weight(1f)) { androidx.compose.runtime.CompositionLocalProvider(app.freesail.tv.ui.LocalReturnFocus provides returnFocus) {
                         when (val top = stack.lastOrNull()) {
                             is Route.App -> AppScreen(top.id, top.install, onBack = back, needsSetup = { stack.add(Route.Setup) })
                             Route.Setup -> SetupGuideScreen(onDone = { stack.removeAt(stack.lastIndex) })
+                            Route.Post -> app.freesail.tv.ui.PostScreen()
                             null -> when (tab) {
                                 Tab.Home -> HomeScreen(open, install, onSeeAll = { tab = Tab.Leaderboard })
                                 Tab.Leaderboard -> LeaderboardScreen(open, install)

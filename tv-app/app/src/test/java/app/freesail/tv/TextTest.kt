@@ -89,3 +89,20 @@ class StorageUrlTest {
         org.junit.Assert.assertNull(app.freesail.tv.util.resolveStorageUrl(null, base))
     }
 }
+
+class PostLinkTest {
+    private val page = "https://gitzero-io.github.io/FreeSail/post/"
+    @Test fun tokenGoesAfterTheHash() {
+        org.junit.Assert.assertEquals("$page#t=abc", app.freesail.tv.util.pairingLink(page, "abc"))
+        // A local page with query parameters keeps them, and an old fragment is dropped.
+        org.junit.Assert.assertEquals("http://h/post/?api=x#t=abc", app.freesail.tv.util.pairingLink("http://h/post/?api=x#old", "abc"))
+    }
+    @Test fun typeableAddressIsShort() {
+        org.junit.Assert.assertEquals("gitzero-io.github.io/FreeSail/post", app.freesail.tv.util.typeableAddress(page))
+        org.junit.Assert.assertEquals("127.0.0.1:8000/post", app.freesail.tv.util.typeableAddress("http://127.0.0.1:8000/post/?api=x&key=y"))
+    }
+    @Test fun codeIsSpaced() {
+        org.junit.Assert.assertEquals("642 198", app.freesail.tv.util.spacedCode("642198"))
+        org.junit.Assert.assertEquals("12345", app.freesail.tv.util.spacedCode("12345"))
+    }
+}

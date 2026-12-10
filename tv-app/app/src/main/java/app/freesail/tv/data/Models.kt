@@ -92,6 +92,19 @@ data class Report(
 @Serializable
 data class CodeHit(val kind: String, val id: String)
 
+/** "Post an app": a pairing the phone page uses to post as this TV. */
+@Serializable
+data class Pairing(val token: String, val code: String, val expiresAt: String)
+
+@Serializable
+data class PairingStatus(
+    val claimed: Boolean,
+    val expired: Boolean,
+    val postStatus: String? = null,
+    val appName: String? = null,
+    val shortCode: String? = null,
+)
+
 enum class Period(val api: String, val label: String) {
     Week("week", "Week"), Month("month", "Month"), All("all", "All time"), Rising("rising", "Rising")
 }

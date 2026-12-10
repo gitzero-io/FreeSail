@@ -180,6 +180,14 @@ class FreeSailApi(context: Context) {
         }.toString(), signedIn = true)
     }
 
+    // ---------------------------------------------------------------- posting
+
+    suspend fun startPostPairing(): Pairing =
+        json.decodeFromString<List<Pairing>>(call("/rest/v1/rpc/start_post_pairing", "POST", "{}", signedIn = true)).first()
+
+    suspend fun postPairingStatus(): PairingStatus? =
+        json.decodeFromString<List<PairingStatus>>(call("/rest/v1/rpc/post_pairing_status", "POST", "{}", signedIn = true)).firstOrNull()
+
     suspend fun recordInstall(appId: String, versionId: String) {
         runCatching {
             call("/rest/v1/installs", "POST", buildJsonObject {
