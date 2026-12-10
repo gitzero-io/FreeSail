@@ -32,6 +32,9 @@
   .btn { display:inline-block; margin-top:2.6vw; padding:1.1vw 2.4vw; border-radius:1.2vw; font-size:1.5vw; font-weight:600;
          color:var(--text); background:var(--card); border:.18vw solid var(--line); text-decoration:none; outline:none; }
   .btn:focus { border-color:var(--accent); background:rgba(61,155,255,.14); }
+  .direct { margin-top:1.6vw; color:var(--dim); font-size:1.15vw; line-height:1.5; }
+  .direct a { color:var(--accent); text-decoration:none; border-bottom:.12vw solid transparent; outline:none; word-break:break-all; }
+  .direct a:focus, .direct a:hover { border-bottom-color:var(--accent); }
   .steps { background:var(--card); border:1px solid var(--line); border-radius:2vw; padding:2.6vw; }
   .steps h2 { font-size:1.4vw; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); font-weight:700; }
   ol { list-style:none; padding:0; margin-top:1.6vw; counter-reset:s; }
@@ -47,7 +50,7 @@
     main { grid-template-columns:minmax(0,1fr); padding:32px 22px; gap:28px; }
     .brand { font-size:22px; } .brand img { width:40px; height:40px; border-radius:10px; }
     h1 { font-size:40px; margin-top:28px; } .lead { font-size:17px; max-width:none; }
-    .bar { width:100%; height:6px; } .status,.note,li small { font-size:14px; }
+    .bar { width:100%; height:6px; } .status,.note,.direct,li small { font-size:14px; }
     .btn { font-size:17px; padding:14px 22px; border-radius:12px; }
     .steps { padding:22px; border-radius:18px; } .steps h2 { font-size:13px; }
     li { font-size:16px; gap:14px; } li::before { width:28px; height:28px; font-size:14px; }
@@ -64,6 +67,8 @@
     <div class="bar"><i></i></div>
     <p class="status" id="status">Starting your download…</p>
     <a class="btn" id="again" href="#" autofocus>Download didn't start? Press OK</a>
+    <p class="direct">FreeSail 0.1.0 · 8.4 MB · Direct download:<br>
+      <a class="apk-link" href="https://github.com/gitzero-io/FreeSail/releases/latest/download/FreeSail.apk">github.com/gitzero-io/FreeSail/releases/latest/download/FreeSail.apk</a></p>
   </section>
   <aside class="steps">
     <h2>Three quick steps</h2>
