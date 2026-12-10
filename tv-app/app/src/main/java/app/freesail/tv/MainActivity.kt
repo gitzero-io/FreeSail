@@ -68,6 +68,7 @@ class MainActivity : ComponentActivity() {
                 var welcomed by remember { mutableStateOf(app.freesail.tv.ui.Welcome.seen(this)) }
                 if (!welcomed) { app.freesail.tv.ui.WelcomeScreen(onDone = { welcomed = true }); return@FreeSailTheme }
                 var tab by rememberSaveable { mutableStateOf(Tab.Home) }
+                var category by rememberSaveable { mutableStateOf<String?>(null) }
                 val stack = remember { mutableStateListOf<Route>() }
                 val returnFocus = remember { mutableStateOf<String?>(null) }
                 val open: (String) -> Unit = { returnFocus.value = it; stack.add(Route.App(it)) }
@@ -82,7 +83,7 @@ class MainActivity : ComponentActivity() {
                 ) {
                     TopBar(
                         current = if (stack.isEmpty()) tab else null,
-                        onSelect = { tab = it; stack.clear(); returnFocus.value = null },
+                        onSelect = { tab = it; category = null; stack.clear(); returnFocus.value = null },
                         onPost = { if (stack.lastOrNull() != Route.Post) { stack.clear(); stack.add(Route.Post) } },
                         postSelected = stack.lastOrNull() == Route.Post,
                         onSettings = { if (stack.lastOrNull() != Route.Settings) { stack.clear(); stack.add(Route.Settings) } },
@@ -99,6 +100,7 @@ class MainActivity : ComponentActivity() {
                                 Tab.Home -> HomeScreen(open, install, onSeeAll = { tab = Tab.Leaderboard })
                                 Tab.Leaderboard -> LeaderboardScreen(open, install)
                                 Tab.Browse -> BrowseScreen(open)
+                                Tab.Categories -> app.freesail.tv.ui.CategoriesScreen(open, category, onChoose = { category = it })
                                 Tab.Code -> EnterCodeScreen(open)
                                 Tab.MyApps -> MyAppsScreen(open, onPopular = { tab = Tab.Leaderboard }, onEnterCode = { tab = Tab.Code })
                             }

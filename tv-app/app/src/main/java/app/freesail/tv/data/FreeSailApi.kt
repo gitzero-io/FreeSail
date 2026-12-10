@@ -143,7 +143,7 @@ class FreeSailApi(context: Context) {
 
     /** Every app the server shows to this TV (RLS already hides 18+ and non-live). */
     suspend fun allApps(): List<AppSummary> = json.decodeFromString(
-        call("/rest/v1/apps?select=id,short_code,name,description,developer_name,icon_url,cover_url,like_count,working_pct,package_name,cert_sha256,latest:versions!apps_latest_version_fk(version_code)&status=eq.live&order=name"),
+        call("/rest/v1/apps?select=id,short_code,name,description,developer_name,icon_url,cover_url,like_count,working_pct,package_name,cert_sha256,tags,latest:versions!apps_latest_version_fk(version_code)&status=eq.live&order=name"),
     )
 
     suspend fun app(id: String): AppDetail? {

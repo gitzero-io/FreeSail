@@ -19,6 +19,7 @@ data class AppSummary(
     val workingPct: Double? = null,
     val packageName: String = "",
     val certSha256: String = "",
+    val tags: List<String> = emptyList(),
     @SerialName("latest") val latest: LatestCode? = null,
 )
 

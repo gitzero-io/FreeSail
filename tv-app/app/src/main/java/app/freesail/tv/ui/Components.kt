@@ -212,7 +212,7 @@ fun AppTile(name: String, icon: String?, likes: Int, pct: Double?, modifier: Mod
 }
 
 /** Top bar: logo left, floating pill nav centered (SPEC §7). */
-enum class Tab(val label: String) { Home("Home"), Leaderboard("Leaderboard"), Browse("Browse"), Code("Enter code"), MyApps("My apps") }
+enum class Tab(val label: String) { Home("Home"), Leaderboard("Leaderboard"), Browse("Browse"), Categories("Categories"), Code("Enter code"), MyApps("My apps") }
 
 @Composable
 fun TopBar(

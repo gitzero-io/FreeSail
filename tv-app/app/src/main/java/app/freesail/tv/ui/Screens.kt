@@ -1,6 +1,7 @@
 package app.freesail.tv.ui
 
 import android.app.Application
+import app.freesail.tv.util.byCategory
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -85,6 +86,53 @@ fun BrowseScreen(onOpenApp: (String) -> Unit) {
     LazyVerticalGrid(GridCells.Fixed(6), contentPadding = PaddingValues(vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         items(vm.apps, key = { it.id }) { a -> AppTile(a.name, a.iconUrl, a.likeCount, a.workingPct, Modifier.returnFocusTarget(a.id)) { onOpenApp(a.id) } }
+    }
+}
+
+/**
+ * Categories: a card per category with apps in it; choosing one shows its apps.
+ * The chosen category is kept by the caller, so Back from an app returns to it.
+ */
+@Composable
+fun CategoriesScreen(onOpenApp: (String) -> Unit, chosen: String?, onChoose: (String?) -> Unit) {
+    val vm: CatalogVm = viewModel()
+    vm.error?.let { Message(it); return }
+    val groups = remember(vm.apps) { byCategory(vm.apps) { it.tags } }
+    val current = groups.firstOrNull { it.first.name == chosen }
+    // Keep the highlight in the content: the first app when a category opens,
+    // and the category's own card when Back returns to the list.
+    val focus = LocalReturnFocus.current
+    androidx.activity.compose.BackHandler(enabled = current != null) { focus.value = "cat-$chosen"; onChoose(null) }
+    if (current == null) {
+        if (vm.loaded && groups.isEmpty()) { Message("No categories yet."); return }
+        LazyVerticalGrid(GridCells.Fixed(3), contentPadding = PaddingValues(vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            items(groups, key = { it.first.name }) { (c, apps) ->
+                GlassSurface({ focus.value = apps.first().id; onChoose(c.name) }, Modifier.fillMaxWidth().returnFocusTarget("cat-" + c.name), shape = RoundedCornerShape(22.px)) {
+                    Column(Modifier.padding(24.px), verticalArrangement = Arrangement.spacedBy(10.px)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.px)) {
+                            apps.take(4).forEach { AppIcon(it.iconUrl, it.name, 44.px, radius = 12.px) }
+                        }
+                        Text(c.label, style = grotesk(26, 700, tracking = -0.01f), maxLines = 1)
+                        Text("${c.blurb} · ${apps.size} ${if (apps.size == 1) "app" else "apps"}",
+                            style = inter(15, 400, FsColors.TextDim), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        }
+        return
+    }
+    val (c, apps) = current
+    Column(verticalArrangement = Arrangement.spacedBy(14.px)) {
+        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(14.px)) {
+            Text(c.label, style = grotesk(40, 700, tracking = -0.02f))
+            Text("${apps.size} ${if (apps.size == 1) "app" else "apps"} · Back for all categories", style = inter(15, 400, FsColors.TextFaint),
+                modifier = Modifier.padding(bottom = 6.px))
+        }
+        LazyVerticalGrid(GridCells.Fixed(6), contentPadding = PaddingValues(vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            items(apps, key = { it.id }) { a -> AppTile(a.name, a.iconUrl, a.likeCount, a.workingPct, Modifier.returnFocusTarget(a.id)) { onOpenApp(a.id) } }
+        }
     }
 }
 
