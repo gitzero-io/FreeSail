@@ -42,8 +42,8 @@ android {
         minSdk = 23
         targetSdk = 37
         // -Pfreesail.versionCode=N overrides, only for testing self-updates locally.
-        versionCode = (findProperty("freesail.versionCode") as String?)?.toInt() ?: 4
-        versionName = "0.4.0"
+        versionCode = (findProperty("freesail.versionCode") as String?)?.toInt() ?: 5
+        versionName = "0.5.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "SUPABASE_URL", "\"${prop("freesail.supabaseUrl", "http://10.0.2.2:54321")}\"")
