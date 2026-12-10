@@ -36,8 +36,8 @@ android {
         applicationId = "app.freesail.tv"
         minSdk = 23
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "SUPABASE_URL", "\"${prop("freesail.supabaseUrl", "http://10.0.2.2:54321")}\"")

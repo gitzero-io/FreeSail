@@ -151,10 +151,10 @@ fun PostScreen() {
                         QrCodeImage(pairingLink(BuildConfig.POST_PAGE_URL, p.token), Modifier.fillMaxSize())
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.px)) {
-                        Text(
-                            "No camera? Go to ${typeableAddress(BuildConfig.POST_PAGE_URL)} and enter",
-                            style = inter(15, 400, FsColors.TextDim), textAlign = TextAlign.Center,
-                        )
+                        // Address on its own line so it never wraps in the middle.
+                        Text("No camera? On any phone or computer, go to", style = inter(15, 400, FsColors.TextDim), textAlign = TextAlign.Center)
+                        Text(typeableAddress(BuildConfig.POST_PAGE_URL), style = inter(16, 600), textAlign = TextAlign.Center, maxLines = 1)
+                        Text("and enter", style = inter(15, 400, FsColors.TextDim), textAlign = TextAlign.Center)
                         Text(spacedCode(p.code), style = grotesk(34, 700, tracking = 0.18f))
                     }
                     Text(
