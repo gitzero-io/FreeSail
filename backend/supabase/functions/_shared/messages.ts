@@ -36,6 +36,9 @@ export const MESSAGES: Record<string, string> = {
   malware_flagged: "Security scanners flagged this file as harmful, so it can't be posted.",
   image_nudity: "One of the photos isn't allowed. Replace it and try again.",
   unauthorized: "Sign in to post.",
+  pairing_invalid: "This link has expired or was already used on another phone. Open Post an app on your TV again.",
+  pairing_rate_limited: "Too many wrong codes. Wait a few minutes, then try again.",
+  name_missing: "This APK has no name in it. Type the app name.",
   internal: "Something went wrong on our side. Try again.",
 };
 

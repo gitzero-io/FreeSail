@@ -48,8 +48,9 @@ export function validatePost(body: unknown): { input?: PostInput; errors: FieldE
     err("source.path", "upload_invalid", "The uploaded file wasn't found.");
   }
 
+  // Empty is allowed: the Edge Function then uses the APK's own label.
   const name = str(b.name);
-  if (name.length < 1 || name.length > 80) err("name", "name_length", "The app name must be 1 to 80 characters.");
+  if (name.length > 80) err("name", "name_length", "The app name must be 1 to 80 characters.");
 
   const description = str(b.description);
   if (description.length > 300) err("description", "description_length", "The description can be at most 300 characters.");

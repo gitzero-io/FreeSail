@@ -1,8 +1,13 @@
-// Posting endpoint (M2). Signed-in users only (the Supabase gateway checks
-// the JWT; we read the user from it).
+// Posting endpoint (M2, M4). The poster is either the signed-in user (JWT)
+// or, from the phone page, the TV account a pairing belongs to: the page
+// sends the anon key as its JWT plus x-freesail-pair-token (from the QR link)
+// or x-freesail-pair-code (typed in).
 //
 //   POST /ingest           new post   -> 200 {draft} | 4xx {errors:[...]}
 //   POST /ingest/confirm   {post_id}  -> 200 {status, short_code, ...} | 4xx {errors}
+//   POST /ingest/discard   {post_id}  -> 200 {} (phone "Edit": drop the draft)
+//   POST /ingest/pair                 -> 200 {token?} (check a pairing; code
+//                                        entry returns the token to use next)
 //
 // Pipeline (SPEC M2): validate -> resolve source -> worker (download, hash,
 // manifest, cert) -> duplicate/fraud rules -> content filter -> image check
@@ -45,6 +50,22 @@ class Fail extends Error {
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
+// The phone page is served from another site, so browsers need CORS headers.
+const ALLOWED_ORIGINS = (env("ALLOWED_ORIGINS") ||
+  "https://gitzero-io.github.io,http://localhost:8000,http://127.0.0.1:8000").split(",").map((o) => o.trim());
+function withCors(req: Request, res: Response): Response {
+  const origin = req.headers.get("origin");
+  if (origin && ALLOWED_ORIGINS.includes(origin)) {
+    res.headers.set("access-control-allow-origin", origin);
+    res.headers.set("vary", "origin");
+    res.headers.set("access-control-allow-headers",
+      "authorization, apikey, content-type, x-client-info, x-freesail-pair-token, x-freesail-pair-code");
+    res.headers.set("access-control-allow-methods", "POST, OPTIONS");
+    res.headers.set("access-control-max-age", "600");
+  }
+  return res;
+}
+
 // Database rules raise P0001 with the code as message; DETAIL may be JSON.
 function dbFail(error: { message: string; details?: string | null }): Fail {
   const code = error.message;
@@ -63,11 +84,29 @@ function dbFail(error: { message: string; details?: string | null }): Fail {
   return new Fail(known ? 422 : 500, known ? code : "internal", { detail: known ? detail : undefined, extra });
 }
 
-async function userId(req: Request): Promise<string> {
+type Poster = { user: string; pairingId?: string; newToken?: string };
+
+async function poster(req: Request): Promise<Poster> {
+  const token = req.headers.get("x-freesail-pair-token") ?? "";
+  const code = req.headers.get("x-freesail-pair-code") ?? "";
+  if (token || code) {
+    const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim();
+    const { data, error } = await db.rpc("resolve_post_pairing", {
+      p_token: token || null, p_code: code || null, p_ip: ip,
+    });
+    if (error) throw dbFail(error);
+    const row = Array.isArray(data) ? data[0] : null;
+    if (!row) throw new Fail(401, "pairing_invalid");
+    return { user: row.user_id, pairingId: row.pairing_id, newToken: row.new_token ?? undefined };
+  }
   const jwt = req.headers.get("authorization")?.replace(/^Bearer /, "") ?? "";
   const { data, error } = await db.auth.getUser(jwt);
   if (error || !data.user) throw new Fail(401, "unauthorized");
-  return data.user.id;
+  return { user: data.user.id };
+}
+
+async function userId(req: Request): Promise<string> {
+  return (await poster(req)).user;
 }
 
 async function resolveApkUrl(input: PostInput, user: string): Promise<{ url: string; sourceUrl: string }> {
@@ -128,6 +167,10 @@ async function submit(req: Request): Promise<Response> {
 
   const { url, sourceUrl } = await resolveApkUrl(input, user);
   const apk = await callWorker(url);
+
+  // No name typed: use the APK's own label (it still goes through the filter).
+  if (!input.name) input.name = (apk.label ?? "").trim().slice(0, 80);
+  if (!input.name) throw new Fail(422, "name_missing", { field: "name" });
 
   // Fail fast on duplicates before the slower checks.
   const cls = await db.rpc("classify_submission", {
@@ -212,19 +255,39 @@ async function submit(req: Request): Promise<Response> {
 }
 
 async function confirm(req: Request): Promise<Response> {
-  const user = await userId(req);
+  const p = await poster(req);
   const body = await req.json().catch(() => ({}));
   if (typeof body?.post_id !== "string") return json(400, { errors: [{ code: "bad_request", field: "post_id", message: "post_id is required." }] });
-  const { data, error } = await db.rpc("confirm_post", { p_post_id: body.post_id, p_user_id: user });
+  const { data, error } = await db.rpc("confirm_post", { p_post_id: body.post_id, p_user_id: p.user });
   if (error) throw dbFail(error);
+  // Let the TV that started the pairing show the result.
+  if (p.pairingId) await db.rpc("record_pairing_post", { p_pairing_id: p.pairingId, p_post_id: body.post_id });
   return json(200, data);
 }
 
-Deno.serve(async (req) => {
+async function discard(req: Request): Promise<Response> {
+  const user = await userId(req);
+  const body = await req.json().catch(() => ({}));
+  if (typeof body?.post_id !== "string") return json(400, { errors: [{ code: "bad_request", field: "post_id", message: "post_id is required." }] });
+  const { error } = await db.rpc("discard_own_draft", { p_post_id: body.post_id, p_user_id: user });
+  if (error) throw dbFail(error);
+  return json(200, {});
+}
+
+async function pair(req: Request): Promise<Response> {
+  const p = await poster(req);
+  if (!p.pairingId) return json(400, { errors: [{ code: "bad_request", field: "", message: "Send a pairing token or code." }] });
+  return json(200, p.newToken ? { token: p.newToken } : {});
+}
+
+async function route(req: Request): Promise<Response> {
   try {
+    if (req.method === "OPTIONS") return new Response(null, { status: 204 });
     if (req.method !== "POST") return json(405, { errors: [{ code: "method", field: "", message: "Use POST." }] });
     const path = new URL(req.url).pathname.replace(/\/+$/, "");
     if (path.endsWith("/ingest/confirm")) return await confirm(req);
+    if (path.endsWith("/ingest/discard")) return await discard(req);
+    if (path.endsWith("/ingest/pair")) return await pair(req);
     if (path.endsWith("/ingest")) return await submit(req);
     return json(404, { errors: [{ code: "not_found", field: "", message: "Not found." }] });
   } catch (e) {
@@ -232,4 +295,6 @@ Deno.serve(async (req) => {
     console.error(e);
     return json(500, { errors: [{ code: "internal", field: "", message: message("internal") }] });
   }
-});
+}
+
+Deno.serve(async (req) => withCors(req, await route(req)));

@@ -113,7 +113,9 @@ $$;
 -- Edge Function (service role): who is this phone posting as?
 -- ---------------------------------------------------------------------------
 -- Pass the token from the QR link, or the 6-digit code. Marks the pairing as
--- used and returns its id and the TV account.
+-- used and returns its id and the TV account. A code works once, so code
+-- entry also returns a fresh token (replacing the QR one) for that phone to
+-- keep using; token entry returns no new token.
 -- Unknown, expired, or already used by another phone: returns no row. (Not an
 -- error: an error would roll back the recorded failure, and wrong guesses
 -- would never count.) Errors (P0001):
@@ -121,15 +123,16 @@ $$;
 --                        or overall (300 per 10 minutes)
 -- A pairing can be used by one phone only: the code works until first use,
 -- the token keeps working (same phone, same link) until the 2-hour limit.
-create function private.resolve_pairing(p_token text, p_code text, p_ip text)
-returns table (pairing_id uuid, user_id uuid)
+create function public.resolve_post_pairing(p_token text, p_code text, p_ip text)
+returns table (pairing_id uuid, user_id uuid, new_token text)
 language plpgsql
 volatile
 security definer
 set search_path = ''
 as $$
 declare
-  p record;
+  p     record;
+  v_new text;
 begin
   if p_token is not null and p_token <> '' then
     select * into p from private.post_pairings x
@@ -157,14 +160,19 @@ begin
     return;
   end if;
 
-  update private.post_pairings x set claimed_at = coalesce(x.claimed_at, now())
+  if p_token is null or p_token = '' then
+    v_new := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
+  end if;
+  update private.post_pairings x
+     set claimed_at = coalesce(x.claimed_at, now()),
+         token_hash = coalesce(sha256(convert_to(v_new, 'UTF8')), x.token_hash)
    where x.id = p.id;
-  return query select p.id, p.user_id;
+  return query select p.id, p.user_id, v_new;
 end;
 $$;
 
 -- After a publish through a pairing, so the TV can show the result.
-create function private.record_pairing_post(p_pairing_id uuid, p_post_id uuid)
+create function public.record_pairing_post(p_pairing_id uuid, p_post_id uuid)
 returns void
 language sql
 volatile
@@ -208,10 +216,13 @@ select cron.schedule('freesail-expire-pairings', '17 * * * *', $$ select private
 -- ---------------------------------------------------------------------------
 -- Privileges
 -- ---------------------------------------------------------------------------
--- private.* is closed to clients (migration 04). discard_own_draft is for the
--- Edge Function only (it takes a user id), so it stays service-role only.
+-- resolve_post_pairing, record_pairing_post and discard_own_draft are for the
+-- Edge Function only (service role; it reaches them through the API, which
+-- only exposes the public schema). Clients can start and watch pairings.
 revoke execute on function public.start_post_pairing() from public;
 revoke execute on function public.post_pairing_status() from public;
+revoke execute on function public.resolve_post_pairing(text, text, text) from public, anon, authenticated;
+revoke execute on function public.record_pairing_post(uuid, uuid) from public, anon, authenticated;
 revoke execute on function public.discard_own_draft(uuid, uuid) from public, anon, authenticated;
 grant execute on function public.start_post_pairing() to authenticated;
 grant execute on function public.post_pairing_status() to authenticated;

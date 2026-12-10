@@ -28,7 +28,7 @@ r=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$FN" -H 'content-type: appli
 check "refused without sign-in ($r)" "$([ "$r" = 401 ] && echo true)"
 
 echo "2. Bad input"
-r=$(post "" '{"source":{"type":"apk_url","url":"http://x/a.apk"},"name":"","tags":["a","b","c","d"]}')
+r=$(post "" '{"source":{"type":"apk_url","url":"http://x/a.apk"},"name":"'"$(printf 'n%.0s' $(seq 81))"'","tags":["a","b","c","d"]}')
 check "all field errors reported" "$(echo "$r" | jqp 'str(len(d["errors"])>=3).lower()')"
 
 echo "3. Identical file (Moonlight 12.2 is seeded)"

@@ -57,10 +57,15 @@ Deno.test("validate: a good post passes and tags are de-duplicated", () => {
   assertEquals(r.input?.tags, ["tools", "media"]);
 });
 
+Deno.test("validate: an empty name is allowed (the APK label fills it in)", () => {
+  const r = validatePost({ source: { type: "apk_url", url: "https://example.org/app.apk" }, name: "", tags: [] });
+  assertEquals(r.errors, []);
+});
+
 Deno.test("validate: every limit from the spec is enforced, all reported at once", () => {
   const r = validatePost({
     source: { type: "apk_url", url: "http://example.org/app.apk" },
-    name: "",
+    name: "n".repeat(81),
     description: "x".repeat(301),
     tags: ["a", "b", "c", "d"],
     cover_url: "javascript:alert(1)",
