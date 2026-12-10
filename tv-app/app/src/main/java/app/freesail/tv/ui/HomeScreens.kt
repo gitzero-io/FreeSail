@@ -261,9 +261,12 @@ private fun LeaderPanel(f: LeaderRow, period: Period, liked: Boolean, onInstall:
             Text(f.shortCode ?: "—", style = grotesk(26, tracking = 0.08f))
         }
         Spacer(Modifier.weight(1f))
+        var sharing by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
         Row(horizontalArrangement = Arrangement.spacedBy(10.px)) {
             FsButton("Install", onInstall, Modifier.weight(1f), kind = ButtonKind.Primary, sizePx = 15, padH = 0)
             FsButton(if (liked) "Liked" else "Like", onLike, Modifier.weight(1f), sizePx = 15, padH = 0)
+            f.shortCode?.let { FsButton("Share", { sharing = true }, Modifier.weight(1f), kind = ButtonKind.Ghost, sizePx = 15, padH = 0) }
         }
+        f.shortCode?.let { code -> if (sharing) ShareDialog(code, f.name, onClose = { sharing = false }) }
     }
 }

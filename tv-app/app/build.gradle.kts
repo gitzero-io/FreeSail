@@ -16,6 +16,7 @@ val localProps = Properties().apply {
 }
 val RELEASE_POST_PAGE = "https://gitzero-io.github.io/FreeSail/post/"
 // Self-update: the version file on the website, and where update APKs may come from.
+val RELEASE_SHARE_PAGE = "https://gitzero-io.github.io/FreeSail/a/"
 val RELEASE_VERSION_URL = "https://gitzero-io.github.io/FreeSail/version.json"
 val RELEASE_UPDATE_PREFIX = "https://github.com/gitzero-io/FreeSail/releases/download/"
 fun prop(key: String, default: String) = (localProps.getProperty(key) ?: default).replace("\"", "")
@@ -50,6 +51,7 @@ android {
         // point at a local copy with freesail.postPageUrl; release builds use the live one.
         buildConfigField("String", "POST_PAGE_URL", "\"${prop("freesail.postPageUrl", RELEASE_POST_PAGE)}\"")
         buildConfigField("String", "VERSION_URL", "\"${prop("freesail.versionUrl", RELEASE_VERSION_URL)}\"")
+        buildConfigField("String", "SHARE_PAGE_URL", "\"${prop("freesail.sharePageUrl", RELEASE_SHARE_PAGE)}\"")
         buildConfigField("String", "UPDATE_APK_PREFIX", "\"${prop("freesail.updateApkPrefix", RELEASE_UPDATE_PREFIX)}\"")
     }
 
@@ -70,6 +72,7 @@ android {
             buildConfigField("String", "SUPABASE_ANON_KEY", "\"${prop("freesail.release.supabaseAnonKey", "")}\"")
             buildConfigField("String", "POST_PAGE_URL", "\"$RELEASE_POST_PAGE\"")
             buildConfigField("String", "VERSION_URL", "\"$RELEASE_VERSION_URL\"")
+            buildConfigField("String", "SHARE_PAGE_URL", "\"$RELEASE_SHARE_PAGE\"")
             buildConfigField("String", "UPDATE_APK_PREFIX", "\"$RELEASE_UPDATE_PREFIX\"")
             optimization {
                 enable = false

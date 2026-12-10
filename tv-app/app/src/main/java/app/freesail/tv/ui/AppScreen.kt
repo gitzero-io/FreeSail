@@ -214,6 +214,12 @@ private fun Hero(vm: AppVm, d: AppDetail, focus: FocusRequester, onBack: () -> U
             Row(Modifier.padding(top = 8.px), horizontalArrangement = Arrangement.spacedBy(12.px), verticalAlignment = Alignment.CenterVertically) {
                 InstallButtons(vm, d, focus, onInstall)
                 FsButton("${if (vm.liked) "Liked" else "Like"} · ${formatCount(d.likeCount)}", vm::toggleLike)
+                // Share needs a code (every live app has one).
+                var sharing by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+                d.shortCode?.let { code ->
+                    FsButton("Share", { sharing = true }, kind = ButtonKind.Ghost)
+                    if (sharing) ShareDialog(code, d.name, onClose = { sharing = false })
+                }
                 Box(Modifier.padding(start = 8.px)) { CodeText(d.shortCode) }
                 // Inline: the hero card has a fixed height, so a line below would be clipped.
                 (vm.progress as? Progress.Failed)?.let {

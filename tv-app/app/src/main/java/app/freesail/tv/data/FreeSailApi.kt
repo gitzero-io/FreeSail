@@ -180,6 +180,13 @@ class FreeSailApi(context: Context) {
         }.toString(), signedIn = true)
     }
 
+    // ---------------------------------------------------------------- sharing
+
+    /** Counts a share and returns this TV's referral code for the link (SPEC §4.9). */
+    suspend fun recordShare(code: String, channel: String = "tv_qr"): ShareResult? =
+        json.decodeFromString<List<ShareResult>>(call("/rest/v1/rpc/record_share", "POST",
+            buildJsonObject { put("p_code", code); put("p_channel", channel) }.toString(), signedIn = true)).firstOrNull()
+
     // ---------------------------------------------------------------- posting
 
     suspend fun startPostPairing(): Pairing =

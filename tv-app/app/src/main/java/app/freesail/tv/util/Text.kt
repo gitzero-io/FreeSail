@@ -152,3 +152,14 @@ fun typeableAddress(page: String): String =
 
 /** "642198" -> "642 198", easier to read across a room. */
 fun spacedCode(code: String): String = if (code.length == 6) code.take(3) + " " + code.drop(3) else code
+
+/**
+ * Link to an app's share page: [page]?c=<code>&ref=<ref>. GitHub Pages can't
+ * serve /a/<code> paths, so the code is a query parameter. The referral code
+ * is only added when it looks like one (10 lowercase hex characters).
+ */
+fun shareLink(page: String, code: String, ref: String?): String {
+    val base = page.substringBefore('#').substringBefore('?')
+    val r = ref?.takeIf { Regex("^[0-9a-f]{10}$").matches(it) }
+    return "$base?c=$code" + (r?.let { "&ref=$it" } ?: "")
+}

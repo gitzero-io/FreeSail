@@ -92,6 +92,10 @@ data class Report(
 @Serializable
 data class CodeHit(val kind: String, val id: String)
 
+/** What record_share returns: the page path and this account's referral code. */
+@Serializable
+data class ShareResult(val path: String, val refCode: String)
+
 /** "Post an app": a pairing the phone page uses to post as this TV. */
 @Serializable
 data class Pairing(val token: String, val code: String, val expiresAt: String)
