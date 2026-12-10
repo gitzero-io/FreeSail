@@ -1,0 +1,91 @@
+// FreeSail web sign-in (GitHub, through Supabase Auth). Shared by the store and
+// the post page. No library: Supabase's sign-in redirect hands the tokens back
+// in the address bar after '#', we keep them in this browser's localStorage and
+// refresh the short-lived access token when it runs out.
+//
+// Usage: FS.init(API, KEY); FS.signIn(); FS.token() -> Promise<string|null>;
+//        FS.user() -> {id, name, avatar} | null; FS.signOut().
+(function () {
+  "use strict";
+  var KEY_NAME = "fs-session";
+  var api = "", key = "";
+
+  function load() { try { return JSON.parse(localStorage.getItem(KEY_NAME) || "null"); } catch (e) { return null; } }
+  function save(s) { if (s) localStorage.setItem(KEY_NAME, JSON.stringify(s)); else localStorage.removeItem(KEY_NAME); }
+
+  // The access token is a JWT; its middle part says who it's for. Read-only use,
+  // for showing the name; the server checks the signature on every request.
+  function claims(jwt) {
+    try { return JSON.parse(atob(jwt.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))); } catch (e) { return {}; }
+  }
+
+  // Back from GitHub: "#access_token=...&refresh_token=...&expires_in=...".
+  // Store it and put back the page's own #route, so the tokens don't stay in the
+  // address bar (or end up in a bookmark or a shared link).
+  function takeRedirect() {
+    var h = new URLSearchParams(location.hash.slice(1));
+    if (h.get("error_description")) {
+      sessionStorage.setItem("fs-signin-error", h.get("error_description"));
+    } else if (h.get("access_token") && h.get("refresh_token")) {
+      var c = claims(h.get("access_token"));
+      save({
+        access: h.get("access_token"), refresh: h.get("refresh_token"),
+        expires: Math.floor(Date.now() / 1000) + Number(h.get("expires_in") || 3600),
+        user: {
+          id: c.sub,
+          name: (c.user_metadata && (c.user_metadata.user_name || c.user_metadata.full_name || c.user_metadata.name)) || c.email || "you",
+          avatar: (c.user_metadata && c.user_metadata.avatar_url) || "",
+        },
+      });
+    } else {
+      return;
+    }
+    var back = sessionStorage.getItem("fs-return") || "";
+    sessionStorage.removeItem("fs-return");
+    history.replaceState(null, "", location.pathname + location.search + back);
+  }
+
+  var refreshing = null;
+  function token() {
+    var s = load();
+    if (!s) return Promise.resolve(null);
+    if (s.expires - 60 > Date.now() / 1000) return Promise.resolve(s.access);
+    if (!refreshing) {
+      refreshing = fetch(api + "/auth/v1/token?grant_type=refresh_token", {
+        method: "POST", headers: { "apikey": key, "content-type": "application/json" },
+        body: JSON.stringify({ refresh_token: s.refresh }),
+      }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+        refreshing = null;
+        if (!d || !d.access_token) { save(null); return null; }   // signed out elsewhere, or expired
+        s.access = d.access_token; s.refresh = d.refresh_token;
+        s.expires = Math.floor(Date.now() / 1000) + Number(d.expires_in || 3600);
+        save(s);
+        return s.access;
+      }).catch(function () { refreshing = null; return s.access; }); // offline: let the request fail normally
+    }
+    return refreshing;
+  }
+
+  window.FS = {
+    init: function (a, k) {
+      api = a.replace(/\/$/, ""); key = k; takeRedirect();
+      // If the sign-in comes back to a page that's already open, only the #... part
+      // changes and nothing reloads. This listener runs before the page's own.
+      window.addEventListener("hashchange", takeRedirect);
+    },
+    user: function () { var s = load(); return s ? s.user : null; },
+    token: token,
+    // Remembers where to come back to (the page's own #route) and goes to GitHub.
+    signIn: function () {
+      sessionStorage.setItem("fs-return", location.hash.indexOf("access_token") >= 0 ? "" : location.hash);
+      var back = location.origin + location.pathname + location.search;
+      location.href = api + "/auth/v1/authorize?provider=github&redirect_to=" + encodeURIComponent(back);
+    },
+    signOut: function () {
+      var s = load();
+      save(null);
+      if (s) fetch(api + "/auth/v1/logout", { method: "POST", headers: { "apikey": key, "authorization": "Bearer " + s.access } }).catch(function () {});
+    },
+    signInError: function () { var e = sessionStorage.getItem("fs-signin-error"); sessionStorage.removeItem("fs-signin-error"); return e; },
+  };
+})();
