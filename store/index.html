@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>FreeSail store: apps for Android TV and Google TV</title>
+<meta name="description" content="Find apps for Android TV and Google TV, see what works, and post your own. Install them on your TV with FreeSail.">
+<meta property="og:title" content="FreeSail store">
+<meta property="og:description" content="Community apps for Android TV and Google TV. Find one here, install it on your TV with a short code.">
+<meta property="og:image" content="https://gitzero-io.github.io/FreeSail/sails.png">
+<link rel="icon" href="../sails.png">
+<style>
+  :root { --bg:#0B0D11; --panel:#12151B; --card:rgba(255,255,255,.05); --card2:rgba(255,255,255,.08); --line:rgba(255,255,255,.10);
+          --text:#E8EAED; --dim:#9AA3AE; --mute:#7C8592; --accent:#3D9BFF; --ok:#2BD67B; --warn:#F5B740; --bad:#F2555A; }
+  * { box-sizing:border-box; }
+  html { -webkit-text-size-adjust:100%; background:var(--bg); }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  a { color:inherit; }
+  button { font:inherit; cursor:pointer; }
+  [hidden] { display:none !important; }
+  .wrap { max-width:1200px; margin:0 auto; padding:0 24px; }
+
+  /* Top bar */
+  .top { position:sticky; top:0; z-index:5; background:rgba(11,13,17,.88); backdrop-filter:blur(12px); border-bottom:1px solid var(--line); }
+  .top .wrap { display:flex; align-items:center; gap:18px; height:64px; }
+  .brand { display:flex; align-items:center; gap:9px; text-decoration:none; font-weight:700; font-size:18px; flex:none; }
+  .brand img { width:30px; height:30px; border-radius:8px; background:#000; }
+  .brand i { font-style:normal; color:var(--accent); }
+  nav { display:flex; gap:4px; flex:1; }
+  nav a { text-decoration:none; color:var(--dim); padding:8px 14px; border-radius:999px; font-weight:500; white-space:nowrap; }
+  nav a:hover { color:var(--text); background:var(--card); }
+  nav a.on { color:var(--text); background:var(--card2); }
+  .right { display:flex; gap:10px; align-items:center; flex:none; }
+  .pill { height:38px; padding:0 16px; border-radius:999px; border:1px solid var(--line); background:var(--card); color:var(--text);
+          display:inline-flex; align-items:center; gap:8px; text-decoration:none; font-weight:600; font-size:14px; white-space:nowrap; }
+  .pill.blue { background:var(--accent); border-color:var(--accent); color:#04172E; }
+  .pill img { width:22px; height:22px; border-radius:50%; }
+  .tvnote { background:rgba(61,155,255,.08); border-bottom:1px solid rgba(61,155,255,.18); font-size:13.5px; color:var(--dim); }
+  .tvnote .wrap { padding-top:9px; padding-bottom:9px; }
+  .tvnote b { color:var(--text); } .tvnote a { color:var(--accent); }
+
+  main { padding:28px 0 60px; min-height:60vh; }
+  h1 { font-size:34px; line-height:1.15; letter-spacing:-.02em; margin:0; }
+  h2 { font-size:20px; margin:36px 0 14px; letter-spacing:-.01em; }
+  .sub { color:var(--dim); margin:6px 0 0; }
+  .head { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+
+  /* Hero */
+  .hero { position:relative; overflow:hidden; display:flex; gap:28px; align-items:center; padding:32px; border-radius:24px;
+          background:var(--panel); border:1px solid var(--line); text-decoration:none; min-height:280px; }
+  .hero .bg { position:absolute; inset:0; background:center/cover no-repeat; opacity:.28; filter:blur(2px); }
+  .hero::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg, var(--panel) 30%, rgba(18,21,27,.4)); }
+  .hero > * { position:relative; z-index:1; }
+  .hero .eyebrow { color:var(--accent); font-size:13px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
+  .hero h1 { font-size:44px; margin:8px 0; }
+  .hero p { color:var(--dim); max-width:620px; margin:0; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+  .hero .icon { width:132px; height:132px; border-radius:30px; flex:none; background:#151922; object-fit:cover; }
+
+  /* Tiles */
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:14px; }
+  .tile { display:flex; gap:14px; align-items:center; padding:14px; border-radius:18px; background:var(--card); border:1px solid var(--line);
+          text-decoration:none; transition:background .15s, border-color .15s; min-width:0; }
+  .tile:hover { background:var(--card2); border-color:rgba(255,255,255,.2); }
+  .tile img { width:60px; height:60px; border-radius:15px; background:#151922; object-fit:cover; flex:none; }
+  .tile b { display:block; font-size:15.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tile .dev { font-size:13px; color:var(--mute); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tile > div { min-width:0; }
+  .meta { display:flex; gap:12px; font-size:13px; font-weight:600; margin-top:3px; flex-wrap:wrap; }
+  .likes { color:var(--accent); } .good { color:var(--ok); } .bad { color:var(--bad); } .quiet { color:var(--mute); font-weight:400; }
+
+  /* Leaderboard rows */
+  .tabs { display:flex; gap:4px; padding:4px; border-radius:999px; background:var(--card); border:1px solid var(--line); }
+  .tabs a { text-decoration:none; padding:7px 16px; border-radius:999px; color:var(--dim); font-weight:600; font-size:14px; }
+  .tabs a.on { background:var(--accent); color:#04172E; }
+  .rows { display:flex; flex-direction:column; gap:8px; margin-top:20px; }
+  .rowl { display:grid; grid-template-columns:44px 56px 1fr auto; gap:14px; align-items:center; padding:12px 16px; border-radius:16px;
+          background:var(--card); border:1px solid var(--line); text-decoration:none; }
+  .rowl:hover { background:var(--card2); }
+  .rowl .rank { font-size:20px; font-weight:800; color:var(--mute); text-align:center; }
+  .rowl:nth-child(-n+3) .rank { color:var(--accent); }
+  .rowl img { width:56px; height:56px; border-radius:14px; background:#151922; object-fit:cover; }
+  .rowl .num { text-align:right; font-weight:700; color:var(--accent); } .rowl .num span { display:block; font-size:12px; color:var(--mute); font-weight:400; }
+
+  /* Browse */
+  .search { display:flex; gap:10px; margin-top:20px; }
+  .search input { flex:1; height:48px; border-radius:14px; border:1px solid var(--line); background:var(--card); color:var(--text); padding:0 16px; font:inherit; font-size:16px; outline:none; }
+  .search input:focus { border-color:var(--accent); }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; margin:14px 0 20px; }
+  .chip { height:34px; padding:0 14px; border-radius:999px; border:1px solid var(--line); background:transparent; color:var(--dim); font-size:14px; }
+  .chip.on { background:var(--accent); border-color:var(--accent); color:#04172E; font-weight:600; }
+
+  /* App page */
+  .app { display:grid; grid-template-columns:minmax(0,1fr) 360px; gap:28px; align-items:start; }
+  .back { display:inline-block; color:var(--dim); text-decoration:none; margin-bottom:14px; font-size:14px; }
+  .cover { width:100%; aspect-ratio:16/9; object-fit:cover; border-radius:20px; border:1px solid var(--line); background:#151922; display:block; }
+  .apphead { display:flex; gap:18px; align-items:center; margin-top:20px; }
+  .apphead img { width:88px; height:88px; border-radius:22px; background:#151922; object-fit:cover; flex:none; }
+  .apphead h1 { word-break:break-word; }
+  .tags { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
+  .tags a { font-size:12px; padding:4px 10px; border-radius:999px; background:rgba(61,155,255,.14); color:var(--accent); font-weight:600; text-decoration:none; }
+  .desc { color:var(--dim); white-space:pre-wrap; word-break:break-word; margin:18px 0 0; }
+  .shots { display:flex; gap:12px; overflow-x:auto; padding-bottom:6px; }
+  .shots a { flex:none; }
+  .shots img { height:180px; aspect-ratio:16/9; object-fit:cover; border-radius:14px; border:1px solid var(--line); background:#151922; display:block; }
+  .box { padding:20px; border-radius:20px; background:var(--card); border:1px solid var(--line); margin-bottom:14px; }
+  .box h3 { margin:0 0 8px; font-size:13px; letter-spacing:.1em; text-transform:uppercase; color:var(--accent); }
+  .box p { margin:6px 0 0; color:var(--dim); font-size:14px; }
+  .box .code { font-size:40px; font-weight:800; letter-spacing:.08em; margin:4px 0; }
+  .box dl { display:grid; grid-template-columns:auto 1fr; gap:6px 14px; margin:8px 0 0; font-size:14px; }
+  .box dt { color:var(--mute); } .box dd { margin:0; word-break:break-all; }
+  .btn { display:flex; align-items:center; justify-content:center; width:100%; height:46px; border-radius:13px; border:1px solid var(--line);
+         background:var(--card2); color:var(--text); font-weight:600; text-decoration:none; margin-top:12px; }
+  .btn.blue { background:var(--accent); border-color:var(--accent); color:#04172E; font-weight:700; }
+  .bar { height:8px; border-radius:99px; background:var(--card2); overflow:hidden; margin-top:10px; }
+  .bar i { display:block; height:100%; background:var(--ok); }
+  .reports { display:flex; flex-direction:column; gap:10px; }
+  .report { padding:12px 14px; border-radius:14px; background:var(--card); border:1px solid var(--line); font-size:14px; }
+  .report b { margin-right:8px; } .report span { color:var(--mute); font-size:13px; } .report p { margin:4px 0 0; color:var(--dim); white-space:pre-wrap; word-break:break-word; }
+
+  /* My posts */
+  .post { display:grid; grid-template-columns:56px 1fr auto; gap:14px; align-items:center; padding:14px 16px; border-radius:16px; background:var(--card); border:1px solid var(--line); }
+  .post img { width:56px; height:56px; border-radius:14px; background:#151922; object-fit:cover; }
+  .post .why { font-size:13px; color:var(--dim); margin-top:2px; }
+  .status { font-size:12.5px; font-weight:700; padding:4px 10px; border-radius:999px; white-space:nowrap; }
+  .s-live { background:rgba(43,214,123,.14); color:var(--ok); } .s-review { background:rgba(245,183,64,.14); color:var(--warn); }
+  .s-rejected, .s-removed { background:rgba(242,85,90,.14); color:var(--bad); }
+
+  .empty { text-align:center; color:var(--dim); padding:60px 20px; }
+  .empty .btn { width:auto; display:inline-flex; padding:0 22px; }
+  .loading { color:var(--mute); padding:60px 0; text-align:center; }
+  footer { border-top:1px solid var(--line); color:var(--mute); font-size:13px; padding:22px 0 40px; }
+  footer a { color:var(--dim); }
+
+  @media (max-width: 900px) {
+    .app { grid-template-columns:1fr; }
+    .top .wrap { flex-wrap:wrap; height:auto; padding-top:10px; padding-bottom:8px; gap:8px 12px; }
+    nav { order:3; flex-basis:100%; overflow-x:auto; }
+    .right { margin-left:auto; }
+    .hero { flex-direction:column-reverse; align-items:flex-start; padding:22px; }
+    .hero h1 { font-size:32px; } .hero .icon { width:88px; height:88px; border-radius:22px; }
+  }
+  @media (max-width: 560px) {
+    .wrap { padding:0 16px; }
+    h1 { font-size:28px; }
+    .right .pill.post-btn span { display:none; }
+    .rowl { grid-template-columns:30px 48px 1fr auto; gap:10px; padding:10px 12px; } .rowl img { width:48px; height:48px; }
+    .grid { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#/"><img src="../sails.png" alt=""><span>Free<i>Sail</i></span></a>
+    <nav id="nav">
+      <a href="#/" data-r="home">Home</a>
+      <a href="#/top/week" data-r="top">Leaderboard</a>
+      <a href="#/browse" data-r="browse">Browse</a>
+      <a href="#/mine" data-r="mine">My posts</a>
+    </nav>
+    <div class="right">
+      <a class="pill blue post-btn" href="../post/">+<span> Post an app</span></a>
+      <button class="pill" id="signin" type="button" hidden>Sign in</button>
+      <button class="pill" id="me" type="button" hidden title="Sign out"></button>
+    </div>
+  </div>
+</header>
+<div class="tvnote"><div class="wrap">
+  Find apps here, install them on your TV. <b>New to FreeSail?</b> In the Downloader app on your TV, enter <b>4644450</b>.
+  <a href="../">How to install</a>
+</div></div>
+
+<main><div class="wrap" id="view"><div class="loading">Loading…</div></div></main>
+
+<footer><div class="wrap">
+  FreeSail is a community app store for Android TV and Google TV. It lists and installs apps; it doesn't host or stream any videos, films or TV.
+  Apps are posted by people, not checked by Google. <a href="https://github.com/gitzero-io/FreeSail">Source on GitHub</a>
+</div></footer>
+
+<script src="../js/session.js"></script>
+<script>
+"use strict";
+// ---- Backend: the hosted project and its public key (the same as the TV app's).
+// The database rules decide what anyone can see: only live apps, never 18+ ones,
+// plus your own posts when signed in. ?api=&key= work only from localhost.
+var API = "https://waepoqkptkvyafctchjr.supabase.co";
+var KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndhZXBvcWtwdGt2eWFmY3RjaGpyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4NTkwNDcsImV4cCI6MjExMjQzNTA0N30.HNk_spyWJHb75QZVvt8aPB-np75CzsuXVmDS0WJXySU";
+(function () {
+  var q = new URLSearchParams(location.search);
+  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && q.get("api")) { API = q.get("api"); KEY = q.get("key") || KEY; }
+})();
+API = API.replace(/\/$/, "");
+FS.init(API, KEY);
+
+var TAGS = ["Media", "Ad-free", "Launchers", "Players", "Sports", "Live TV", "Games", "Emulators", "Utilities", "Tools", "Kids"];
+var DOWNLOADER = "4644450";
+var APP_COLS = "id,short_code,name,description,developer_name,icon_url,cover_url,like_count,working_pct,tags";
+
+// ---- Small helpers. Everything from the database goes in as text, never HTML.
+function h(tag, attrs) {
+  var el = document.createElement(tag);
+  for (var k in (attrs || {})) {
+    var v = attrs[k];
+    if (v == null || v === false) continue;
+    if (k === "text") el.textContent = v;
+    else if (k === "class") el.className = v;
+    else if (k.slice(0, 2) === "on") el[k] = v;
+    else el.setAttribute(k, v);
+  }
+  for (var i = 2; i < arguments.length; i++) {
+    var c = arguments[i];
+    if (c == null || c === false) continue;
+    (Array.isArray(c) ? c : [c]).forEach(function (x) { if (x != null && x !== false) el.appendChild(typeof x === "string" ? document.createTextNode(x) : x); });
+  }
+  return el;
+}
+// Storage images point at this API (a local stack records an internal host);
+// anything else must be https.
+function img(u) {
+  if (!u) return "";
+  var i = u.indexOf("/storage/v1/object/public/");
+  if (i >= 0) return API + u.slice(i);
+  return /^https:\/\//.test(u) ? u : "";
+}
+function icon(u) { return img(u) || "../sails.png"; }
+function count(n) { n = n || 0; return n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e5 ? Math.round(n / 1e3) + "k" : n.toLocaleString("en-US"); }
+function mb(b) { return b ? (b / 1048576).toFixed(b < 10485760 ? 1 : 0) + " MB" : ""; }
+function ago(iso) {
+  var s = (Date.now() - Date.parse(iso)) / 1000;
+  if (!(s >= 0)) return "";
+  var u = [[86400 * 365, "year"], [86400 * 30, "month"], [86400, "day"], [3600, "hour"], [60, "minute"]];
+  for (var i = 0; i < u.length; i++) if (s >= u[i][0]) { var n = Math.floor(s / u[i][0]); return n + " " + u[i][1] + (n > 1 ? "s" : "") + " ago"; }
+  return "just now";
+}
+var ANDROID = { 21:"5.0", 22:"5.1", 23:"6.0", 24:"7.0", 25:"7.1", 26:"8.0", 27:"8.1", 28:"9", 29:"10", 30:"11", 31:"12", 32:"12L", 33:"13", 34:"14", 35:"15", 36:"16" };
+var SENSITIVE = { RECORD_AUDIO:"use the microphone", CAMERA:"use the camera", ACCESS_FINE_LOCATION:"see your precise location",
+  ACCESS_COARSE_LOCATION:"see your approximate location", READ_CONTACTS:"read your contacts", READ_EXTERNAL_STORAGE:"read files on shared storage",
+  WRITE_EXTERNAL_STORAGE:"change files on shared storage", MANAGE_EXTERNAL_STORAGE:"manage all files", READ_MEDIA_IMAGES:"read your photos",
+  READ_MEDIA_VIDEO:"read your videos", READ_MEDIA_AUDIO:"read your music and audio", REQUEST_INSTALL_PACKAGES:"ask to install other apps",
+  QUERY_ALL_PACKAGES:"see every app installed on the TV", SYSTEM_ALERT_WINDOW:"draw over other apps", BLUETOOTH_CONNECT:"connect to Bluetooth devices" };
+function permissionSummary(perms) {
+  var short = (perms || []).map(function (p) { return p.split(".").pop(); });
+  var lead = short.indexOf("INTERNET") >= 0 ? "Uses the internet. " : "";
+  var s = short.map(function (p) { return SENSITIVE[p]; }).filter(Boolean);
+  if (!s.length) return lead + "No access to your files, microphone, camera or location.";
+  return lead + "Can " + (s.length === 1 ? s[0] : s.slice(0, -1).join(", ") + " and " + s[s.length - 1]) + ".";
+}
+function working(pct) {
+  if (pct == null) return h("span", { class: "quiet", text: "Not enough reports" });
+  var p = Math.round(pct);
+  return h("span", { class: p >= 70 ? "good" : "bad", text: "● " + p + "% working" });
+}
+
+// ---- Requests. Signed in, they carry the GitHub session; otherwise the public key.
+function rest(path, body, signed) {
+  return (signed ? FS.token() : Promise.resolve(null)).then(function (jwt) {
+    return fetch(API + path, {
+      method: body ? "POST" : "GET",
+      headers: { "apikey": KEY, "authorization": "Bearer " + (jwt || KEY), "content-type": "application/json" },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+}
+var allApps = null;   // loaded once, then searched in the browser
+function loadAll() {
+  if (!allApps) allApps = rest("/rest/v1/apps?select=" + APP_COLS + ",listed_at&status=eq.live&order=name").catch(function (e) { allApps = null; throw e; });
+  return allApps;
+}
+
+// ---- Shared pieces
+function tile(a) {
+  return h("a", { class: "tile", href: "#/app/" + a.short_code },
+    h("img", { src: icon(a.icon_url), alt: "", loading: "lazy" }),
+    h("div", null, h("b", { text: a.name }), h("div", { class: "dev", text: a.developer_name || "" }),
+      h("div", { class: "meta" }, h("span", { class: "likes", text: "♥ " + count(a.like_count) }), working(a.working_pct))));
+}
+function grid(list) { return h("div", { class: "grid" }, list.map(tile)); }
+function failed(retry) {
+  return h("div", { class: "empty" }, h("p", { text: "Couldn't reach FreeSail. Check your connection." }),
+    h("button", { class: "btn", type: "button", text: "Try again", onclick: retry }));
+}
+var view = document.getElementById("view");
+var seq = 0;   // a slow answer for a page you've already left is dropped
+function put(n, el) { if (n === seq) { view.textContent = ""; view.appendChild(el); } }
+
+// ---- Pages
+function home(n) {
+  Promise.all([
+    rest("/rest/v1/rpc/leaderboard", { p_period: "week", p_limit: 8 }),
+    rest("/rest/v1/rpc/leaderboard", { p_period: "all", p_limit: 8 }),
+    loadAll(),
+  ]).then(function (r) {
+    var week = r[0].filter(function (x) { return x.period_likes > 0; });
+    var top = week.length ? week : r[1];
+    var fresh = r[2].slice().sort(function (a, b) { return Date.parse(b.listed_at || 0) - Date.parse(a.listed_at || 0); }).slice(0, 8);
+    var first = top[0];
+    var full = first && r[2].filter(function (a) { return a.short_code === first.short_code; })[0];
+    if (!first) { put(n, h("div", { class: "empty", text: "No apps yet. Be the first to post one." })); return; }
+    put(n, h("div", null,
+      h("a", { class: "hero", href: "#/app/" + first.short_code },
+        h("div", { class: "bg", style: img(first.cover_url) ? 'background-image:url("' + img(first.cover_url).replace(/"/g, "%22") + '")' : null }),
+        h("div", null,
+          h("div", { class: "eyebrow", text: week.length ? "#1 this week" : "Most liked" }),
+          h("h1", { text: first.name }),
+          h("p", { text: (full && full.description) || first.developer_name || "" }),
+          h("div", { class: "meta", style: "margin-top:14px;font-size:15px" },
+            h("span", { class: "likes", text: "♥ " + count(first.like_count) + " likes" }), working(first.working_pct),
+            h("span", { class: "quiet", text: "Code " + first.short_code }))),
+        h("img", { class: "icon", src: icon(first.icon_url), alt: "" })),
+      h("h2", { text: week.length ? "Top this week" : "Most liked" }), grid(top.slice(0, 8)),
+      h("h2", { text: "Just added" }), grid(fresh),
+      h("p", { style: "margin-top:28px" }, h("a", { href: "#/browse", class: "likes", text: "See all " + r[2].length + " apps →" }))));
+  }).catch(function () { put(n, failed(route)); });
+}
+
+var PERIODS = [["week", "This week"], ["month", "This month"], ["all", "All time"], ["rising", "Rising"]];
+function leaderboard(n, period) {
+  if (!PERIODS.some(function (p) { return p[0] === period; })) period = "week";
+  var head = h("div", { class: "head" },
+    h("div", null, h("h1", { text: "Leaderboard" }), h("p", { class: "sub", text: period === "rising" ? "New apps people are liking fast" : "Ranked by likes" })),
+    h("div", { class: "tabs" }, PERIODS.map(function (p) { return h("a", { href: "#/top/" + p[0], class: p[0] === period ? "on" : "", text: p[1] }); })));
+  put(n, h("div", null, head, h("div", { class: "loading", text: "Loading…" })));
+  rest("/rest/v1/rpc/leaderboard", { p_period: period, p_limit: 50 }).then(function (rows) {
+    var timed = period === "week" || period === "month";
+    if (timed) rows = rows.filter(function (x) { return x.period_likes > 0; });
+    var body = rows.length ? h("div", { class: "rows" }, rows.map(function (x) {
+      return h("a", { class: "rowl", href: "#/app/" + x.short_code },
+        h("div", { class: "rank", text: String(x.rank) }), h("img", { src: icon(x.icon_url), alt: "", loading: "lazy" }),
+        h("div", { style: "min-width:0" }, h("b", { text: x.name }), h("div", { class: "meta" }, h("span", { class: "quiet", text: x.developer_name || "" }), working(x.working_pct))),
+        h("div", { class: "num", text: "♥ " + count(timed ? x.period_likes : x.like_count) }, h("span", { text: timed ? "this " + period : "likes" })));
+    })) : h("div", { class: "empty", text: timed ? "No likes this " + period + " yet." : "Nothing here yet." });
+    put(n, h("div", null, head, body));
+  }).catch(function () { put(n, h("div", null, head, failed(route))); });
+}
+
+function browse(n, params) {
+  var q = params.get("q") || "", tag = params.get("tag") || "";
+  var input = h("input", { type: "search", placeholder: "Search apps", value: q, "aria-label": "Search apps", autocomplete: "off" });
+  var chips = h("div", { class: "chips" }, TAGS.map(function (t) {
+    return h("button", { type: "button", class: "chip" + (t === tag ? " on" : ""), text: t, onclick: function () {
+      tag = tag === t ? "" : t; go(); } });
+  }));
+  var results = h("div", null, h("div", { class: "loading", text: "Loading…" }));
+  function go() { location.replace("#/browse?" + new URLSearchParams(Object.assign(q ? { q: q } : {}, tag ? { tag: tag } : {}))); }
+  var timer;
+  input.oninput = function () { clearTimeout(timer); timer = setTimeout(function () { q = input.value.trim(); draw(); history.replaceState(null, "", "#/browse?" + new URLSearchParams(Object.assign(q ? { q: q } : {}, tag ? { tag: tag } : {}))); }, 150); };
+  function draw() {
+    loadAll().then(function (apps) {
+      var words = q.toLowerCase().split(/\s+/).filter(Boolean);
+      var list = apps.filter(function (a) {
+        if (tag && (a.tags || []).map(function (x) { return x.toLowerCase(); }).indexOf(tag.toLowerCase()) < 0) return false;
+        var hay = (a.name + " " + (a.developer_name || "") + " " + (a.description || "") + " " + (a.tags || []).join(" ") + " " + a.short_code).toLowerCase();
+        return words.every(function (w) { return hay.indexOf(w) >= 0; });
+      });
+      results.textContent = "";
+      results.appendChild(list.length ? grid(list) : h("div", { class: "empty", text: "No apps match" + (q ? " “" + q + "”" : "") + (tag ? " in " + tag : "") + "." }));
+    }).catch(function () { results.textContent = ""; results.appendChild(failed(draw)); });
+  }
+  put(n, h("div", null, h("h1", { text: "Browse" }), h("p", { class: "sub", text: "Every app on FreeSail. Search by name, developer or code." }),
+    h("div", { class: "search" }, input), chips, results));
+  draw();
+  if (!matchMedia("(pointer:coarse)").matches) input.focus();
+}
+
+function appPage(n, code) {
+  if (!/^\d{5,7}$/.test(code)) { put(n, missing()); return; }
+  rest("/rest/v1/rpc/lookup_code", { p_code: code }).then(function (hits) {
+    var hit = hits && hits[0];
+    if (!hit || hit.kind !== "app") return null;
+    var sel = "*,latest:versions!apps_latest_version_fk(*)";
+    return Promise.all([rest("/rest/v1/apps?select=" + encodeURIComponent(sel) + "&id=eq." + hit.id, null, !!FS.user()),
+                        rest("/rest/v1/rpc/recent_reports", { p_app_id: hit.id, p_limit: 6 }).catch(function () { return []; })]);
+  }).then(function (r) {
+    if (!r || !r[0][0]) { put(n, missing()); return; }
+    var a = r[0][0], v = a.latest || {}, reports = r[1];
+    document.title = a.name + " · FreeSail";
+    var shots = (a.preview_urls || []).map(img).filter(Boolean);
+    var shareUrl = new URL("../a/?c=" + a.short_code, location.href).href;
+    var shareBtn = h("button", { class: "btn", type: "button", text: "Share", onclick: function () {
+      if (navigator.share) navigator.share({ title: a.name, text: a.name + " on FreeSail: type code " + a.short_code + " on your TV.", url: shareUrl }).catch(function () {});
+      else if (navigator.clipboard) navigator.clipboard.writeText(shareUrl).then(function () { shareBtn.textContent = "Link copied"; setTimeout(function () { shareBtn.textContent = "Share"; }, 2500); });
+    } });
+    var scan = v.scan_status === "clean" ? ["Scanned clean", "good"] : v.scan_status === "flagged" ? ["Flagged by scanners", "bad"] : ["Not scanned yet", "quiet"];
+    var pct = a.working_pct == null ? null : Math.round(a.working_pct);
+    put(n, h("div", { class: "app" },
+      h("div", null,
+        h("a", { class: "back", href: "#/browse", text: "← All apps" }),
+        img(a.cover_url) ? h("img", { class: "cover", src: img(a.cover_url), alt: "" }) : null,
+        h("div", { class: "apphead" }, h("img", { src: icon(a.icon_url), alt: "" }),
+          h("div", null, h("h1", { text: a.name }), h("div", { class: "quiet", text: a.developer_name ? "By " + a.developer_name : "" }),
+            h("div", { class: "meta", style: "font-size:14px;margin-top:6px" }, h("span", { class: "likes", text: "♥ " + count(a.like_count) + " likes" }), working(a.working_pct)))),
+        (a.tags || []).length ? h("div", { class: "tags" }, a.tags.map(function (t) { return h("a", { href: "#/browse?tag=" + encodeURIComponent(t), text: t }); })) : null,
+        h("p", { class: "desc", text: a.description || "" }),
+        shots.length ? [h("h2", { text: "Screenshots" }), h("div", { class: "shots" }, shots.map(function (u) {
+          return h("a", { href: u, target: "_blank", rel: "noopener" }, h("img", { src: u, alt: "", loading: "lazy" })); }))] : null,
+        h("h2", { text: "Is it working?" }),
+        pct == null ? h("p", { class: "quiet", text: "Not enough reports yet. Reports come from people who installed it on their TV." })
+          : h("div", null, h("div", { class: "meta", style: "font-size:15px" }, working(a.working_pct)), h("div", { class: "bar" }, h("i", { style: "width:" + pct + "%" }))),
+        reports.length ? h("div", { class: "reports", style: "margin-top:14px" }, reports.map(function (x) {
+          return h("div", { class: "report" },
+            h("b", { class: x.kind === "working" ? "good" : "bad", text: x.kind === "working" ? "Works" : "Broken" }),
+            h("span", { text: [x.device_model, x.android_sdk ? "Android " + (ANDROID[x.android_sdk] || x.android_sdk) : "", x.version_name ? "v" + x.version_name : "", ago(x.created_at)].filter(Boolean).join(" · ") }),
+            x.note ? h("p", { text: x.note }) : null);
+        })) : null),
+      h("aside", null,
+        h("div", { class: "box" },
+          h("h3", { text: "Install on your TV" }),
+          h("p", null, "Open FreeSail on your TV, choose ", h("b", { text: "Enter code" }), " and type"),
+          h("div", { class: "code", text: a.short_code }),
+          h("p", null, "No FreeSail yet? In the ", h("b", { text: "Downloader" }), " app on your TV, enter ", h("b", { text: DOWNLOADER }), " to get it first."),
+          shareBtn),
+        h("div", { class: "box" },
+          h("h3", { text: "Trust check" }),
+          h("p", { class: scan[1], style: "font-weight:700", text: scan[0] }),
+          h("p", { text: permissionSummary(v.permissions) }),
+          h("p", { text: "FreeSail checks every install matches this file and signer." })),
+        h("div", { class: "box" },
+          h("h3", { text: "Details" }),
+          h("dl", null,
+            v.version_name ? [h("dt", { text: "Version" }), h("dd", { text: v.version_name })] : null,
+            v.min_sdk ? [h("dt", { text: "Needs" }), h("dd", { text: "Android " + (ANDROID[v.min_sdk] || "API " + v.min_sdk) + " or newer" })] : null,
+            v.file_size ? [h("dt", { text: "Size" }), h("dd", { text: mb(v.file_size) })] : null,
+            v.created_at ? [h("dt", { text: "Updated" }), h("dd", { text: ago(v.created_at) })] : null,
+            [h("dt", { text: "Package" }), h("dd", { text: a.package_name || "" })],
+            a.cert_sha256 ? [h("dt", { text: "Signer" }), h("dd", { text: a.cert_sha256.slice(0, 8).toUpperCase() })] : null)))));
+  }).catch(function () { put(n, failed(route)); });
+}
+function missing() {
+  return h("div", { class: "empty" }, h("h1", { text: "Not available" }),
+    h("p", { text: "There's no live app with that code. It may have been removed, or it's still being reviewed." }),
+    h("a", { class: "btn", href: "#/browse", text: "Browse apps" }));
+}
+
+var STATUS = { review: "In review", live: "Live", rejected: "Not accepted", removed: "Removed" };
+// Why a post waits for a person (codes from the posting rules); the first one we know is shown.
+var REASONS = { first_post: "Your first post is checked by a person.", malware_scan_pending: "Waiting for the malware scan.",
+  modified_version: "It's a changed copy of another app, so a person checks it first.", lookalike: "It looks like another app, so a person checks it.",
+  update_by_non_owner: "It's an update to an app someone else posted.", app_not_live: "The app it updates isn't live." };
+// Rejections: a moderator's own words, or a code we can say plainly. Unknown codes aren't shown.
+function rejectionText(list) {
+  return (list || []).map(function (r) {
+    if (r === "replaced_by_new_draft") return "Replaced by a newer post.";
+    return /^[a-z_]+$/.test(r) ? "" : r;
+  }).filter(Boolean).join(" ");
+}
+function mine(n) {
+  if (!FS.user()) {
+    put(n, h("div", { class: "empty" }, h("h1", { text: "My posts" }),
+      h("p", { text: "Sign in with GitHub to post apps from the web and see how your posts are doing." }),
+      h("button", { class: "btn blue", type: "button", text: "Sign in with GitHub", onclick: FS.signIn }),
+      h("p", { class: "quiet", style: "margin-top:18px;font-size:13px", text: "Apps posted from a TV show up on that TV, under My apps." })));
+    return;
+  }
+  var head = h("div", { class: "head" }, h("div", null, h("h1", { text: "My posts" }), h("p", { class: "sub", text: "Apps you posted while signed in as " + FS.user().name + "." })),
+    h("a", { class: "pill blue", href: "../post/", text: "+ Post an app" }));
+  put(n, h("div", null, head, h("div", { class: "loading", text: "Loading…" })));
+  var sel = "id,status,kind,review_reasons,rejection_reasons,created_at,app:apps(name,short_code,icon_url,status)";
+  rest("/rest/v1/posts?select=" + encodeURIComponent(sel) + "&status=neq.draft&order=created_at.desc&limit=100", null, true).then(function (rows) {
+    var body = rows.length ? h("div", { class: "rows" }, rows.map(function (p) {
+      var a = p.app || {}, st = p.status === "live" && a.status === "removed" ? "removed" : p.status;
+      var why = st === "review" ? (p.review_reasons || []).map(function (r) { return REASONS[r]; }).filter(Boolean)[0] || "A person checks new posts before they go live."
+        : st === "rejected" ? rejectionText(p.rejection_reasons) : st === "live" ? "Code " + a.short_code : "";
+      var inner = [h("img", { src: icon(a.icon_url), alt: "" }),
+        h("div", { style: "min-width:0" }, h("b", { text: (a.name || "An app") + (p.kind === "update" ? " (update)" : "") }),
+          h("div", { class: "why", text: [why, ago(p.created_at)].filter(Boolean).join(" · ") })),
+        h("span", { class: "status s-" + st, text: STATUS[st] || st })];
+      return st === "live" && a.short_code ? h("a", { class: "post", href: "#/app/" + a.short_code, style: "text-decoration:none" }, inner) : h("div", { class: "post" }, inner);
+    })) : h("div", { class: "empty" }, h("p", { text: "You haven't posted anything from the web yet." }), h("a", { class: "btn blue", href: "../post/", text: "Post an app" }));
+    put(n, h("div", null, head, body));
+  }).catch(function () { put(n, h("div", null, head, failed(route))); });
+}
+
+// ---- Router: #/  #/top/<period>  #/browse?q=&tag=  #/app/<code>  #/mine
+function route() {
+  var n = ++seq;
+  var hash = location.hash.replace(/^#\/?/, "");
+  var path = hash.split("?")[0].split("/"), params = new URLSearchParams(hash.split("?")[1] || "");
+  var r = path[0] || "home";
+  document.title = "FreeSail store: apps for Android TV and Google TV";
+  Array.prototype.forEach.call(document.querySelectorAll("nav a"), function (a) { a.classList.toggle("on", a.dataset.r === r); });
+  view.textContent = ""; view.appendChild(h("div", { class: "loading", text: "Loading…" }));
+  if (r === "top") leaderboard(n, path[1]);
+  else if (r === "browse") browse(n, params);
+  else if (r === "app") appPage(n, path[1] || "");
+  else if (r === "mine") mine(n);
+  else home(n);
+  window.scrollTo(0, 0);
+}
+function drawUser() {
+  var u = FS.user();
+  document.getElementById("signin").hidden = !!u;
+  var me = document.getElementById("me"); me.hidden = !u; me.textContent = "";
+  if (u) {
+    if (img(u.avatar)) me.appendChild(h("img", { src: img(u.avatar), alt: "" }));
+    me.appendChild(document.createTextNode(u.name));
+  }
+}
+document.getElementById("signin").onclick = FS.signIn;
+document.getElementById("me").onclick = function () {
+  var b = this;
+  if (b.dataset.confirm) { FS.signOut(); delete b.dataset.confirm; drawUser(); route(); return; }
+  b.dataset.confirm = "1"; b.textContent = "Sign out?";
+  setTimeout(function () { if (b.dataset.confirm) { delete b.dataset.confirm; drawUser(); } }, 3000);
+};
+(function () {
+  var err = FS.signInError();
+  if (err) { var bar = h("div", { class: "box", style: "border-color:rgba(242,85,90,.4)", text: "GitHub sign-in didn't finish: " + err }); document.querySelector("main").prepend(bar); }
+})();
+window.addEventListener("hashchange", function () { drawUser(); route(); });
+drawUser();
+route();
+</script>
+</body>
+</html>
