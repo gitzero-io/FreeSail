@@ -40,6 +40,8 @@ Scan the QR code to open the [install page](https://gitzero-io.github.io/FreeSai
 | ![Home: top app this week and the most liked row](docs/screenshots/1-home.png) | ![Leaderboard with working status and a detail panel](docs/screenshots/2-leaderboard.png) |
 | **App page** | **Enter code** |
 | ![App page with install, reports and trust check](docs/screenshots/3-app-page.png) | ![Number pad for entering a short code](docs/screenshots/4-enter-code.png) |
+| **Post an app** | **Settings** |
+| ![Post an app: scan the QR code or type the 6-digit code on your phone](docs/screenshots/5-post-an-app.png) | ![Settings: updates, install permission and reset](docs/screenshots/6-settings.png) |
 
 <sub>Taken on the Android TV emulator against the local stack. Like counts and "working"
 reports are demo data; the apps, icons, versions and permissions are real.</sub>
