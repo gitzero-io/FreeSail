@@ -1,6 +1,6 @@
 # 0002 Share links and referral codes
 
-Date: 2026-12-09. Status: accepted, pending owner confirmation (SPEC §4.9 says "username").
+Date: 2026-12-09. Status: accepted (owner confirmed; SPEC §4.9 updated).
 
 - Links: `freesail.app/a/<code>` for apps, `/s/<code>` for stacks, plus `?ref=<ref_code>`.
 - `ref_code` is a random 10-character code per user, not a username. Users have no unique

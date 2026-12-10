@@ -123,6 +123,33 @@ for the "Install unknown apps" permission.
   microphone"). Dangerous permissions are listed first.
 - Signing cert fingerprint (short form) and "Modified version" label if any.
 
+### 4.9 Sharing (growth loop) [ADDED 2026-12-09]
+
+Every share is free marketing: it shows the app, its social proof, and how to get FreeSail itself
+(the same idea as Kalshi's shared bet slips). Phase 2 (needs the phone web companion), but design
+the data and links for it now.
+
+- **Share button** on every app page, stack page and leaderboard row.
+- **On the TV:** Share opens a card with a QR code + short link. Scanning it on a phone opens the
+  share page, ready to send by text or post. No typing on the remote.
+- **On the phone companion:** native share sheet (Messages, Instagram, TikTok, Reddit, Discord)
+  with a generated share image.
+- **Share image** (square 1080x1080 and story 1080x1920): app icon, name, like count, working %,
+  short code, "Get it on FreeSail", QR code, FreeSail logo. Stacks get one too
+  ("Jacob's Sports night setup · 6 apps · code 55120").
+- **Share page** on the web (e.g. `freesail.app/a/40271`, `/s/55120` for stacks): app card,
+  screenshots, working/broken status, and two paths:
+  "Already have FreeSail? Enter code 40271" and
+  "New to FreeSail? Install it with Downloader code [CODE] in 2 minutes".
+- **Referral credit:** share links carry the sharer's referral code (`?ref=<ref_code>`, a random
+  10-character code per user, not a username; see decision 0002). New accounts can claim a
+  referral once, within 7 days of sign-up. Shares that lead to new users count toward a
+  "Top sharers" leaderboard and early-adopter perks; only real (non-anonymous) accounts count.
+- **Same content rules as listings:** 18+ apps can't be shared publicly, no brand-name promises,
+  removed apps show "no longer available".
+- **Data:** add a `shares` table (id, user_id, target app_id or stack_id, channel, created_at) and
+  record `referred_by` on new users.
+
 ## 5. Moderation
 
 ### 5.1 Listing status
@@ -170,7 +197,9 @@ Applied to the name, description, tags, developer name and APK label.
 
 Word lists live in **database tables** (`filter_terms`) and are edited without
 an app release. Each term has a category (`block` / `review` / `adult`), a
-match type (`substring` / `word` / `regex`) and a note.
+match type (`substring` / `word` / `regex`) and a note. Block terms also carry a
+`reason` (`free_paid_content` / `channel_count` / `cracked` / `illegal_sexual`) that picks
+the message shown to the poster.
 
 ### 5.4 Images
 Cover and preview photos go through a nudity-moderation provider behind an
