@@ -194,7 +194,25 @@ var KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6
 API = API.replace(/\/$/, "");
 FS.init(API, KEY);
 
-var TAGS = ["Media", "Ad-free", "Launchers", "Players", "Sports", "Live TV", "Games", "Emulators", "Utilities", "Tools", "Kids"];
+// Same categories as the TV app (tv-app/.../util/Categories.kt): each gathers
+// tags that mean the same thing, compared without case, spaces or dashes.
+var CATS = [
+  ["Video & players", ["media", "video", "player", "players", "movies", "media center"]],
+  ["Music & audio", ["music", "audio", "radio", "podcasts"]],
+  ["Games", ["games", "game", "emulator", "emulators", "remote play", "retro"]],
+  ["Live TV & sports", ["live tv", "sports", "news"]],
+  ["Browsers", ["browser", "browsers", "web"]],
+  ["VPN & network", ["vpn", "network", "networking", "remote access"]],
+  ["Launchers & keyboards", ["launcher", "launchers", "keyboard", "home screen"]],
+  ["Tools & utilities", ["tools", "tool", "utilities", "utility", "files"]],
+  ["Kids", ["kids", "children", "family"]]
+];
+function tagKey(t) { return String(t).toLowerCase().replace(/[^a-z0-9]/g, ""); }
+function inCat(a, label) {
+  var c = CATS.filter(function (x) { return x[0] === label; })[0]; if (!c) return false;
+  var keys = c[1].map(tagKey);
+  return (a.tags || []).some(function (t) { return keys.indexOf(tagKey(t)) >= 0; });
+}
 var DOWNLOADER = "4644450";
 var APP_COLS = "id,short_code,name,description,developer_name,icon_url,cover_url,like_count,working_pct,tags";
 
@@ -336,26 +354,28 @@ function leaderboard(n, period) {
 }
 
 function browse(n, params) {
-  var q = params.get("q") || "", tag = params.get("tag") || "";
+  var q = params.get("q") || "", tag = params.get("tag") || "", cat = params.get("cat") || "";
   var input = h("input", { type: "search", placeholder: "Search apps", value: q, "aria-label": "Search apps", autocomplete: "off" });
-  var chips = h("div", { class: "chips" }, TAGS.map(function (t) {
-    return h("button", { type: "button", class: "chip" + (t === tag ? " on" : ""), text: t, onclick: function () {
-      tag = tag === t ? "" : t; go(); } });
+  var chips = h("div", { class: "chips" }, CATS.map(function (c) {
+    var t = c[0];
+    return h("button", { type: "button", class: "chip" + (t === cat ? " on" : ""), text: t, onclick: function () {
+      cat = cat === t ? "" : t; tag = ""; go(); } });
   }));
   var results = h("div", null, h("div", { class: "loading", text: "Loading…" }));
-  function go() { location.replace("#/browse?" + new URLSearchParams(Object.assign(q ? { q: q } : {}, tag ? { tag: tag } : {}))); }
+  function go() { location.replace("#/browse?" + new URLSearchParams(Object.assign(q ? { q: q } : {}, tag ? { tag: tag } : {}, cat ? { cat: cat } : {}))); }
   var timer;
-  input.oninput = function () { clearTimeout(timer); timer = setTimeout(function () { q = input.value.trim(); draw(); history.replaceState(null, "", "#/browse?" + new URLSearchParams(Object.assign(q ? { q: q } : {}, tag ? { tag: tag } : {}))); }, 150); };
+  input.oninput = function () { clearTimeout(timer); timer = setTimeout(function () { q = input.value.trim(); draw(); history.replaceState(null, "", "#/browse?" + new URLSearchParams(Object.assign(q ? { q: q } : {}, tag ? { tag: tag } : {}, cat ? { cat: cat } : {}))); }, 150); };
   function draw() {
     loadAll().then(function (apps) {
       var words = q.toLowerCase().split(/\s+/).filter(Boolean);
       var list = apps.filter(function (a) {
-        if (tag && (a.tags || []).map(function (x) { return x.toLowerCase(); }).indexOf(tag.toLowerCase()) < 0) return false;
+        if (tag && (a.tags || []).map(tagKey).indexOf(tagKey(tag)) < 0) return false;
+        if (cat && !inCat(a, cat)) return false;
         var hay = (a.name + " " + (a.developer_name || "") + " " + (a.description || "") + " " + (a.tags || []).join(" ") + " " + a.short_code).toLowerCase();
         return words.every(function (w) { return hay.indexOf(w) >= 0; });
       });
       results.textContent = "";
-      results.appendChild(list.length ? grid(list) : h("div", { class: "empty", text: "No apps match" + (q ? " “" + q + "”" : "") + (tag ? " in " + tag : "") + "." }));
+      results.appendChild(list.length ? grid(list) : h("div", { class: "empty", text: "No apps match" + (q ? " “" + q + "”" : "") + (tag ? " in " + tag : "") + (cat ? " in " + cat : "") + "." }));
     }).catch(function () { results.textContent = ""; results.appendChild(failed(draw)); });
   }
   put(n, h("div", null, h("h1", { text: "Browse" }), h("p", { class: "sub", text: "Every app on FreeSail. Search by name, developer or code." }),
