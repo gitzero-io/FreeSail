@@ -129,7 +129,8 @@ fun AppIcon(url: String?, name: String, size: Dp, modifier: Modifier = Modifier,
     val (bg, fg) = tileColors(name)
     Box(modifier.size(size).clip(RoundedCornerShape(radius)).background(bg), contentAlignment = Alignment.Center) {
         Text(name.take(1).uppercase(), style = grotesk(20, color = fg).copy(fontSize = (size.value * 0.45f).sp))
-        if (url != null) AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(size))
+        val src = app.freesail.tv.util.resolveStorageUrl(url, app.freesail.tv.BuildConfig.SUPABASE_URL)
+        if (src != null) AsyncImage(model = src, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(size))
     }
 }
 

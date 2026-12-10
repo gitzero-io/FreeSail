@@ -274,7 +274,7 @@ private fun ColumnScope.Screenshots(d: AppDetail) {
     }
     Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(10.px)) {
         shots.forEach { url ->
-            AsyncImage(url, null, contentScale = ContentScale.Crop,
+            AsyncImage(app.freesail.tv.util.resolveStorageUrl(url, app.freesail.tv.BuildConfig.SUPABASE_URL), null, contentScale = ContentScale.Crop,
                 modifier = Modifier.weight(1f).fillMaxHeight().glass(RoundedCornerShape(14.px), Color(0xFF12151B), Color(0xFF23262E)))
         }
     }

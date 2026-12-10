@@ -124,3 +124,17 @@ fun ageLabel(iso: String, long: Boolean = false, nowMillis: Long = System.curren
 }
 
 fun shortCert(hex: String): String = hex.take(8).uppercase().chunked(4).joinToString(" ") + " … " + hex.takeLast(4).uppercase()
+
+private const val STORAGE_PUBLIC = "/storage/v1/object/public/"
+
+/**
+ * Image URLs from FreeSail storage are re-pointed at [base] (this build's
+ * Supabase URL). Seed data stores bare paths, and locally the posting
+ * function records the server's internal address (http://kong:8000), which
+ * a TV can't reach. Other URLs pass through unchanged.
+ */
+fun resolveStorageUrl(url: String?, base: String): String? {
+    if (url.isNullOrBlank()) return null
+    val i = url.indexOf(STORAGE_PUBLIC)
+    return if (i >= 0) base.trimEnd('/') + url.substring(i) else url
+}

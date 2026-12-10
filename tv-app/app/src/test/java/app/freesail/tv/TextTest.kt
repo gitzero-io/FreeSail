@@ -75,3 +75,17 @@ class DesignTextTest {
         org.junit.Assert.assertEquals("12L", app.freesail.tv.util.androidVersionName(32))
     }
 }
+
+class StorageUrlTest {
+    private val base = "http://10.0.2.2:54321/"
+    @Test fun pathsAndInternalHostsAreRepointed() {
+        val p = "/storage/v1/object/public/app-images/seed/a.png"
+        org.junit.Assert.assertEquals("http://10.0.2.2:54321$p", app.freesail.tv.util.resolveStorageUrl(p, base))
+        org.junit.Assert.assertEquals("http://10.0.2.2:54321$p", app.freesail.tv.util.resolveStorageUrl("http://kong:8000$p", base))
+    }
+    @Test fun otherUrlsPassThrough() {
+        org.junit.Assert.assertEquals("https://example.org/x.png", app.freesail.tv.util.resolveStorageUrl("https://example.org/x.png", base))
+        org.junit.Assert.assertNull(app.freesail.tv.util.resolveStorageUrl("", base))
+        org.junit.Assert.assertNull(app.freesail.tv.util.resolveStorageUrl(null, base))
+    }
+}

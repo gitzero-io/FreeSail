@@ -13,8 +13,10 @@
 -- valid. Newer versions come in through the M2 ingest pipeline.
 --
 -- scan_status is 'unknown': no malware scan has been run on these files yet.
--- icon_url / cover_url are NULL: the icons are adaptive XML icons that need
--- rendering; the M2 pipeline will extract them.
+-- Icons and banners were extracted from these exact APKs by the worker and
+-- live in supabase/seed-images/seed/ (uploaded to the app-images bucket by
+-- `supabase start` / `db reset`, see config.jsonc). The URLs are stored as
+-- paths, so clients resolve them against their own Supabase URL.
 
 insert into public.apps
   (id, package_name, cert_sha256, name, description, tags, developer_name,
@@ -104,3 +106,16 @@ select public.allocate_short_code('app', id)
 from public.apps
 where id::text like '5eed0000-%'
 order by id;
+
+-- Icons (app-images/seed/<package>.*) and covers (the app's own TV banner).
+update public.apps a
+   set icon_url  = '/storage/v1/object/public/app-images/seed/' || v.icon,
+       cover_url = '/storage/v1/object/public/app-images/seed/banners/' || v.banner
+  from (values
+    ('org.jellyfin.androidtv', 'org.jellyfin.androidtv.png',     'org.jellyfin.androidtv.png'),
+    ('com.limelight',          'com.limelight.png',              'com.limelight.png'),
+    ('com.phlox.tvwebbrowser', 'com.phlox.tvwebbrowser.webp',    'com.phlox.tvwebbrowser.webp'),
+    ('org.courville.nova',     'org.courville.nova.webp',        'org.courville.nova.webp'),
+    ('com.swordfish.lemuroid', 'com.swordfish.lemuroid.png',     'com.swordfish.lemuroid.png')
+  ) as v (package_name, icon, banner)
+ where a.package_name = v.package_name;
