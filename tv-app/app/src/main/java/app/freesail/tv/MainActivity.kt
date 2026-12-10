@@ -20,6 +20,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import app.freesail.tv.data.FreeSailApi
 import app.freesail.tv.ui.AppScreen
 import app.freesail.tv.ui.BrowseScreen
@@ -37,12 +39,14 @@ import app.freesail.tv.ui.Tab
 /** Simple service locator: one API client for the whole app. */
 object Services {
     lateinit var api: FreeSailApi
+    lateinit var updates: app.freesail.tv.update.SelfUpdater
 }
 
 class FreeSailApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         Services.api = FreeSailApi(this)
+        Services.updates = app.freesail.tv.update.SelfUpdater(this, Services.api.http)
     }
 }
 
@@ -51,11 +55,14 @@ sealed interface Route {
     data class App(val id: String, val install: Boolean = false) : Route
     data object Setup : Route
     data object Post : Route
+    data object Settings : Route
 }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Once a day at most (and only if turned on in Settings): is there a newer FreeSail?
+        lifecycleScope.launch { Services.updates.checkIfDue() }
         setContent {
             FreeSailTheme {
                 var tab by rememberSaveable { mutableStateOf(Tab.Home) }
@@ -76,12 +83,16 @@ class MainActivity : ComponentActivity() {
                         onSelect = { tab = it; stack.clear(); returnFocus.value = null },
                         onPost = { if (stack.lastOrNull() != Route.Post) { stack.clear(); stack.add(Route.Post) } },
                         postSelected = stack.lastOrNull() == Route.Post,
+                        onSettings = { if (stack.lastOrNull() != Route.Settings) { stack.clear(); stack.add(Route.Settings) } },
+                        settingsSelected = stack.lastOrNull() == Route.Settings,
+                        updateReady = Services.updates.highlight,
                     )
                     Box(Modifier.weight(1f)) { androidx.compose.runtime.CompositionLocalProvider(app.freesail.tv.ui.LocalReturnFocus provides returnFocus) {
                         when (val top = stack.lastOrNull()) {
                             is Route.App -> AppScreen(top.id, top.install, onBack = back, needsSetup = { stack.add(Route.Setup) })
                             Route.Setup -> SetupGuideScreen(onDone = { stack.removeAt(stack.lastIndex) })
                             Route.Post -> app.freesail.tv.ui.PostScreen()
+                            Route.Settings -> app.freesail.tv.ui.SettingsScreen()
                             null -> when (tab) {
                                 Tab.Home -> HomeScreen(open, install, onSeeAll = { tab = Tab.Leaderboard })
                                 Tab.Leaderboard -> LeaderboardScreen(open, install)

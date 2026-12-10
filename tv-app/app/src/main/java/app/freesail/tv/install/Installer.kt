@@ -25,19 +25,29 @@ class HashMismatchException : Exception(
 )
 
 object Installed {
+    private val certFlags =
+        if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES else @Suppress("DEPRECATION") PackageManager.GET_SIGNATURES
+
     /** Version code and signing-cert SHA-256 of an installed package, or null. */
     fun info(context: Context, packageName: String): InstalledInfo? {
-        val pm = context.packageManager
         val info: PackageInfo = try {
-            if (Build.VERSION.SDK_INT >= 28) {
-                pm.getPackageInfo(packageName, PackageManager.GET_SIGNING_CERTIFICATES)
-            } else {
-                @Suppress("DEPRECATION")
-                pm.getPackageInfo(packageName, PackageManager.GET_SIGNATURES)
-            }
+            context.packageManager.getPackageInfo(packageName, certFlags)
         } catch (_: PackageManager.NameNotFoundException) {
             return null
         }
+        return InstalledInfo(versionCodeOf(info), certSha256(info))
+    }
+
+    /** Package name, version code and signer of an APK file that isn't installed (null cert if unreadable). */
+    fun archiveInfo(context: Context, file: java.io.File): Triple<String, Long, String?>? {
+        val info = context.packageManager.getPackageArchiveInfo(file.path, certFlags) ?: return null
+        return Triple(info.packageName, versionCodeOf(info), certSha256(info))
+    }
+
+    private fun versionCodeOf(info: PackageInfo): Long =
+        if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else @Suppress("DEPRECATION") info.versionCode.toLong()
+
+    private fun certSha256(info: PackageInfo): String? {
         val cert = if (Build.VERSION.SDK_INT >= 28) {
             val si = info.signingInfo
             // Current signer: the only content signer, or the newest in a rotation history.
@@ -46,11 +56,9 @@ object Installed {
             @Suppress("DEPRECATION")
             info.signatures?.singleOrNull()
         }
-        val certHex = cert?.toByteArray()?.let { bytes ->
+        return cert?.toByteArray()?.let { bytes ->
             MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
         }
-        val code = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else @Suppress("DEPRECATION") info.versionCode.toLong()
-        return InstalledInfo(code, certHex)
     }
 
     fun launchIntent(context: Context, packageName: String): Intent? =

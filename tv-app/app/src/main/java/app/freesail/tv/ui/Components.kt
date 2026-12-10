@@ -212,7 +212,12 @@ fun AppTile(name: String, icon: String?, likes: Int, pct: Double?, modifier: Mod
 enum class Tab(val label: String) { Home("Home"), Leaderboard("Leaderboard"), Browse("Browse"), Code("Enter code"), MyApps("My apps") }
 
 @Composable
-fun TopBar(current: Tab?, onSelect: (Tab) -> Unit, onPost: () -> Unit, postSelected: Boolean, modifier: Modifier = Modifier) {
+fun TopBar(
+    current: Tab?, onSelect: (Tab) -> Unit,
+    onPost: () -> Unit, postSelected: Boolean,
+    onSettings: () -> Unit, settingsSelected: Boolean, updateReady: Boolean,
+    modifier: Modifier = Modifier,
+) {
     Box(modifier.fillMaxWidth().height(48.px)) {
         Row(Modifier.align(Alignment.CenterStart), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.px)) {
             // Brand sails icon (docs/brand), in the design's 34px rounded square.
@@ -247,10 +252,28 @@ fun TopBar(current: Tab?, onSelect: (Tab) -> Unit, onPost: () -> Unit, postSelec
                 }
             }
         }
+        Row(Modifier.align(Alignment.CenterEnd), horizontalArrangement = Arrangement.spacedBy(10.px), verticalAlignment = Alignment.CenterVertically) {
+        // Settings: a quiet pill that turns accent-outlined when FreeSail has an update.
+        GlassSurface(
+            onClick = onSettings,
+            shape = RoundedCornerShape(50),
+            container = if (settingsSelected) FsColors.Text else FsColors.Control,
+            focusedContainer = if (settingsSelected) FsColors.Text else FsColors.GlassFocused,
+            border = if (updateReady && !settingsSelected) FsColors.Accent else FsColors.ControlBorder,
+        ) {
+            Text(
+                if (updateReady) "● Update available" else "Settings",
+                style = inter(14, 600, when {
+                    settingsSelected -> FsColors.Background
+                    updateReady -> FsColors.Accent
+                    else -> FsColors.TextNav
+                }),
+                modifier = Modifier.padding(horizontal = 18.px, vertical = 11.px),
+            )
+        }
         // Design 4: accent pill on the right. Outlined while its screen is open.
         GlassSurface(
             onClick = onPost,
-            modifier = Modifier.align(Alignment.CenterEnd),
             shape = RoundedCornerShape(50),
             container = if (postSelected) Color.Transparent else FsColors.Accent,
             focusedContainer = if (postSelected) FsColors.GlassFocused else FsColors.Accent,
@@ -261,6 +284,7 @@ fun TopBar(current: Tab?, onSelect: (Tab) -> Unit, onPost: () -> Unit, postSelec
                 style = inter(14, 700, if (postSelected) FsColors.Accent else FsColors.OnAccent),
                 modifier = Modifier.padding(horizontal = 18.px, vertical = 11.px),
             )
+        }
         }
     }
 }
