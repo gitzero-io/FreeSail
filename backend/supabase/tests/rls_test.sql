@@ -240,9 +240,9 @@ select results_eq(
        and has_function_privilege('authenticated', p.oid, 'execute')
      order by 1 $$,
   array['approve_post', 'claim_referral', 'is_moderator', 'is_pattern_code', 'is_public_app', 'is_reserved_code',
-        'leaderboard', 'lookup_code', 'normalize_name', 'recent_reports', 'record_share', 'reject_post',
-        'remove_app', 'top_sharers'],
-  'signed-in users can additionally call only moderation (role checked inside) and sharing functions'
+        'leaderboard', 'lookup_code', 'normalize_name', 'post_pairing_status', 'recent_reports', 'record_share',
+        'reject_post', 'remove_app', 'start_post_pairing', 'top_sharers'],
+  'signed-in users can additionally call only moderation (role checked inside), sharing and pairing functions'
 );
 
 select * from finish();
