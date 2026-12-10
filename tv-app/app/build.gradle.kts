@@ -9,6 +9,8 @@ plugins {
 // Supabase address and public (anon) key, from local.properties (not in git):
 //   freesail.supabaseUrl=http://10.0.2.2:54321   (emulator -> your Mac's local stack)
 //   freesail.supabaseAnonKey=...
+//   freesail.release.supabaseUrl=https://<project>.supabase.co   (used by release builds)
+//   freesail.release.supabaseAnonKey=...
 val localProps = Properties().apply {
     rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
@@ -34,6 +36,9 @@ android {
 
     buildTypes {
         release {
+            // Release builds talk to the hosted project (freesail.release.* in local.properties).
+            buildConfigField("String", "SUPABASE_URL", "\"${prop("freesail.release.supabaseUrl", "")}\"")
+            buildConfigField("String", "SUPABASE_ANON_KEY", "\"${prop("freesail.release.supabaseAnonKey", "")}\"")
             optimization {
                 enable = false
             }
