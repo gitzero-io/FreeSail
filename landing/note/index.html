@@ -125,7 +125,12 @@ function call(path, body, header) {
     .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { status: r.status, data: d }; }); })
     .catch(function () { return { status: 0, data: { errors: [{ code: "network", message: "No connection. Check your internet and try again." }] } }; });
 }
-function firstError(d) { return (d && d.errors && d.errors[0]) || { code: "internal", message: "Something went wrong. Try again." }; }
+function firstError(d) {
+  var e = (d && d.errors && d.errors[0]) || { code: "internal", message: "Something went wrong. Try again." };
+  // The server's wording is about posting; say what to do for a note.
+  if (e.code === "pairing_invalid") e.message = "This link has expired or was already used on another phone. On your TV, press Add a note again for a new code.";
+  return e;
+}
 function lost(msg) {
   sessionStorage.removeItem("fs-note"); token = null;
   $("fatal-text").textContent = msg; show("fatal");
