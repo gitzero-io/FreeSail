@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Add a note · FreeSail</title>
+<style>
+  :root { --bg:#0B0D11; --card:rgba(255,255,255,.05); --line:rgba(255,255,255,.12); --text:#E8EAED;
+          --dim:#9AA3AE; --mute:#7C8592; --accent:#3D9BFF; --ok:#2BD67B; --bad:#F2555A; }
+  * { box-sizing:border-box; }
+  html { -webkit-text-size-adjust:100%; background:var(--bg); min-height:100%; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main { max-width:480px; margin:0 auto; padding:14px 20px calc(28px + env(safe-area-inset-bottom)); }
+  header { display:flex; align-items:center; justify-content:space-between; height:48px; }
+  header b { font-size:17px; font-weight:700; letter-spacing:-.01em; }
+  .brand { display:flex; align-items:center; gap:8px; } .brand img { width:28px; height:28px; border-radius:8px; background:#000; }
+  h1 { font-size:26px; line-height:1.15; letter-spacing:-.02em; margin:18px 0 8px; word-break:break-word; }
+  p.lead { color:var(--dim); margin:0 0 18px; }
+  .row { display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin-top:16px; }
+  label { font-size:13px; font-weight:600; }
+  .hint { font-size:12px; color:var(--mute); }
+  .hint.over { color:var(--bad); }
+  input, textarea { width:100%; min-height:48px; border-radius:12px; border:1px solid var(--line); background:var(--card);
+    color:var(--text); padding:0 12px; font:inherit; font-size:16px; outline:none; }
+  textarea { padding:12px; resize:none; line-height:1.45; min-height:140px; margin-top:6px; }
+  input:focus { border:2px solid var(--accent); padding:0 11px; }
+  textarea:focus { border:2px solid var(--accent); padding:11px; }
+  .invalid { border-color:var(--bad) !important; }
+  .err { font-size:13px; color:var(--bad); margin-top:6px; }
+  button { font:inherit; cursor:pointer; }
+  .btn { height:52px; width:100%; border-radius:14px; border:0; background:var(--accent); color:#04172E; font-size:16px; font-weight:700; margin-top:22px; }
+  .btn:disabled { opacity:.55; }
+  .btn.ghost { background:var(--card); color:var(--text); border:1px solid var(--line); margin-top:10px; }
+  .pill { display:inline-block; font-size:12px; font-weight:700; padding:3px 10px; border-radius:999px; }
+  .pill.working { background:rgba(43,214,123,.14); color:var(--ok); }
+  .pill.broken { background:rgba(242,85,90,.14); color:var(--bad); }
+  .code-input { text-align:center; font-size:28px; letter-spacing:.35em; font-weight:700; height:64px; margin-top:22px; }
+  .busy { display:flex; flex-direction:column; align-items:center; text-align:center; padding:60px 10px; gap:14px; color:var(--dim); }
+  .spin { width:38px; height:38px; border-radius:50%; border:3px solid var(--line); border-top-color:var(--accent); animation:spin 1s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .center { text-align:center; }
+  .quote { margin:6px 0 0; padding:14px; border-radius:14px; background:var(--card); border:1px solid var(--line); white-space:pre-wrap; word-break:break-word; text-align:left; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header><div class="brand"><img src="../sails.png" alt=""><b>Add a note</b></div></header>
+
+  <section id="v-busy" class="busy"><div class="spin"></div><div id="busy-text">Connecting to your TV…</div></section>
+
+  <!-- No QR link: type the TV's code -->
+  <section id="v-code" hidden>
+    <h1>Enter the code on your TV</h1>
+    <p class="lead">On your TV, open the app's page in FreeSail and choose <b>Add a note</b> under "Is it working?". Type the 6-digit code it shows.</p>
+    <input id="code" class="code-input" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000 000" aria-label="6-digit code">
+    <div id="code-err" class="err center" hidden></div>
+    <button class="btn" id="code-go">Connect</button>
+  </section>
+
+  <!-- The note -->
+  <section id="v-form" hidden>
+    <h1 id="f-app"></h1>
+    <p class="lead"><span id="f-kind" class="pill"></span> <span id="f-device"></span></p>
+    <div class="row"><label for="note">What should others know?</label><span class="hint" id="count">0 / 280</span></div>
+    <textarea id="note" maxlength="400" placeholder="For example: works with the remote, but turn off the sound boost in its settings."></textarea>
+    <div id="note-err" class="err" hidden></div>
+    <p class="hint">Shown on the app's page with your report. No links. Leave it empty and send to remove your note.</p>
+    <button class="btn" id="send">Send</button>
+  </section>
+
+  <section id="v-done" hidden class="center">
+    <h1 id="d-title">Thanks</h1>
+    <p class="lead" id="d-text"></p>
+    <div class="quote" id="d-note" hidden></div>
+    <button class="btn ghost" id="again">Change it</button>
+    <p class="hint" style="margin-top:18px">You can close this page.</p>
+  </section>
+
+  <section id="v-fatal" hidden>
+    <h1>This link can't be used</h1>
+    <p class="lead" id="fatal-text"></p>
+    <button class="btn ghost" id="use-code">Enter the code from your TV instead</button>
+  </section>
+</main>
+
+<script>
+"use strict";
+// Same API rules as the post page: only a page opened from localhost may be
+// pointed at another server with ?api=&key=.
+var API = "https://waepoqkptkvyafctchjr.supabase.co";
+var KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndhZXBvcWtwdGt2eWFmY3RjaGpyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4NTkwNDcsImV4cCI6MjExMjQzNTA0N30.HNk_spyWJHb75QZVvt8aPB-np75CzsuXVmDS0WJXySU";
+(function () {
+  var q = new URLSearchParams(location.search);
+  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && q.get("api")) { API = q.get("api"); KEY = q.get("key") || KEY; }
+})();
+var FN = API.replace(/\/$/, "") + "/functions/v1/ingest/note";
+var MAX = 280;
+
+var $ = function (id) { return document.getElementById(id); };
+function show(v) {
+  ["busy", "code", "form", "done", "fatal"].forEach(function (n) { $("v-" + n).hidden = n !== v; });
+  window.scrollTo(0, 0);
+}
+
+// ---- Pairing token from the QR link (#t=...), kept for this tab only.
+var token = null;
+(function () {
+  var h = new URLSearchParams(location.hash.slice(1)), q = new URLSearchParams(location.search);
+  var t = h.get("t") || q.get("t");
+  if (t) {
+    sessionStorage.setItem("fs-note", t);
+    q.delete("t"); history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : ""));
+  }
+  token = sessionStorage.getItem("fs-note");
+})();
+
+function call(path, body, header) {
+  var headers = { "content-type": "application/json", "authorization": "Bearer " + KEY, "apikey": KEY };
+  if (header) headers[header[0]] = header[1];
+  else if (token) headers["x-freesail-pair-token"] = token;
+  return fetch(FN + path, { method: "POST", headers: headers, body: JSON.stringify(body || {}) })
+    .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { status: r.status, data: d }; }); })
+    .catch(function () { return { status: 0, data: { errors: [{ code: "network", message: "No connection. Check your internet and try again." }] } }; });
+}
+function firstError(d) { return (d && d.errors && d.errors[0]) || { code: "internal", message: "Something went wrong. Try again." }; }
+function lost(msg) {
+  sessionStorage.removeItem("fs-note"); token = null;
+  $("fatal-text").textContent = msg; show("fatal");
+}
+
+// ---- The report this note is for
+var target = null;
+function fill(t) {
+  target = t;
+  $("f-app").textContent = t.app_name;
+  $("f-kind").textContent = t.kind === "working" ? "Works" : "Broken";
+  $("f-kind").className = "pill " + t.kind;
+  $("f-device").textContent = t.device_model ? "on " + t.device_model : "";
+  $("note").value = t.note || "";
+  count();
+  show("form");
+}
+function count() {
+  var n = Array.from($("note").value.trim()).length;
+  $("count").textContent = n + " / " + MAX;
+  $("count").classList.toggle("over", n > MAX);
+}
+$("note").addEventListener("input", count);
+
+function start() {
+  if (!token) { show("code"); $("code").focus(); return; }
+  show("busy");
+  call("/pair").then(function (r) {
+    if (r.status === 200 && r.data.app_name) { fill(r.data); return; }
+    lost(firstError(r.data).message);
+  });
+}
+
+$("code").addEventListener("input", function () {
+  var d = this.value.replace(/\D/g, "").slice(0, 6);
+  this.value = d.length > 3 ? d.slice(0, 3) + " " + d.slice(3) : d;
+});
+function submitCode() {
+  var c = $("code").value.replace(/\D/g, "");
+  $("code-err").hidden = true;
+  if (c.length !== 6) { $("code-err").textContent = "The code has 6 digits."; $("code-err").hidden = false; return; }
+  $("code-go").disabled = true;
+  call("/pair", {}, ["x-freesail-pair-code", c]).then(function (r) {
+    $("code-go").disabled = false;
+    if (r.status === 200 && r.data.token) {
+      token = r.data.token; sessionStorage.setItem("fs-note", token); fill(r.data); return;
+    }
+    var e = firstError(r.data);
+    $("code-err").textContent = e.code === "pairing_invalid"
+      ? "That code didn't work. Check it on your TV; codes last 15 minutes." : e.message;
+    $("code-err").hidden = false;
+  });
+}
+$("code-go").onclick = submitCode;
+$("code").addEventListener("keydown", function (e) { if (e.key === "Enter") submitCode(); });
+$("use-code").onclick = function () { show("code"); };
+
+// ---- Send
+$("send").onclick = function () {
+  var text = $("note").value;
+  $("note-err").hidden = true; $("note").classList.remove("invalid");
+  if (Array.from(text.trim()).length > MAX) {
+    $("note-err").textContent = "Notes can be at most " + MAX + " characters."; $("note-err").hidden = false; return;
+  }
+  $("send").disabled = true;
+  call("", { note: text }).then(function (r) {
+    $("send").disabled = false;
+    if (r.status === 200) {
+      target.note = r.data.note;
+      $("d-title").textContent = r.data.note ? "Thanks, your note is up" : "Note removed";
+      $("d-text").textContent = r.data.note ? "It shows on " + target.app_name + "'s page with your report." : "";
+      $("d-note").textContent = r.data.note || ""; $("d-note").hidden = !r.data.note;
+      show("done"); return;
+    }
+    var e = firstError(r.data);
+    if (r.status === 401) { lost(e.message); return; }
+    $("note-err").textContent = e.message; $("note-err").hidden = false; $("note").classList.add("invalid");
+  });
+};
+$("again").onclick = function () { fill(target); };
+
+window.addEventListener("hashchange", function () {
+  if (new URLSearchParams(location.hash.slice(1)).get("t")) location.reload();
+});
+
+start();
+</script>
+</body>
+</html>

@@ -6,7 +6,7 @@
 -- (that's where auth.uid() reads it from).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(45);
+select plan(47);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures (as postgres)
@@ -239,9 +239,9 @@ select results_eq(
      where p.pronamespace = 'public'::regnamespace
        and has_function_privilege('authenticated', p.oid, 'execute')
      order by 1 $$,
-  array['approve_post', 'claim_referral', 'is_moderator', 'is_pattern_code', 'is_public_app', 'is_reserved_code',
+  array['approve_post', 'claim_referral', 'hide_note', 'is_moderator', 'is_pattern_code', 'is_public_app', 'is_reserved_code',
         'leaderboard', 'lookup_code', 'normalize_name', 'post_pairing_status', 'recent_reports', 'record_share',
-        'reject_post', 'remove_app', 'start_post_pairing', 'top_sharers'],
+        'reject_post', 'remove_app', 'start_note_pairing', 'start_post_pairing', 'top_sharers'],
   'signed-in users can additionally call only moderation (role checked inside), sharing and pairing functions'
 );
 
@@ -255,6 +255,8 @@ select ok(has_function_privilege('service_role', 'public.record_rejected_post(uu
 select ok(has_function_privilege('service_role', 'public.resolve_post_pairing(text,text,text)', 'execute'), 'service_role: resolve_post_pairing');
 select ok(has_function_privilege('service_role', 'public.record_pairing_post(uuid,uuid)', 'execute'), 'service_role: record_pairing_post');
 select ok(has_table_privilege('service_role', 'public.filter_terms', 'select'), 'service_role: read filter_terms');
+select ok(has_function_privilege('service_role', 'public.note_target(uuid)', 'execute'), 'service_role: note_target');
+select ok(has_function_privilege('service_role', 'public.set_report_note(uuid,text)', 'execute'), 'service_role: set_report_note');
 
 select * from finish();
 rollback;

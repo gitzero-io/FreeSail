@@ -38,6 +38,9 @@ export const MESSAGES: Record<string, string> = {
   unauthorized: "Sign in to post.",
   pairing_invalid: "This link has expired or was already used on another phone. Open Post an app on your TV again.",
   pairing_rate_limited: "Too many wrong codes. Wait a few minutes, then try again.",
+  // notes
+  report_not_found: "That report was changed or removed. Press Add a note on your TV again.",
+  note_too_long: "Notes can be at most 280 characters.",
   name_missing: "This APK has no name in it. Type the app name.",
   internal: "Something went wrong on our side. Try again.",
 };

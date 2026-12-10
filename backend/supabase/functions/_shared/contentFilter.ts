@@ -186,3 +186,39 @@ export const FIELD_LABELS: Record<Field, string> = {
   developer_name: "developer name",
   apk_label: "app's own name inside the APK",
 };
+
+// ---------------------------------------------------------------------------
+// Notes on "Is it working?" reports
+// ---------------------------------------------------------------------------
+// A note goes straight onto the app page (there's no review queue), so:
+//   - block terms, including ones hidden inside other words, are refused;
+//   - 18+ words are refused (everyone sees app pages);
+//   - links are refused (notes are for "works on my Chromecast", not ads);
+//   - review terms (mostly brand names, which matter for listings that might
+//     impersonate a brand) are fine: "the Netflix button crashes it" is useful.
+export const NOTE_MAX = 280;
+
+export type NoteResult =
+  | { ok: true; note: string | null }
+  | { ok: false; code: "note_too_long" | "note_link" | "note_blocked" | "note_adult"; message: string };
+
+const LINK = /\bhttps?:\/\/|\bwww\.|\b[a-z0-9-]+\.(?:com|net|org|io|app|xyz|tv|me|ly|gg|co|ru|info|biz|link|site|top|store)\b/i;
+
+export function checkNote(raw: string, compiled: CompileResult): NoteResult {
+  const note = raw.replace(/\s+/g, " ").trim();
+  if (!note) return { ok: true, note: null };
+  if ([...note].length > NOTE_MAX) {
+    return { ok: false, code: "note_too_long", message: `Notes can be at most ${NOTE_MAX} characters.` };
+  }
+  if (LINK.test(note)) {
+    return { ok: false, code: "note_link", message: "Notes can't contain links." };
+  }
+  const r = checkContent({ name: note }, compiled);
+  if (r.matches.some((m) => m.category === "block")) {
+    return { ok: false, code: "note_blocked", message: "This note contains words FreeSail doesn't allow. Change it and try again." };
+  }
+  if (r.isAdult) {
+    return { ok: false, code: "note_adult", message: "Notes are shown to everyone, so keep them family-friendly." };
+  }
+  return { ok: true, note };
+}

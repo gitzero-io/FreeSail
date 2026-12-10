@@ -9,13 +9,19 @@
 //   POST /ingest/pair                 -> 200 {token?} (check a pairing; code
 //                                        entry returns the token to use next)
 //
+// Notes on "Is it working?" reports, from the phone (a note pairing only):
+//   POST /ingest/note/pair            -> 200 {token?, app_name, kind, device_model, note}
+//   POST /ingest/note      {note}     -> 200 {note} (filtered; "" clears it)
+//
 // Pipeline (SPEC M2): validate -> resolve source -> worker (download, hash,
 // manifest, cert) -> duplicate/fraud rules -> content filter -> image check
 // -> malware lookup -> store icon -> create draft. The code is assigned on
 // confirm.
 
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
-import { BLOCK_MESSAGES, checkContent, compileTerms, FIELD_LABELS, type FilterTerm } from "../_shared/contentFilter.ts";
+import {
+  BLOCK_MESSAGES, checkContent, checkNote, compileTerms, FIELD_LABELS, type FilterTerm,
+} from "../_shared/contentFilter.ts";
 import { latestReleaseAsset, parseRepo } from "../_shared/github.ts";
 import { message } from "../_shared/messages.ts";
 import {
@@ -86,9 +92,11 @@ function dbFail(error: { message: string; details?: string | null; code?: string
   return new Fail(known ? 422 : 500, known ? code : "internal", { detail: known ? detail : undefined, extra });
 }
 
-type Poster = { user: string; pairingId?: string; newToken?: string };
+type Poster = { user: string; pairingId?: string; newToken?: string; reportId?: string };
 
-async function poster(req: Request): Promise<Poster> {
+// A pairing is for posting or for one report's note; each endpoint takes only
+// its own kind.
+async function poster(req: Request, kind: "post" | "note" = "post"): Promise<Poster> {
   const token = req.headers.get("x-freesail-pair-token") ?? "";
   const code = req.headers.get("x-freesail-pair-code") ?? "";
   if (token || code) {
@@ -98,9 +106,13 @@ async function poster(req: Request): Promise<Poster> {
     });
     if (error) throw dbFail(error);
     const row = Array.isArray(data) ? data[0] : null;
-    if (!row) throw new Fail(401, "pairing_invalid");
-    return { user: row.user_id, pairingId: row.pairing_id, newToken: row.new_token ?? undefined };
+    if (!row || (kind === "note") !== (row.report_id != null)) throw new Fail(401, "pairing_invalid");
+    return {
+      user: row.user_id, pairingId: row.pairing_id, newToken: row.new_token ?? undefined,
+      reportId: row.report_id ?? undefined,
+    };
   }
+  if (kind === "note") throw new Fail(401, "pairing_invalid");
   const jwt = req.headers.get("authorization")?.replace(/^Bearer /, "") ?? "";
   const { data, error } = await db.auth.getUser(jwt);
   if (error || !data.user) throw new Fail(401, "unauthorized");
@@ -282,11 +294,35 @@ async function pair(req: Request): Promise<Response> {
   return json(200, p.newToken ? { token: p.newToken } : {});
 }
 
+async function notePair(req: Request): Promise<Response> {
+  const p = await poster(req, "note");
+  const { data, error } = await db.rpc("note_target", { p_report_id: p.reportId });
+  if (error) throw dbFail(error);
+  const t = Array.isArray(data) ? data[0] : null;
+  if (!t) throw new Fail(401, "pairing_invalid");
+  return json(200, { ...(p.newToken ? { token: p.newToken } : {}), ...t });
+}
+
+async function saveNote(req: Request): Promise<Response> {
+  const p = await poster(req, "note");
+  const body = await req.json().catch(() => ({}));
+  if (typeof body?.note !== "string") return json(400, { errors: [{ code: "bad_request", field: "note", message: "note is required." }] });
+  const terms = await db.from("filter_terms").select("term,category,match_type,reason");
+  if (terms.error) throw new Fail(500, "internal");
+  const r = checkNote(body.note, compileTerms(terms.data as FilterTerm[]));
+  if (!r.ok) throw new Fail(422, r.code, { field: "note", detail: r.message });
+  const { data, error } = await db.rpc("set_report_note", { p_report_id: p.reportId, p_note: r.note ?? "" });
+  if (error) throw dbFail(error);
+  return json(200, { note: data });
+}
+
 async function route(req: Request): Promise<Response> {
   try {
     if (req.method === "OPTIONS") return new Response(null, { status: 204 });
     if (req.method !== "POST") return json(405, { errors: [{ code: "method", field: "", message: "Use POST." }] });
     const path = new URL(req.url).pathname.replace(/\/+$/, "");
+    if (path.endsWith("/ingest/note/pair")) return await notePair(req);
+    if (path.endsWith("/ingest/note")) return await saveNote(req);
     if (path.endsWith("/ingest/confirm")) return await confirm(req);
     if (path.endsWith("/ingest/discard")) return await discard(req);
     if (path.endsWith("/ingest/pair")) return await pair(req);
