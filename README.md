@@ -15,6 +15,8 @@ FreeSail lists and installs apps. It never hosts, streams or links to media cont
 
 ## Get it on your TV
 
+<img src="docs/qr-landing.svg" alt="QR code for gitzero-io.github.io/FreeSail" width="150" align="right">
+
 **[Download FreeSail 0.1.0](https://github.com/gitzero-io/FreeSail/releases/latest/download/FreeSail.apk)**
 (8.4 MB, Android TV / Google TV, Android 6.0 or newer)
 
@@ -22,6 +24,9 @@ With the **Downloader** app on your TV, open `https://gitzero-io.github.io/FreeS
 download starts by itself; then choose **Install**. If your TV asks, allow Downloader to install
 unknown apps. Release notes, the APK hash and the signing fingerprint are on the
 [releases page](https://github.com/gitzero-io/FreeSail/releases).
+Scan the QR code to open the [install page](https://gitzero-io.github.io/FreeSail/) on your phone.
+
+<br clear="right">
 
 > **Status: phase 1.** The TV app is released and runs against the hosted backend: browse,
 > like, report and install. Posting apps (the phone companion, sign-in and sharing) is phase 2.
