@@ -48,7 +48,7 @@ function authorized(req: http.IncomingMessage): boolean {
   return given.length === wanted.length && crypto.timingSafeEqual(given, wanted);
 }
 
-async function readJson(req: http.IncomingMessage, maxBytes = 8 * 1024): Promise<unknown> {
+async function readJson(req: http.IncomingMessage, maxBytes = 32 * 1024): Promise<unknown> {
   let size = 0;
   const chunks: Buffer[] = [];
   for await (const chunk of req) {
@@ -100,7 +100,7 @@ const server = http.createServer(async (req, res) => {
     }
   } catch (e) {
     if (e instanceof WorkerError) {
-      console.log(JSON.stringify({ event: "rejected", code: e.code, ms: Date.now() - started }));
+      console.log(JSON.stringify({ event: "rejected", code: e.code, message: e.message, ms: Date.now() - started }));
       return send(res, e.status, { error: e.code, message: e.message });
     }
     console.error(e);

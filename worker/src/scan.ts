@@ -16,8 +16,8 @@ export function virusTotalUrl(raw: unknown): URL {
   } catch { /* handled below */ }
   // VirusTotal's own examples are http://, so upgrade.
   if (url?.protocol === "http:" && !url.port) url.protocol = "https:";
-  if (!url || url.protocol !== "https:" || url.hostname !== "www.virustotal.com" || url.port || url.username || url.password) {
-    throw new WorkerError("bad_request", "Not a VirusTotal upload address.", 400);
+  if (!url || url.protocol !== "https:" || !(url.hostname === "virustotal.com" || url.hostname.endsWith(".virustotal.com")) || url.port || url.username || url.password) {
+    throw new WorkerError("bad_request", `Not a VirusTotal upload address: ${url ? `${url.protocol}//${url.host}` : "unreadable"}`, 400);
   }
   return url;
 }
