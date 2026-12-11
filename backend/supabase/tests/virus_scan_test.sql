@@ -1,7 +1,7 @@
 -- Malware scan queue, results, and the approval gate.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(19);
+select plan(21);
 select set_config('request.jwt.claims', '{"role":"service_role"}', true);
 
 insert into auth.users (id) values ('00000000-0000-0000-0000-0000000008a1');
@@ -77,5 +77,12 @@ select lives_ok(pg_temp.approve('mango'), 'who may still approve');
 
 select ok(not has_function_privilege('authenticated', 'public.record_scan(uuid, public.scan_status, int)', 'execute'),
   'users cannot record scan results');
+-- Live listings are scanned too, after submissions.
+delete from private.scan_usage;
+update public.versions set scan_status = 'pending', scan_attempts = 0, scan_checked_at = null
+where id in ((pg_temp.post('zebra')).version_id, (pg_temp.post('mango')).version_id);
+update public.versions set status = 'review' where id = (pg_temp.post('mango')).version_id;
+select is((select version_id from public.claim_scan()), (pg_temp.post('mango')).version_id, 'a submission goes before a live app');
+select is((select version_id from public.claim_scan()), (pg_temp.post('zebra')).version_id, 'and the live app is next');
 select * from finish();
 rollback;
