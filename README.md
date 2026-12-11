@@ -7,7 +7,7 @@
 A community app store for Android TV and Google TV.
 
 Anyone can post a sideloadable app (by APK link, GitHub repo or upload) and get a short numeric
-code for it. People find apps on the TV by browsing, by the leaderboard, or by typing the code
+code for it. People find apps on the TV by browsing, by the charts, or by typing the code
 with the remote. Then they like the app, report whether it works on their TV, and install it.
 Think of it as a better Downloader, with discovery and social proof.
 
@@ -17,7 +17,7 @@ FreeSail lists and installs apps. It never hosts, streams or links to media cont
 
 <img src="docs/qr-landing.svg" alt="QR code for gitzero-io.github.io/FreeSail" width="150" align="right">
 
-**[Download FreeSail 0.7.0](https://github.com/gitzero-io/FreeSail/releases/latest/download/FreeSail.apk)**
+**[Download FreeSail 0.8.0](https://github.com/gitzero-io/FreeSail/releases/latest/download/FreeSail.apk)**
 (8.5 MB, Android TV / Google TV, Android 6.0 or newer)
 
 With the **Downloader** app on your TV, enter the code **4644450** (or open
@@ -40,9 +40,9 @@ Installing always happens on the TV: every app has a short code to type in FreeS
 
 ## Screenshots
 
-| Home | Leaderboard |
+| Home | Charts |
 |------|-------------|
-| ![Home: top app this week and the most liked row](docs/screenshots/1-home.png) | ![Leaderboard with working status and a detail panel](docs/screenshots/2-leaderboard.png) |
+| ![Home: top app this week and the most liked row](docs/screenshots/1-home.png) | ![Charts with working status and a detail panel](docs/screenshots/2-leaderboard.png) |
 | **App page** | **Enter code** |
 | ![App page with install, screenshots and working reports](docs/screenshots/3-app-page.png) | ![Number pad for entering a short code](docs/screenshots/4-enter-code.png) |
 | **Post an app** | **Settings** |
@@ -55,7 +55,7 @@ reports are demo data; the apps, icons, versions and permissions are real.</sub>
 ## What works today
 
 **TV app** (`tv-app/`, Kotlin + Compose for TV, Android 6.0+)
-- Home (top app plus a "Most liked" row), Leaderboard (this week / this month / all time / rising),
+- Home (top app plus a "Most liked" row), Charts (this week / this month / all time / rising),
   Browse, Enter code (on-screen keypad or the remote's number keys), My apps.
 - App page with a trust check: malware scan status, signer, and permissions in plain language.
 - "Is it working?" reports from other people's TVs, with short notes written on a phone, likes, and
@@ -70,7 +70,7 @@ reports are demo data; the apps, icons, versions and permissions are real.</sub>
   installs, shares, short codes.
 - Short codes: 5-digit codes that look random, are never reused, and skip easy-to-confuse
   patterns like 11111 or 12345.
-- Leaderboards, "working %" from recent reports, rate limits, moderation functions.
+- Charts, "working %" from recent reports, rate limits, moderation functions.
 - `ingest` Edge Function: validates a post, runs duplicate and look-alike checks, runs the
   content filter (it catches "free movies", channel-count claims, cracked apps and more, even
   when disguised with leetspeak, look-alike letters or extra spacing), stores the icon and
@@ -79,7 +79,7 @@ reports are demo data; the apps, icons, versions and permissions are real.</sub>
 - Sign in with GitHub (web only, through Supabase Auth).
 
 **Web** (`landing/`, plain HTML/JS on GitHub Pages)
-- `/`: the install page Downloader opens. `/store/`: the web store (Home, Leaderboard, Browse,
+- `/`: the install page Downloader opens. `/store/`: the web store (Home, Charts, Browse,
   app pages, My posts). `/post/`: post an app, connected to a TV or signed in with GitHub.
   `/a/?c=<code>`: the share page an app's QR code opens.
 

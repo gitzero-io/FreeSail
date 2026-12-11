@@ -156,7 +156,7 @@
     <a class="brand" href="#/"><img src="../sails.png" alt=""><span>Free<i>Sail</i></span></a>
     <nav id="nav">
       <a href="#/" data-r="home">Home</a>
-      <a href="#/top/week" data-r="top">Leaderboard</a>
+      <a href="#/top/week" data-r="top">Charts</a>
       <a href="#/browse" data-r="browse">Browse</a>
       <a href="#/mine" data-r="mine">My posts</a>
     </nav>
@@ -337,7 +337,7 @@ var PERIODS = [["week", "This week"], ["month", "This month"], ["all", "All time
 function leaderboard(n, period) {
   if (!PERIODS.some(function (p) { return p[0] === period; })) period = "week";
   var head = h("div", { class: "head" },
-    h("div", null, h("h1", { text: "Leaderboard" }), h("p", { class: "sub", text: period === "rising" ? "New apps people are liking fast" : "Ranked by likes" })),
+    h("div", null, h("h1", { text: "Charts" }), h("p", { class: "sub", text: period === "rising" ? "New apps people are liking fast" : "Ranked by likes" })),
     h("div", { class: "tabs" }, PERIODS.map(function (p) { return h("a", { href: "#/top/" + p[0], class: p[0] === period ? "on" : "", text: p[1] }); })));
   put(n, h("div", null, head, h("div", { class: "loading", text: "Loading…" })));
   rest("/rest/v1/rpc/leaderboard", { p_period: period, p_limit: 50 }).then(function (rows) {
