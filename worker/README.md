@@ -6,10 +6,12 @@ holds no database keys.
 
 ```
 POST /inspect   Authorization: Bearer $WORKER_SECRET   {"url": "https://..."}
+POST /scan      Authorization: Bearer $WORKER_SECRET   {"url", "sha256", "upload_url", "api_key"}
 GET  /healthz
 ```
 
-Returns `file_sha256`, `file_size`, `package_name`, `version_code`,
+`/scan` sends the APK to VirusTotal in the background and answers 202.
+`/inspect` returns `file_sha256`, `file_size`, `package_name`, `version_code`,
 `version_name`, `min_sdk`, `target_sdk`, `label`, `permissions[]`,
 `cert_sha256`, `leanback` (has a TV launcher entry), `icon`
 (`{mime, base64, width, height, phash}`) and `banner`, or
