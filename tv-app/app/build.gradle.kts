@@ -31,6 +31,11 @@ val signingProps = Properties().apply {
     file(path).takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
 
+// Google Play build: ./gradlew :app:bundleRelease -Pfreesail.play
+// Uses the package name reserved in Play Console, and never offers GitHub updates
+// (no update URL can match the prefix), because Play delivers them.
+val playBuild = hasProperty("freesail.play")
+
 android {
     namespace = "app.freesail.tv"
     compileSdk {
@@ -38,8 +43,8 @@ android {
     }
 
     defaultConfig {
-        applicationId = "app.freesail.tv"
-        minSdk = 23
+        applicationId = if (playBuild) "com.freesail.app" else "app.freesail.tv"
+        minSdk = if (playBuild) 24 else 23 // Play automatic protection needs 24
         targetSdk = 37
         // -Pfreesail.versionCode=N overrides, only for testing self-updates locally.
         versionCode = (findProperty("freesail.versionCode") as String?)?.toInt() ?: 7
@@ -76,9 +81,11 @@ android {
             buildConfigField("String", "VERSION_URL", "\"$RELEASE_VERSION_URL\"")
             buildConfigField("String", "SHARE_PAGE_URL", "\"$RELEASE_SHARE_PAGE\"")
             buildConfigField("String", "NOTE_PAGE_URL", "\"$RELEASE_NOTE_PAGE\"")
-            buildConfigField("String", "UPDATE_APK_PREFIX", "\"$RELEASE_UPDATE_PREFIX\"")
+            buildConfigField("String", "UPDATE_APK_PREFIX", if (playBuild) "\"https://updates.invalid/\"" else "\"$RELEASE_UPDATE_PREFIX\"")
+            // R8 only in the Play build, whose bundle carries the mapping file Play
+            // uses to make crash reports readable.
             optimization {
-                enable = false
+                enable = playBuild
             }
         }
     }
@@ -86,6 +93,8 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+    // Keep every language in Play downloads, for the language choice in Settings.
+    bundle { language { enableSplit = false } }
     buildFeatures {
         compose = true
         buildConfig = true
