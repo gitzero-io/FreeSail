@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -95,7 +96,7 @@ fun HomeScreen(onOpenApp: (String) -> Unit, onInstall: (String) -> Unit, onSeeAl
     val hero = vm.hero ?: return
     val heroRow = vm.rows.firstOrNull()
     Column(verticalArrangement = Arrangement.spacedBy(26.px)) {
-        Row(Modifier.fillMaxWidth().height(280.px), horizontalArrangement = Arrangement.spacedBy(48.px), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 280.px), horizontalArrangement = Arrangement.spacedBy(48.px), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.px)) {
                 Text(t(if (vm.weekly) R.string.home_hot else R.string.home_top).uppercase(Lang.locale), style = FsType.Eyebrow)
                 // Long names step down in size so they fit on one line next to the cover.

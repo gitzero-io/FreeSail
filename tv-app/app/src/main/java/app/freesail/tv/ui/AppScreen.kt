@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -218,7 +219,7 @@ fun AppScreen(appId: String, autoInstall: Boolean, onBack: () -> Unit, needsSetu
 @Composable
 private fun Hero(vm: AppVm, d: AppDetail, focus: FocusRequester, onBack: () -> Unit, onInstall: () -> Unit) {
     Box(
-        Modifier.fillMaxWidth().height(320.px).glass(RoundedCornerShape(28.px), FsColors.GlassHero, FsColors.HeroBorder)
+        Modifier.fillMaxWidth().heightIn(min = 320.px).glass(RoundedCornerShape(28.px), FsColors.GlassHero, FsColors.HeroBorder)
             .padding(horizontal = 34.px, vertical = 28.px),
     ) {
         // Big tilted icon bleeding off the top-right corner (clipped by the card).
@@ -231,7 +232,7 @@ private fun Hero(vm: AppVm, d: AppDetail, focus: FocusRequester, onBack: () -> U
             }
             val eyebrow = listOfNotNull(d.modifiedOf?.let { t(R.string.modified_version, it.name) }) + d.tags.take(2)
             if (eyebrow.isNotEmpty()) Text(eyebrow.joinToString(" · ").uppercase(Lang.locale), style = FsType.Eyebrow, maxLines = 1)
-            // Long names step down in size so they fit on one line (the hero card has a fixed height).
+            // Long names step down in size so they fit on one line (the hero card is only as tall as it needs to be).
             val titlePx = when { d.name.length > 30 -> 40; d.name.length > 20 -> 48; else -> 60 }
             Text(d.name, style = grotesk(titlePx, tracking = -0.02f, lineHeight = 1f), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 680.px))
             Text(
