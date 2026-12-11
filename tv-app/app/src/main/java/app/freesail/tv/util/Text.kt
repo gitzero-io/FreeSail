@@ -1,5 +1,7 @@
 package app.freesail.tv.util
 
+import app.freesail.tv.R
+
 /** Plain-language permissions for the trust check (SPEC §4.8). */
 data class PermissionLine(val text: String, val sensitive: Boolean)
 
@@ -66,13 +68,13 @@ data class CodeEntry(val digits: String = "") {
 
 /** Design style: "4,812" up to 99,999, then "123k", "1.2M". */
 fun formatCount(n: Int): String = when {
-    n >= 1_000_000 -> String.format(java.util.Locale.US, "%.1fM", n / 1_000_000.0)
+    n >= 1_000_000 -> String.format(Lang.locale, "%.1fM", n / 1_000_000.0)
     n >= 100_000 -> "${n / 1000}k"
-    else -> String.format(java.util.Locale.US, "%,d", n)
+    else -> String.format(Lang.locale, "%,d", n)
 }
 
 fun formatSize(bytes: Long): String = when {
-    bytes >= 1_000_000_000 -> String.format(java.util.Locale.US, "%.1f GB", bytes / 1e9)
+    bytes >= 1_000_000_000 -> String.format(Lang.locale, "%.1f GB", bytes / 1e9)
     bytes >= 1_000_000 -> "${(bytes / 1e6).toInt().coerceAtLeast(1)} MB"
     else -> "${(bytes / 1e3).toInt().coerceAtLeast(1)} KB"
 }
@@ -104,24 +106,26 @@ private val ANDROID_NAMES = mapOf(
 
 fun androidVersionName(sdk: Int): String = ANDROID_NAMES[sdk] ?: if (sdk < 21) "4.x" else "API $sdk"
 
-/**
- * "2h" / "5d" (short) or "2 hours ago" / "3 days ago" (long) from a Postgres
- * timestamp like 2026-12-09T14:52:47.12+00:00 (Supabase returns UTC).
- */
-fun ageLabel(iso: String, long: Boolean = false, nowMillis: Long = System.currentTimeMillis()): String {
+/** How long ago, as a number and the unit's string ("%1$sh"). */
+data class Age(val n: Long, val unit: Int)
+
+/** From a Postgres timestamp like 2026-12-09T14:52:47.12+00:00 (Supabase returns UTC). Null when unreadable. */
+fun ageOf(iso: String, nowMillis: Long = System.currentTimeMillis()): Age? {
     val fmt = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }
-    val then = runCatching { fmt.parse(iso.take(19))!!.time }.getOrNull() ?: return ""
+    val then = runCatching { fmt.parse(iso.take(19))!!.time }.getOrNull() ?: return null
     val mins = ((nowMillis - then) / 60_000).coerceAtLeast(0)
-    fun unit(n: Long, short: String, word: String) = if (long) "$n $word${if (n == 1L) "" else "s"} ago" else "$n$short"
     return when {
-        mins < 1 -> if (long) "just now" else "now"
-        mins < 60 -> unit(mins, "m", "minute")
-        mins < 60 * 24 -> unit(mins / 60, "h", "hour")
-        mins < 60 * 24 * 30 -> unit(mins / (60 * 24), "d", "day")
-        mins < 60 * 24 * 365 -> unit(mins / (60 * 24 * 30), "mo", "month")
-        else -> unit(mins / (60 * 24 * 365), "y", "year")
+        mins < 1 -> Age(0, R.string.age_now)
+        mins < 60 -> Age(mins, R.string.age_m)
+        mins < 60 * 24 -> Age(mins / 60, R.string.age_h)
+        mins < 60 * 24 * 30 -> Age(mins / (60 * 24), R.string.age_d)
+        mins < 60 * 24 * 365 -> Age(mins / (60 * 24 * 30), R.string.age_mo)
+        else -> Age(mins / (60 * 24 * 365), R.string.age_y)
     }
 }
+
+/** "2h", "5d", "now". */
+fun ageLabel(iso: String): String = ageOf(iso)?.let { t(it.unit, it.n) } ?: ""
 
 fun shortCert(hex: String): String = hex.take(8).uppercase().chunked(4).joinToString(" ") + " … " + hex.takeLast(4).uppercase()
 

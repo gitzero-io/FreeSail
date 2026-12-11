@@ -45,6 +45,8 @@ object Services {
 class FreeSailApplication : Application() {
     override fun onCreate() {
         super.onCreate()
+        app.freesail.tv.util.Lang.init(this)
+        app.freesail.tv.install.PackageChanges.watch(this)
         Services.api = FreeSailApi(this)
         Services.updates = app.freesail.tv.update.SelfUpdater(this, Services.api.http)
     }
@@ -61,6 +63,7 @@ sealed interface Route {
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        app.freesail.tv.util.Lang.refresh() // the TV's language may have changed
         // Once a day at most (and only if turned on in Settings): is there a newer FreeSail?
         lifecycleScope.launch { Services.updates.checkIfDue() }
         setContent {

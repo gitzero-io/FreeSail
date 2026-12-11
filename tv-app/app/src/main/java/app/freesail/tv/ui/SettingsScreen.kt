@@ -1,5 +1,9 @@
 package app.freesail.tv.ui
 
+import app.freesail.tv.R
+import app.freesail.tv.util.t
+import app.freesail.tv.util.Lang
+import androidx.compose.foundation.layout.FlowRow
 import android.app.ActivityManager
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
@@ -58,14 +62,14 @@ fun SettingsScreen() {
 
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(48.px)) {
         Column(Modifier.widthIn(max = 380.px), verticalArrangement = Arrangement.spacedBy(12.px)) {
-            Text("SETTINGS", style = inter(13, 600, FsColors.Accent))
-            Text("Settings", style = grotesk(52, 700, tracking = -0.02f))
+            Text(t(R.string.settings).uppercase(Lang.locale), style = inter(13, 600, FsColors.Accent))
+            Text(t(R.string.settings), style = grotesk(52, 700, tracking = -0.02f))
             Text("FreeSail ${up.installedName}", style = inter(17, 400, FsColors.TextDim))
             Text(
-                "FreeSail lists and installs apps. It doesn't host or stream any videos, films or TV.",
+                t(R.string.no_hosting),
                 style = inter(15, 400, FsColors.TextFaint, lineHeight = 1.5f),
             )
-            Text("Free and open source (MIT licence):", style = inter(15, 400, FsColors.TextFaint, lineHeight = 1.5f))
+            Text(t(R.string.open_source), style = inter(15, 400, FsColors.TextFaint, lineHeight = 1.5f))
             Text("github.com/gitzero-io/FreeSail", style = inter(15, 500, FsColors.TextNav), maxLines = 1)
         }
 
@@ -74,13 +78,13 @@ fun SettingsScreen() {
             verticalArrangement = Arrangement.spacedBy(18.px),
         ) {
             // ---- Updates
-            Section("Updates") {
+            Section(t(R.string.updates)) {
                 val u = up.available
                 val status = when {
-                    up.progress != null -> "Downloading FreeSail ${u?.versionName}… ${((up.progress ?: 0f) * 100).toInt()}%"
-                    up.checking -> "Checking…"
-                    u != null -> "FreeSail ${u.versionName} is available." + (if (u.notes.isNotBlank()) " ${u.notes}" else "")
-                    else -> up.message ?: "You have FreeSail ${up.installedName}."
+                    up.progress != null -> t(R.string.upd_downloading, u?.versionName.orEmpty(), ((up.progress ?: 0f) * 100).toInt())
+                    up.checking -> t(R.string.upd_checking)
+                    u != null -> t(R.string.upd_available, u.versionName) + (if (u.notes.isNotBlank()) " ${u.notes}" else "")
+                    else -> up.message ?: t(R.string.upd_have, up.installedName)
                 }
                 Text(status, style = inter(16, 400, if (u != null) FsColors.Text else FsColors.TextDim, lineHeight = 1.5f))
                 installNote?.let { Text(it, style = inter(15, 400, FsColors.Broken, lineHeight = 1.4f)) }
@@ -89,52 +93,61 @@ fun SettingsScreen() {
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.px)) {
                     if (u != null) {
-                        FsButton("Update now", { installNote = null; scope.launch { up.update() } }, Modifier.focusRequester(first),
+                        FsButton(t(R.string.update_now), { installNote = null; scope.launch { up.update() } }, Modifier.focusRequester(first),
                             kind = ButtonKind.Primary, enabled = up.progress == null)
-                        if (up.highlight) FsButton("Later", up::later, kind = ButtonKind.Ghost)
+                        if (up.highlight) FsButton(t(R.string.later), up::later, kind = ButtonKind.Ghost)
                     } else {
-                        FsButton("Check for updates", { scope.launch { up.check() } }, Modifier.focusRequester(first), enabled = !up.checking)
+                        FsButton(t(R.string.check_updates), { scope.launch { up.check() } }, Modifier.focusRequester(first), enabled = !up.checking)
                     }
                     FsButton(
-                        "Check automatically: " + if (up.autoCheck) "On" else "Off",
+                        t(if (up.autoCheck) R.string.auto_on else R.string.auto_off),
                         { up.changeAutoCheck(!up.autoCheck) }, kind = ButtonKind.Ghost,
                     )
                 }
                 Text(
-                    "Updates are checked once a day. Each one is checked against its published fingerprint and FreeSail's signing key before it installs.",
+                    t(R.string.upd_note),
                     style = inter(13, 400, FsColors.TextFaint, lineHeight = 1.45f),
                 )
             }
 
+            // ---- Language
+            Section(t(R.string.language)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.px), verticalArrangement = Arrangement.spacedBy(12.px)) {
+                    (listOf<Pair<String?, String>>(null to t(R.string.language_system)) + Lang.CHOICES).forEach { (tag, name) ->
+                        FsButton(name, { Lang.choose(tag) }, sizePx = 15, padH = 20,
+                            kind = if (Lang.chosen == tag) ButtonKind.Primary else ButtonKind.Secondary)
+                    }
+                }
+            }
+
             // ---- Installing apps
-            Section("Installing apps") {
+            Section(t(R.string.installing_apps)) {
                 Text(
-                    if (allowed) "✓ FreeSail is allowed to install apps."
-                    else "FreeSail isn't allowed to install apps yet. Android asks you to turn this on once.",
+                    if (allowed) t(R.string.allowed_yes)
+                    else t(R.string.allowed_no),
                     style = inter(16, 400, if (allowed) FsColors.Accent else FsColors.TextDim, lineHeight = 1.5f),
                 )
-                FsButton(if (allowed) "Open Android settings" else "Allow in Android settings", { UnknownSources.openSettings(context) },
+                FsButton(if (allowed) t(R.string.open_android_settings) else t(R.string.allow_android_settings), { UnknownSources.openSettings(context) },
                     kind = if (allowed) ButtonKind.Secondary else ButtonKind.Primary)
             }
 
             // ---- This TV / reset
-            Section("This TV") {
+            Section(t(R.string.this_tv)) {
                 Text(
-                    "There's no sign-in. Your likes, reports and the apps you post are linked to a FreeSail account that lives only on this TV.",
+                    t(R.string.this_tv_text),
                     style = inter(16, 400, FsColors.TextDim, lineHeight = 1.5f),
                 )
                 if (!confirmReset) {
-                    FsButton("Reset app data", { confirmReset = true }, kind = ButtonKind.Ghost)
+                    FsButton(t(R.string.reset_data), { confirmReset = true }, kind = ButtonKind.Ghost)
                 } else {
                     val cancel = remember { FocusRequester() }
                     Text(
-                        "Erase everything FreeSail keeps on this TV? It starts again with a new account, so you can't undo your old likes or manage apps you posted from this TV. " +
-                            "Apps you installed stay installed. FreeSail closes; open it again to start fresh.",
+                        t(R.string.reset_confirm),
                         style = inter(15, 500, FsColors.Broken, lineHeight = 1.5f),
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(12.px)) {
-                        FsButton("Cancel", { confirmReset = false }, Modifier.focusRequester(cancel))
-                        FsButton("Erase and close", { resetAppData(context) }, kind = ButtonKind.Ghost)
+                        FsButton(t(R.string.cancel), { confirmReset = false }, Modifier.focusRequester(cancel))
+                        FsButton(t(R.string.erase_close), { resetAppData(context) }, kind = ButtonKind.Ghost)
                     }
                     // Land on Cancel, so a stray press of OK doesn't erase anything.
                     LaunchedEffect(Unit) { delay(50); runCatching { cancel.requestFocus() } }

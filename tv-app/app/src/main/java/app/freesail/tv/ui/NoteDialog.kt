@@ -1,5 +1,8 @@
 package app.freesail.tv.ui
 
+import app.freesail.tv.R
+import app.freesail.tv.util.t
+import app.freesail.tv.util.Lang
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -61,7 +64,7 @@ fun NoteDialog(
         error = null
         runCatching { Services.api.startNotePairing(reportId) }
             .onSuccess { pairing = it }
-            .onFailure { error = "Couldn't get a code. Check the connection and try again." }
+            .onFailure { error = t(R.string.note_no_code) }
     }
     // Watch for the phone's note (or its removal).
     LaunchedEffect(pairing) {
@@ -89,30 +92,29 @@ fun NoteDialog(
                     }
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.px)) {
-                    Text("ADD A NOTE", style = inter(13, 600, FsColors.Accent))
+                    Text(t(R.string.add_note).uppercase(Lang.locale), style = inter(13, 600, FsColors.Accent))
                     Text(appName, style = grotesk(40, 700, tracking = -0.02f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     when {
                         done -> {
-                            Text(if (saved != null) "Thanks, your note is up" else "Your note was removed", style = inter(20, 700))
+                            Text(if (saved != null) t(R.string.note_up) else t(R.string.note_removed), style = inter(20, 700))
                             saved?.let { Text("“$it”", style = inter(16, 400, FsColors.TextDim, lineHeight = 1.5f), maxLines = 5, overflow = TextOverflow.Ellipsis) }
                         }
                         error != null -> {
                             Text(error!!, style = inter(16, 400, FsColors.TextDim, lineHeight = 1.5f))
-                            FsButton("Try again", { attempt++ }, kind = ButtonKind.Primary)
+                            FsButton(t(R.string.try_again), { attempt++ }, kind = ButtonKind.Primary)
                         }
-                        p == null -> Text("Getting a code…", style = inter(16, 400, FsColors.TextDim))
+                        p == null -> Text(t(R.string.getting_code), style = inter(16, 400, FsColors.TextDim))
                         else -> {
                             Text(
-                                "Scan with your phone and tell others how it runs on your TV, like what to change in its settings. " +
-                                    "Up to 280 characters; it's shown with your report.",
+                                t(R.string.note_text),
                                 style = inter(16, 400, FsColors.TextDim, lineHeight = 1.5f),
                             )
-                            Text("No camera? Go to ${typeableAddress(BuildConfig.NOTE_PAGE_URL)} and enter",
+                            Text(t(R.string.note_no_camera, typeableAddress(BuildConfig.NOTE_PAGE_URL)),
                                 style = inter(15, 400, FsColors.TextDim), maxLines = 1)
                             Text(spacedCode(p.code), style = grotesk(34, 700, tracking = 0.18f))
                         }
                     }
-                    FsButton(if (done) "Done" else "Close", onClose, Modifier.padding(top = 6.px).focusRequester(focus))
+                    FsButton(if (done) t(R.string.done) else t(R.string.close), onClose, Modifier.padding(top = 6.px).focusRequester(focus))
                 }
             }
         }

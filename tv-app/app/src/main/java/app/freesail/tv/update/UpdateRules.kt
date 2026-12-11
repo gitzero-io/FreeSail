@@ -1,5 +1,6 @@
 package app.freesail.tv.update
 
+import app.freesail.tv.R
 import kotlinx.serialization.Serializable
 
 /**
@@ -56,11 +57,11 @@ object UpdateRules {
     fun verifyFile(
         expected: UpdateInfo, ownPackage: String, ownCert: String?,
         filePackage: String?, fileCode: Long?, fileCert: String?,
-    ): String? = when {
-        filePackage != ownPackage -> "The download isn't FreeSail, so it wasn't installed."
-        fileCode != expected.versionCode -> "The download isn't the expected version, so it wasn't installed."
+    ): Int? = when {
+        filePackage != ownPackage -> R.string.upd_not_freesail
+        fileCode != expected.versionCode -> R.string.upd_wrong_version
         fileCert != null && ownCert != null && fileCert != ownCert ->
-            "The download isn't signed by FreeSail's key, so it wasn't installed."
+            R.string.upd_wrong_key
         else -> null
     }
 }

@@ -1,5 +1,7 @@
 package app.freesail.tv.ui
 
+import app.freesail.tv.util.t
+import app.freesail.tv.util.Lang
 import android.content.Context
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -70,14 +72,14 @@ fun WelcomeScreen(onDone: () -> Unit) {
                 Image(painterResource(R.drawable.fs_sails), null, Modifier.size(48.px).clip(RoundedCornerShape(12.px)).background(Color.Black))
                 Text("FreeSail", style = grotesk(26, 700))
             }
-            Text("Apps for your TV, picked by the people who use them", style = grotesk(46, 700, tracking = -0.02f, lineHeight = 1.08f))
+            Text(t(R.string.tagline), style = grotesk(46, 700, tracking = -0.02f, lineHeight = 1.08f))
             Column(verticalArrangement = Arrangement.spacedBy(18.px), modifier = Modifier.widthIn(max = 760.px)) {
-                Point("Find apps", "See what's popular this week, or type the short code you saw online.")
-                Point("Know before you install", "People say whether an app works on their TV, and what to watch out for.")
-                Point("Install with one press", "Every download is checked against the file that was posted before it installs.")
+                Point(t(R.string.point1_title), t(R.string.point1_text))
+                Point(t(R.string.point2_title), t(R.string.point2_text))
+                Point(t(R.string.point3_title), t(R.string.point3_text))
             }
             Text(
-                "FreeSail lists and installs apps. It doesn't host or stream any videos, films or TV.",
+                t(R.string.no_hosting),
                 style = inter(15, 400, FsColors.TextFaint, lineHeight = 1.5f),
             )
         }
@@ -86,25 +88,24 @@ fun WelcomeScreen(onDone: () -> Unit) {
             Modifier.width(500.px).glass(RoundedCornerShape(28.px), FsColors.GlassHero, FsColors.HeroBorder).padding(36.px),
             verticalArrangement = Arrangement.spacedBy(18.px),
         ) {
-            Text("ONE SETTING", style = inter(13, 600, FsColors.Accent))
-            Text("Let FreeSail install apps", style = grotesk(32, 700, tracking = -0.01f))
+            Text(t(R.string.one_setting).uppercase(Lang.locale), style = inter(13, 600, FsColors.Accent))
+            Text(t(R.string.let_install), style = grotesk(32, 700, tracking = -0.01f))
             Text(
-                "Android TV only installs from the Play Store until you allow another app. " +
-                    "Turn on FreeSail in the list that opens, then press Back.",
+                t(R.string.let_install_text),
                 style = inter(16, 400, FsColors.TextDim, lineHeight = 1.5f),
             )
             Text(
-                if (allowed) "✓ FreeSail can install apps." else "You can also do this later, the first time you install something.",
+                if (allowed) t(R.string.can_install) else t(R.string.do_later),
                 style = inter(15, if (allowed) 600 else 400, if (allowed) FsColors.Accent else FsColors.TextFaint, lineHeight = 1.45f),
             )
             Row(horizontalArrangement = Arrangement.spacedBy(12.px), modifier = Modifier.padding(top = 6.px)) {
                 // One main button whose job changes, so the remote stays on it when the setting does.
                 FsButton(
-                    if (allowed) "Start browsing" else "Allow installs",
+                    if (allowed) t(R.string.start_browsing) else t(R.string.allow_installs),
                     { if (allowed) finish() else UnknownSources.openSettings(context) },
                     Modifier.focusRequester(focus), kind = ButtonKind.Primary,
                 )
-                if (!allowed) FsButton("Later", finish)
+                if (!allowed) FsButton(t(R.string.later), finish)
             }
         }
     }

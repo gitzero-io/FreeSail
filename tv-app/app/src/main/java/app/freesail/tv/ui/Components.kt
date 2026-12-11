@@ -1,5 +1,9 @@
 package app.freesail.tv.ui
 
+import app.freesail.tv.R
+import app.freesail.tv.util.t
+import app.freesail.tv.util.tn
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -19,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -143,10 +148,10 @@ fun Heart(sizePx: Int, color: Color = FsColors.Accent) =
 
 /** "♥ 4,812 likes" in accent. */
 @Composable
-fun Likes(count: Int, sizePx: Int = 15, suffix: String = if (count == 1) " like" else " likes") {
+fun Likes(count: Int, sizePx: Int = 15) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.px)) {
         Heart(sizePx)
-        Text(formatCount(count) + suffix, style = inter(sizePx, 600, FsColors.Accent))
+        Text(tn(R.plurals.count_likes, count), style = inter(sizePx, 600, FsColors.Accent))
     }
 }
 
@@ -155,21 +160,21 @@ fun workingColor(pct: Double) = if (pct >= 50) FsColors.Working else FsColors.Br
 /** "● 96% working" (green/red only here, SPEC §7). */
 @Composable
 fun WorkingDot(pct: Double?, sizePx: Int = 15) {
-    if (pct == null) { Text("Not enough reports yet", style = inter(sizePx, 400, FsColors.TextFaint)); return }
+    if (pct == null) { Text(t(R.string.not_enough_reports_yet), style = inter(sizePx, 400, FsColors.TextFaint)); return }
     val c = workingColor(pct)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.px)) {
         Box(Modifier.size(8.px).clip(CircleShape).background(c))
-        Text("${pct.toInt()}% working", style = inter(sizePx, 600, c))
+        Text(t(R.string.pct_working, pct.toInt()), style = inter(sizePx, 600, c))
     }
 }
 
 /** Tinted pill, leaderboard rows. */
 @Composable
 fun WorkingChip(pct: Double?) {
-    if (pct == null) { Text("No reports yet", style = inter(13, 500, FsColors.TextFaint)); return }
+    if (pct == null) { Text(t(R.string.no_reports_short), style = inter(13, 500, FsColors.TextFaint)); return }
     val c = workingColor(pct)
     Text(
-        "${pct.toInt()}% working", style = inter(13, 600, c),
+        t(R.string.pct_working, pct.toInt()), style = inter(13, 600, c),
         modifier = Modifier.clip(RoundedCornerShape(50)).background(c.copy(alpha = 0.12f)).padding(horizontal = 10.px, vertical = 6.px),
     )
 }
@@ -190,7 +195,7 @@ fun SplitBar(pct: Double?, heightPx: Int, modifier: Modifier = Modifier, single:
 fun CodeText(code: String?, sizePx: Int = 15) {
     if (code == null) return
     Row {
-        Text("Code ", style = inter(sizePx, 400, FsColors.TextDim))
+        Text(t(R.string.code_label) + " ", style = inter(sizePx, 400, FsColors.TextDim))
         Text(code, style = inter(sizePx, 700).copy(letterSpacing = 0.06.em))
     }
 }
@@ -212,7 +217,10 @@ fun AppTile(name: String, icon: String?, likes: Int, pct: Double?, modifier: Mod
 }
 
 /** Top bar: logo left, floating pill nav centered (SPEC §7). */
-enum class Tab(val label: String) { Home("Home"), Leaderboard("Leaderboard"), Browse("Browse"), Categories("Categories"), Code("Enter code"), MyApps("My apps") }
+enum class Tab(@StringRes val label: Int) {
+    Home(R.string.tab_home), Leaderboard(R.string.tab_leaderboard), Browse(R.string.tab_browse),
+    Categories(R.string.tab_categories), Code(R.string.tab_code), MyApps(R.string.tab_myapps),
+}
 
 @Composable
 fun TopBar(
@@ -221,7 +229,9 @@ fun TopBar(
     onSettings: () -> Unit, settingsSelected: Boolean, updateReady: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    Box(modifier.fillMaxWidth().height(48.px)) {
+    val downTarget = LocalDownTarget.current
+    // Down from anywhere in the bar goes to the page's main button, if it has one.
+    Box(modifier.fillMaxWidth().height(48.px).focusProperties { downTarget.value?.let { down = it } }) {
         Row(Modifier.align(Alignment.CenterStart), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.px)) {
             // Brand sails icon (docs/brand), in the design's 34px rounded square.
             androidx.compose.foundation.Image(
@@ -248,7 +258,7 @@ fun TopBar(
                     border = Color.Transparent,
                 ) {
                     Text(
-                        tab.label,
+                        t(tab.label),
                         style = inter(14, if (selected) 600 else 500, if (selected) FsColors.Background else FsColors.TextNav),
                         modifier = Modifier.padding(horizontal = 20.px, vertical = 10.px),
                     )
@@ -265,7 +275,7 @@ fun TopBar(
             border = if (updateReady && !settingsSelected) FsColors.Accent else FsColors.ControlBorder,
         ) {
             Text(
-                if (updateReady) "● Update available" else "Settings",
+                t(if (updateReady) R.string.nav_update else R.string.nav_settings),
                 style = inter(14, 600, when {
                     settingsSelected -> FsColors.Background
                     updateReady -> FsColors.Accent
@@ -283,7 +293,7 @@ fun TopBar(
             border = if (postSelected) FsColors.Accent else Color.Transparent,
         ) {
             Text(
-                "+ Post an app",
+                t(R.string.nav_post),
                 style = inter(14, 700, if (postSelected) FsColors.Accent else FsColors.OnAccent),
                 modifier = Modifier.padding(horizontal = 18.px, vertical = 11.px),
             )
@@ -326,6 +336,21 @@ fun Message(text: String, modifier: Modifier = Modifier) {
  * (Screens are rebuilt on Back, so without this focus lands on the nav.)
  */
 val LocalReturnFocus = androidx.compose.runtime.staticCompositionLocalOf { androidx.compose.runtime.mutableStateOf<String?>(null) }
+
+/** Where Down from the top bar lands: set by a page's main button, null to go by position. */
+val LocalDownTarget = androidx.compose.runtime.staticCompositionLocalOf { androidx.compose.runtime.mutableStateOf<androidx.compose.ui.focus.FocusRequester?>(null) }
+
+/** Marks the page's main button, where Down from the top bar lands. */
+@Composable
+fun Modifier.topBarDownTarget(): Modifier {
+    val target = LocalDownTarget.current
+    val requester = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
+    androidx.compose.runtime.DisposableEffect(target, requester) {
+        target.value = requester
+        onDispose { if (target.value === requester) target.value = null }
+    }
+    return this.focusRequester(requester)
+}
 
 @Composable
 fun Modifier.returnFocusTarget(key: String): Modifier {

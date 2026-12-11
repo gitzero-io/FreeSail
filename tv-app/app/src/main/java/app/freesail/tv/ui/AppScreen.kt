@@ -1,5 +1,10 @@
 package app.freesail.tv.ui
 
+import app.freesail.tv.R
+import app.freesail.tv.util.t
+import app.freesail.tv.util.Lang
+import app.freesail.tv.install.UserException
+import app.freesail.tv.install.PackageChanges
 import android.app.Application
 import android.os.Build
 import androidx.compose.foundation.background
@@ -112,7 +117,7 @@ class AppVm(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             runCatching { Services.api.app(id) }
                 .onSuccess { d ->
-                    if (d == null) { error = "This app isn't available."; return@onSuccess }
+                    if (d == null) { error = t(R.string.app_unavailable); return@onSuccess }
                     refreshInstalled(d)
                     detail = d
                     reports = runCatching { Services.api.recentReports(id) }.getOrDefault(emptyList())
@@ -141,7 +146,7 @@ class AppVm(app: Application) : AndroidViewModel(app) {
             } catch (e: HashMismatchException) {
                 progress = Progress.Failed(e.message!!)
             } catch (e: Exception) {
-                progress = Progress.Failed(e.message ?: "Download failed.")
+                progress = Progress.Failed((e as? UserException)?.message ?: t(R.string.download_failed))
             }
         }
     }
@@ -162,7 +167,7 @@ class AppVm(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             runCatching { Services.api.report(d.id, v.id, working) }
                 .onSuccess { mine = it; reported = null; refreshReports() }
-                .onFailure { reported = "Couldn't save. Try later." }
+                .onFailure { reported = t(R.string.save_failed) }
         }
     }
 
@@ -185,6 +190,7 @@ fun AppScreen(appId: String, autoInstall: Boolean, onBack: () -> Unit, needsSetu
     LaunchedEffect(appId) { vm.load(appId) }
     // Back from Android's installer dialog or Settings: re-check what's installed.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refreshInstalled() }
+    LaunchedEffect(PackageChanges.count) { vm.refreshInstalled() }
 
     vm.error?.let { Message(it); return }
     val d = vm.detail ?: return
@@ -219,37 +225,38 @@ private fun Hero(vm: AppVm, d: AppDetail, focus: FocusRequester, onBack: () -> U
         Box(Modifier.align(Alignment.TopEnd).offset(x = (34 + 50).px, y = (-28 - 60).px).rotate(-10f)) {
             AppIcon(d.iconUrl, d.name, 400.px, radius = 100.px)
         }
-        Column(Modifier.widthIn(max = 680.px), verticalArrangement = Arrangement.spacedBy(12.px)) {
+        Column(Modifier.widthIn(max = 860.px), verticalArrangement = Arrangement.spacedBy(12.px)) {
             GlassSurface(onBack, shape = RoundedCornerShape(50), container = Color.Transparent, border = Color.Transparent) {
-                Text("←  Back", style = inter(14, color = FsColors.TextDim), modifier = Modifier.padding(horizontal = 8.px, vertical = 2.px))
+                Text(t(R.string.back_link), style = inter(14, color = FsColors.TextDim), modifier = Modifier.padding(horizontal = 8.px, vertical = 2.px))
             }
-            val eyebrow = listOfNotNull(d.modifiedOf?.let { "Modified version of ${it.name}" }) + d.tags.take(2)
-            if (eyebrow.isNotEmpty()) Text(eyebrow.joinToString(" · ").uppercase(), style = FsType.Eyebrow, maxLines = 1)
+            val eyebrow = listOfNotNull(d.modifiedOf?.let { t(R.string.modified_version, it.name) }) + d.tags.take(2)
+            if (eyebrow.isNotEmpty()) Text(eyebrow.joinToString(" · ").uppercase(Lang.locale), style = FsType.Eyebrow, maxLines = 1)
             // Long names step down in size so they fit on one line (the hero card has a fixed height).
             val titlePx = when { d.name.length > 30 -> 40; d.name.length > 20 -> 48; else -> 60 }
-            Text(d.name, style = grotesk(titlePx, tracking = -0.02f, lineHeight = 1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(d.name, style = grotesk(titlePx, tracking = -0.02f, lineHeight = 1f), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 680.px))
             Text(
-                listOf(d.description.trim().ifBlank { "No description." }, d.developerName.takeIf { it.isNotBlank() }?.let { "By $it." })
+                listOf(d.description.trim().ifBlank { t(R.string.no_description) }, d.developerName.takeIf { it.isNotBlank() }?.let { t(R.string.by_developer, it) })
                     .filterNotNull().joinToString(" "),
                 style = inter(16, color = FsColors.TextDim, lineHeight = 1.5f), maxLines = 2, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = 680.px),
             )
             Row(Modifier.padding(top = 8.px), horizontalArrangement = Arrangement.spacedBy(12.px), verticalAlignment = Alignment.CenterVertically) {
                 InstallButtons(vm, d, focus, onInstall)
-                FsButton("${if (vm.liked) "Liked" else "Like"} · ${formatCount(d.likeCount)}", vm::toggleLike)
+                FsButton("${t(if (vm.liked) R.string.liked else R.string.like)} · ${formatCount(d.likeCount)}", vm::toggleLike)
                 // Share needs a code (every live app has one).
                 var sharing by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
                 d.shortCode?.let { code ->
-                    FsButton("Share", { sharing = true }, kind = ButtonKind.Ghost)
+                    FsButton(t(R.string.share), { sharing = true }, kind = ButtonKind.Ghost)
                     if (sharing) ShareDialog(code, d.name, onClose = { sharing = false })
                 }
-                Box(Modifier.padding(start = 8.px)) { CodeText(d.shortCode) }
+                if (vm.state == InstallState.NotInstalled) Box(Modifier.padding(start = 8.px)) { CodeText(d.shortCode) }
                 // Inline: the hero card has a fixed height, so a line below would be clipped.
                 (vm.progress as? Progress.Failed)?.let {
                     Text(it.message, style = inter(14, 600, FsColors.Accent), maxLines = 2, modifier = Modifier.padding(start = 8.px))
                 }
             }
             if (vm.state == InstallState.SignedDifferently) {
-                Text("The installed copy came from another source, so FreeSail can't update it.", style = inter(13, color = FsColors.TextFaint))
+                Text(t(R.string.other_source), style = inter(13, color = FsColors.TextFaint))
             }
         }
     }
@@ -263,22 +270,23 @@ private fun InstallButtons(vm: AppVm, d: AppDetail, focus: FocusRequester, onIns
     val size = v?.fileSize?.let { " · ${formatSize(it)}" }.orEmpty()
     val open: @Composable (Modifier) -> Unit = { m ->
         Installed.launchIntent(context, d.packageName)?.let { intent ->
-            FsButton("Open", { context.startActivity(intent) }, m, kind = ButtonKind.Primary)
+            FsButton(t(R.string.open), { context.startActivity(intent) }, m, kind = ButtonKind.Primary)
         }
     }
     when {
-        v == null -> FsButton("Not available", {}, main, enabled = false)
-        (v.minSdk ?: 0) > Build.VERSION.SDK_INT -> FsButton("Needs Android ${androidVersionName(v.minSdk!!)}+", {}, main, enabled = false)
+        v == null -> FsButton(t(R.string.not_available), {}, main, enabled = false)
+        (v.minSdk ?: 0) > Build.VERSION.SDK_INT -> FsButton(t(R.string.needs_android, androidVersionName(v.minSdk!!)), {}, main, enabled = false)
         else -> when (val p = vm.progress) {
-            is Progress.Downloading -> FsButton("Downloading ${(p.fraction * 100).toInt()}%", {}, main, kind = ButtonKind.Primary)
-            Progress.Installing -> FsButton("Verified ✓  Installing…", {}, main, kind = ButtonKind.Primary)
+            is Progress.Downloading -> FsButton(t(R.string.downloading, (p.fraction * 100).toInt()), {}, main, kind = ButtonKind.Primary)
+            Progress.Installing -> FsButton(t(R.string.verified_installing), {}, main, kind = ButtonKind.Primary)
             else -> when (vm.state) {
-                InstallState.NotInstalled -> FsButton("Install$size", onInstall, main, kind = ButtonKind.Primary, padH = 32)
-                InstallState.UpdateAvailable -> { FsButton("Update$size", onInstall, main, kind = ButtonKind.Primary, padH = 32); open(Modifier) }
+                InstallState.NotInstalled -> FsButton(t(R.string.install) + size, onInstall, main, kind = ButtonKind.Primary, padH = 32)
+                InstallState.UpdateAvailable -> { FsButton(t(R.string.update) + size, onInstall, main, kind = ButtonKind.Primary, padH = 32); open(Modifier) }
                 InstallState.UpToDate, InstallState.SignedDifferently -> open(main)
             }
         }
     }
+    if (vm.progress !is Progress.Downloading && vm.progress !is Progress.Installing) UninstallButton(d.packageName, vm.state)
 }
 
 @Composable
@@ -302,12 +310,12 @@ private fun ColumnScope.Screenshots(d: AppDetail) {
     var focused by remember { mutableIntStateOf(0) }
     var viewing by rememberSaveable { mutableStateOf<Int?>(null) }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        CardTitle("Screenshots")
-        if (shots.size > 1) Text("${focused + 1} of ${shots.size}", style = inter(13, color = FsColors.TextFaint))
+        CardTitle(t(R.string.screenshots))
+        if (shots.size > 1) Text(t(R.string.n_of_m, focused + 1, shots.size), style = inter(13, color = FsColors.TextFaint))
     }
     if (shots.isEmpty()) {
         Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(14.px)).background(Color(0xFF12151B)), contentAlignment = Alignment.Center) {
-            Text("No screenshots yet", style = inter(13, color = FsColors.TextFaint))
+            Text(t(R.string.no_screenshots), style = inter(13, color = FsColors.TextFaint))
         }
         return
     }
@@ -336,22 +344,22 @@ private fun ColumnScope.Screenshots(d: AppDetail) {
 private fun ColumnScope.Working(vm: AppVm, d: AppDetail) {
     val pct = d.workingPct
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        CardTitle("Is it working?")
-        if (pct != null) Text("${pct.toInt()}% working", style = inter(14, 700, workingColor(pct)))
-        else Text("Not enough reports", style = inter(13, color = FsColors.TextFaint))
+        CardTitle(t(R.string.is_it_working))
+        if (pct != null) Text(t(R.string.pct_working, pct.toInt()), style = inter(14, 700, workingColor(pct)))
+        else Text(t(R.string.not_enough_reports), style = inter(13, color = FsColors.TextFaint))
     }
     SplitBar(pct, 6)
     val canReport = vm.state == InstallState.UpToDate || vm.state == InstallState.UpdateAvailable
     var noting by rememberSaveable { mutableStateOf(false) }
     val shown = vm.reports.take(if (canReport) 2 else 3)
-    if (shown.isEmpty()) Text("No reports yet.", style = inter(14, color = FsColors.TextFaint))
+    if (shown.isEmpty()) Text(t(R.string.no_reports), style = inter(14, color = FsColors.TextFaint))
     Column(verticalArrangement = Arrangement.spacedBy(10.px)) {
         shown.forEach { r ->
             val ok = r.kind == "working"
             Row(horizontalArrangement = Arrangement.spacedBy(10.px), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(8.px).clip(CircleShape).background(if (ok) FsColors.Working else FsColors.Broken))
                 Text(
-                    "${if (ok) "Working" else "Broken"} on ${r.deviceModel ?: "a TV"}", style = inter(14),
+                    t(if (ok) R.string.works_on else R.string.broken_on, r.deviceModel ?: t(R.string.a_tv)), style = inter(14),
                     maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
                 )
                 Text(ageLabel(r.createdAt), style = inter(13, color = FsColors.TextFaint))
@@ -368,9 +376,9 @@ private fun ColumnScope.Working(vm: AppVm, d: AppDetail) {
     if (canReport) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.px), verticalAlignment = Alignment.CenterVertically) {
             val mine = vm.mine
-            FsButton(if (mine?.kind == "working") "✓ It works" else "It works", { vm.report(true) }, sizePx = 13, padH = 14)
-            FsButton(if (mine?.kind == "broken") "✓ It's broken" else "It's broken", { vm.report(false) }, sizePx = 13, padH = 14)
-            if (mine != null) FsButton(if (mine.note == null) "Add a note" else "Edit note", { noting = true }, sizePx = 13, padH = 14)
+            FsButton((if (mine?.kind == "working") "✓ " else "") + t(R.string.it_works), { vm.report(true) }, sizePx = 13, padH = 14)
+            FsButton((if (mine?.kind == "broken") "✓ " else "") + t(R.string.its_broken), { vm.report(false) }, sizePx = 13, padH = 14)
+            if (mine != null) FsButton(if (mine.note == null) t(R.string.add_note) else t(R.string.edit_note), { noting = true }, sizePx = 13, padH = 14)
             vm.reported?.let { Text(it, style = inter(12, color = FsColors.TextFaint)) }
         }
         val mine = vm.mine
@@ -378,5 +386,5 @@ private fun ColumnScope.Working(vm: AppVm, d: AppDetail) {
         if (noting && mine != null && v != null) {
             NoteDialog(d.name, v.id, mine.id, mine.note, onSaved = vm::noteSaved, onClose = { noting = false })
         }
-    } else Text("Install it to report whether it works on your TV.", style = inter(13, color = FsColors.TextFaint))
+    } else Text(t(R.string.install_to_report), style = inter(13, color = FsColors.TextFaint))
 }

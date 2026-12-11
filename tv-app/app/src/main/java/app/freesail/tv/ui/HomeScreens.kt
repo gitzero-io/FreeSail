@@ -1,5 +1,9 @@
 package app.freesail.tv.ui
 
+import app.freesail.tv.R
+import app.freesail.tv.util.t
+import app.freesail.tv.util.Lang
+import app.freesail.tv.data.AppSummary
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,7 +49,7 @@ import app.freesail.tv.BuildConfig
 import app.freesail.tv.util.resolveStorageUrl
 import coil3.compose.AsyncImage
 
-internal const val OFFLINE = "Can't reach FreeSail right now. Check the TV's internet connection."
+internal val OFFLINE: String get() = t(R.string.offline)
 
 /** Like/unlike with an optimistic count; shared by Home and Leaderboard. */
 private suspend fun toggleLike(id: String, liked: Boolean): Boolean =
@@ -93,7 +97,7 @@ fun HomeScreen(onOpenApp: (String) -> Unit, onInstall: (String) -> Unit, onSeeAl
     Column(verticalArrangement = Arrangement.spacedBy(26.px)) {
         Row(Modifier.fillMaxWidth().height(280.px), horizontalArrangement = Arrangement.spacedBy(48.px), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.px)) {
-                Text((if (vm.weekly) "Hot right now · #1 this week" else "Most liked · #1 all time").uppercase(), style = FsType.Eyebrow)
+                Text(t(if (vm.weekly) R.string.home_hot else R.string.home_top).uppercase(Lang.locale), style = FsType.Eyebrow)
                 // Long names step down in size so they fit on one line next to the cover.
                 val titlePx = when { hero.name.length > 30 -> 46; hero.name.length > 18 -> 56; else -> 68 }
                 Text(hero.name, style = grotesk(titlePx, tracking = -0.02f, lineHeight = 1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -103,9 +107,11 @@ fun HomeScreen(onOpenApp: (String) -> Unit, onInstall: (String) -> Unit, onSeeAl
                     Likes(hero.likeCount); WorkingDot(hero.workingPct); CodeText(hero.shortCode)
                 }
                 Row(Modifier.padding(top = 6.px), horizontalArrangement = Arrangement.spacedBy(12.px)) {
-                    FsButton("Install", { onInstall(hero.id) }, kind = ButtonKind.Primary)
-                    FsButton(if (vm.liked) "Liked" else "Like", vm::toggleLike)
-                    FsButton("Details", { onOpenApp(hero.id) }, kind = ButtonKind.Ghost)
+                    val state = rememberInstallState(hero.packageName, hero.latest?.versionCode ?: 0, hero.certSha256)
+                    MainActionButton(hero.packageName, state, { onInstall(hero.id) }, Modifier.topBarDownTarget())
+                    UninstallButton(hero.packageName, state)
+                    FsButton(if (vm.liked) t(R.string.liked) else t(R.string.like), vm::toggleLike)
+                    FsButton(t(R.string.details), { onOpenApp(hero.id) }, kind = ButtonKind.Ghost)
                 }
             }
             val cover = resolveStorageUrl(hero.coverUrl, BuildConfig.SUPABASE_URL)
@@ -128,15 +134,15 @@ fun HomeScreen(onOpenApp: (String) -> Unit, onInstall: (String) -> Unit, onSeeAl
                         verticalArrangement = Arrangement.spacedBy(2.px),
                     ) {
                         Text("+${formatCount(heroRow.periodLikes.toInt())}", style = inter(22, 700, FsColors.Accent))
-                        Text("likes this week", style = inter(12, color = FsColors.TextDim))
+                        Text(t(R.string.likes_this_week), style = inter(12, color = FsColors.TextDim))
                     }
                 }
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(if (vm.weekly) "Most liked this week" else "Most liked", style = inter(19, 600))
+            Text(t(if (vm.weekly) R.string.most_liked_week else R.string.most_liked), style = inter(19, 600))
             GlassSurface(onSeeAll, shape = RoundedCornerShape(50), container = Color.Transparent, border = Color.Transparent) {
-                Text("See all", style = inter(14, color = FsColors.TextDim), modifier = Modifier.padding(horizontal = 10.px, vertical = 4.px))
+                Text(t(R.string.see_all), style = inter(14, color = FsColors.TextDim), modifier = Modifier.padding(horizontal = 10.px, vertical = 4.px))
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.px)) {
@@ -157,8 +163,13 @@ class LeaderboardVm : ViewModel() {
     var liked by mutableStateOf(false); private set
     var error by mutableStateOf<String?>(null); private set
     var loaded by mutableStateOf(false); private set
+    /** Package and version of each app, to show Install, Update or Open. */
+    var apps by mutableStateOf<Map<String, AppSummary>>(emptyMap()); private set
 
-    init { select(Period.Week) }
+    init {
+        select(Period.Week)
+        viewModelScope.launch { runCatching { Services.api.allApps() }.onSuccess { all -> apps = all.associateBy { it.id } } }
+    }
 
     fun select(p: Period) {
         period = p
@@ -191,8 +202,9 @@ class LeaderboardVm : ViewModel() {
     }
 }
 
-private val PERIOD_LABELS = mapOf(Period.Week to "This week", Period.Month to "This month", Period.All to "All time", Period.Rising to "Rising")
-private fun periodPhrase(p: Period) = when (p) { Period.Week -> "this week"; Period.Month -> "this month"; Period.All -> "all time"; Period.Rising -> "rising" }
+private fun periodLabel(p: Period) = t(when (p) { Period.Week -> R.string.period_week; Period.Month -> R.string.period_month; Period.All -> R.string.period_all; Period.Rising -> R.string.period_rising })
+private fun periodPhrase(p: Period) = t(when (p) { Period.Week -> R.string.phrase_week; Period.Month -> R.string.phrase_month; Period.All -> R.string.phrase_all; Period.Rising -> R.string.phrase_rising })
+private fun noneYet(p: Period) = t(when (p) { Period.Week -> R.string.none_week; Period.Month -> R.string.none_month; Period.All -> R.string.none_all; Period.Rising -> R.string.none_rising })
 
 @Composable
 fun LeaderboardScreen(onOpenApp: (String) -> Unit, onInstall: (String) -> Unit) {
@@ -200,18 +212,18 @@ fun LeaderboardScreen(onOpenApp: (String) -> Unit, onInstall: (String) -> Unit) 
     Column(verticalArrangement = Arrangement.spacedBy(24.px)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Row(horizontalArrangement = Arrangement.spacedBy(16.px), verticalAlignment = Alignment.Bottom) {
-                Text("Leaderboard", style = grotesk(34, tracking = -0.02f))
-                Text("Ranked by likes", style = inter(14, color = FsColors.TextFaint), modifier = Modifier.padding(bottom = 4.px))
+                Text(t(R.string.leaderboard), style = grotesk(34, tracking = -0.02f))
+                Text(t(R.string.ranked_by_likes), style = inter(14, color = FsColors.TextFaint), modifier = Modifier.padding(bottom = 4.px))
             }
-            Segmented(Period.entries, vm.period, { PERIOD_LABELS.getValue(it) }, vm::select)
+            Segmented(Period.entries, vm.period, ::periodLabel, vm::select)
         }
         vm.error?.let { Message(it); return }
-        if (vm.loaded && vm.rows.isEmpty()) { Message("No likes ${periodPhrase(vm.period)} yet."); return }
+        if (vm.loaded && vm.rows.isEmpty()) { Message(noneYet(vm.period)); return }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(28.px)) {
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.px), contentPadding = PaddingValues(bottom = 24.px)) {
                 items(vm.rows, key = { it.appId }) { row -> LeaderRowItem(row, vm.period, { vm.focus(row) }) { onOpenApp(row.appId) } }
             }
-            vm.focused?.let { f -> LeaderPanel(f, vm.period, vm.liked, { onInstall(f.appId) }, vm::toggleLike) }
+            vm.focused?.let { f -> LeaderPanel(f, vm.apps[f.appId], vm.period, vm.liked, { onInstall(f.appId) }, vm::toggleLike) }
         }
     }
 }
@@ -241,7 +253,7 @@ private fun LeaderRowItem(row: LeaderRow, period: Period, onFocus: () -> Unit, o
 }
 
 @Composable
-private fun LeaderPanel(f: LeaderRow, period: Period, liked: Boolean, onInstall: () -> Unit, onLike: () -> Unit) {
+private fun LeaderPanel(f: LeaderRow, app: AppSummary?, period: Period, liked: Boolean, onInstall: () -> Unit, onLike: () -> Unit) {
     Column(
         Modifier.width(380.px).fillMaxHeight().padding(bottom = 24.px).glass(RoundedCornerShape(28.px)).padding(26.px),
         verticalArrangement = Arrangement.spacedBy(16.px),
@@ -250,13 +262,13 @@ private fun LeaderPanel(f: LeaderRow, period: Period, liked: Boolean, onInstall:
             AppIcon(f.iconUrl, f.name, 56.px, radius = 16.px)
             Column {
                 Text(f.name, style = inter(19, 600), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("#${f.rank} ${periodPhrase(period)}", style = inter(13, color = FsColors.TextFaint))
+                Text(t(R.string.rank_phrase, f.rank, periodPhrase(period)), style = inter(13, color = FsColors.TextFaint))
             }
         }
         Column {
             Text(formatCount(f.likeCount), style = grotesk(80, tracking = -0.03f, lineHeight = 0.95f))
             Row(Modifier.padding(top = 6.px)) {
-                Text("likes", style = inter(14, color = FsColors.TextDim))
+                Text(t(R.string.likes_word), style = inter(14, color = FsColors.TextDim))
                 if (period == Period.Week || period == Period.Month) {
                     Text(" · ", style = inter(14, color = FsColors.TextDim))
                     Text("+${formatCount(f.periodLikes.toInt())} ${periodPhrase(period)}", style = inter(14, 600, FsColors.Accent))
@@ -265,24 +277,28 @@ private fun LeaderPanel(f: LeaderRow, period: Period, liked: Boolean, onInstall:
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.px)) {
             val pct = f.workingPct
-            if (pct == null) Text("Not enough reports yet", style = inter(14, color = FsColors.TextFaint))
+            if (pct == null) Text(t(R.string.not_enough_reports_yet), style = inter(14, color = FsColors.TextFaint))
             else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Working ${pct.toInt()}%", style = inter(14, 600, FsColors.Working))
-                Text("Broken ${100 - pct.toInt()}%", style = inter(14, 600, FsColors.Broken))
+                Text(t(R.string.pct_working_label, pct.toInt()), style = inter(14, 600, FsColors.Working))
+                Text(t(R.string.pct_broken_label, 100 - pct.toInt()), style = inter(14, 600, FsColors.Broken))
             }
             SplitBar(pct, 8)
         }
         Box(Modifier.fillMaxWidth().height(1.px).background(FsColors.GlassBorder))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("Short code", style = inter(14, color = FsColors.TextDim))
+            Text(t(R.string.short_code), style = inter(14, color = FsColors.TextDim))
             Text(f.shortCode ?: "—", style = grotesk(26, tracking = 0.08f))
         }
         Spacer(Modifier.weight(1f))
         var sharing by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
         Row(horizontalArrangement = Arrangement.spacedBy(10.px)) {
-            FsButton("Install", onInstall, Modifier.weight(1f), kind = ButtonKind.Primary, sizePx = 15, padH = 0)
-            FsButton(if (liked) "Liked" else "Like", onLike, Modifier.weight(1f), sizePx = 15, padH = 0)
-            f.shortCode?.let { FsButton("Share", { sharing = true }, Modifier.weight(1f), kind = ButtonKind.Ghost, sizePx = 15, padH = 0) }
+            val state = rememberInstallState(app?.packageName.orEmpty(), app?.latest?.versionCode ?: 0, app?.certSha256.orEmpty())
+            MainActionButton(app?.packageName.orEmpty(), state, onInstall, Modifier.weight(1f), sizePx = 15, padH = 0)
+            UninstallButton(app?.packageName.orEmpty(), state, Modifier.weight(1f), sizePx = 15, padH = 0)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.px)) {
+            FsButton(if (liked) t(R.string.liked) else t(R.string.like), onLike, Modifier.weight(1f), sizePx = 15, padH = 0)
+            f.shortCode?.let { FsButton(t(R.string.share), { sharing = true }, Modifier.weight(1f), kind = ButtonKind.Ghost, sizePx = 15, padH = 0) }
         }
         f.shortCode?.let { code -> if (sharing) ShareDialog(code, f.name, onClose = { sharing = false }) }
     }

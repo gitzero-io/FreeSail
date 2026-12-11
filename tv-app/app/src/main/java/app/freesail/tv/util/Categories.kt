@@ -1,21 +1,24 @@
 package app.freesail.tv.util
 
+import androidx.annotation.StringRes
+import app.freesail.tv.R
+
 /**
  * Categories shown on the Categories screen (and the web store). Apps carry
  * free-form tags ("media", "Live TV", "remote-play"...); each category gathers
  * the tags that mean the same thing. An app can be in several categories.
  * Tags are compared lowercased with spaces, dashes and "&" ignored.
  */
-enum class Category(val label: String, val blurb: String, tags: List<String>) {
-    Video("Video & players", "Play your own movies and shows", listOf("media", "video", "player", "players", "movies", "media center")),
-    Music("Music & audio", "Music, radio and podcasts", listOf("music", "audio", "radio", "podcasts")),
-    Games("Games", "Emulators and game streaming", listOf("games", "game", "emulator", "emulators", "remote play", "retro")),
-    LiveTv("Live TV & sports", "Channels and sports from official sources", listOf("live tv", "sports", "news")),
-    Browsers("Browsers", "The web on your TV", listOf("browser", "browsers", "web")),
-    Network("VPN & network", "VPNs and reaching your own devices", listOf("vpn", "network", "networking", "remote access")),
-    Launchers("Launchers & keyboards", "New home screens and keyboards", listOf("launcher", "launchers", "keyboard", "home screen")),
-    Tools("Tools & utilities", "Files, settings and handy extras", listOf("tools", "tool", "utilities", "utility", "files")),
-    Kids("Kids", "Made for children", listOf("kids", "children", "family"));
+enum class Category(@StringRes val label: Int, @StringRes val blurb: Int, tags: List<String>) {
+    Video(R.string.cat_video, R.string.cat_video_b, listOf("media", "video", "player", "players", "movies", "media center")),
+    Music(R.string.cat_music, R.string.cat_music_b, listOf("music", "audio", "radio", "podcasts")),
+    Games(R.string.cat_games, R.string.cat_games_b, listOf("games", "game", "emulator", "emulators", "remote play", "retro")),
+    LiveTv(R.string.cat_live, R.string.cat_live_b, listOf("live tv", "sports", "news")),
+    Browsers(R.string.cat_browsers, R.string.cat_browsers_b, listOf("browser", "browsers", "web")),
+    Network(R.string.cat_network, R.string.cat_network_b, listOf("vpn", "network", "networking", "remote access")),
+    Launchers(R.string.cat_launchers, R.string.cat_launchers_b, listOf("launcher", "launchers", "keyboard", "home screen")),
+    Tools(R.string.cat_tools, R.string.cat_tools_b, listOf("tools", "tool", "utilities", "utility", "files")),
+    Kids(R.string.cat_kids, R.string.cat_kids_b, listOf("kids", "children", "family"));
 
     val keys: Set<String> = tags.map(::tagKey).toSet()
 }

@@ -1,5 +1,9 @@
 package app.freesail.tv.ui
 
+import app.freesail.tv.R
+import app.freesail.tv.util.t
+import app.freesail.tv.util.tn
+import app.freesail.tv.install.PackageChanges
 import android.app.Application
 import app.freesail.tv.util.byCategory
 import androidx.lifecycle.repeatOnLifecycle
@@ -104,7 +108,7 @@ fun CategoriesScreen(onOpenApp: (String) -> Unit, chosen: String?, onChoose: (St
     val focus = LocalReturnFocus.current
     androidx.activity.compose.BackHandler(enabled = current != null) { focus.value = "cat-$chosen"; onChoose(null) }
     if (current == null) {
-        if (vm.loaded && groups.isEmpty()) { Message("No categories yet."); return }
+        if (vm.loaded && groups.isEmpty()) { Message(t(R.string.no_categories)); return }
         LazyVerticalGrid(GridCells.Fixed(3), contentPadding = PaddingValues(vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             items(groups, key = { it.first.name }) { (c, apps) ->
@@ -113,8 +117,8 @@ fun CategoriesScreen(onOpenApp: (String) -> Unit, chosen: String?, onChoose: (St
                         Row(horizontalArrangement = Arrangement.spacedBy(8.px)) {
                             apps.take(4).forEach { AppIcon(it.iconUrl, it.name, 44.px, radius = 12.px) }
                         }
-                        Text(c.label, style = grotesk(26, 700, tracking = -0.01f), maxLines = 1)
-                        Text("${c.blurb} · ${apps.size} ${if (apps.size == 1) "app" else "apps"}",
+                        Text(t(c.label), style = grotesk(26, 700, tracking = -0.01f), maxLines = 1)
+                        Text("${t(c.blurb)} · ${tn(R.plurals.count_apps, apps.size)}",
                             style = inter(15, 400, FsColors.TextDim), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
@@ -125,8 +129,8 @@ fun CategoriesScreen(onOpenApp: (String) -> Unit, chosen: String?, onChoose: (St
     val (c, apps) = current
     Column(verticalArrangement = Arrangement.spacedBy(14.px)) {
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(14.px)) {
-            Text(c.label, style = grotesk(40, 700, tracking = -0.02f))
-            Text("${apps.size} ${if (apps.size == 1) "app" else "apps"} · Back for all categories", style = inter(15, 400, FsColors.TextFaint),
+            Text(t(c.label), style = grotesk(40, 700, tracking = -0.02f))
+            Text("${tn(R.plurals.count_apps, apps.size)} · ${t(R.string.back_for_categories)}", style = inter(15, 400, FsColors.TextFaint),
                 modifier = Modifier.padding(bottom = 6.px))
         }
         LazyVerticalGrid(GridCells.Fixed(6), contentPadding = PaddingValues(vertical = 12.dp),
@@ -139,17 +143,18 @@ fun CategoriesScreen(onOpenApp: (String) -> Unit, chosen: String?, onChoose: (St
 @Composable
 fun MyAppsScreen(onOpenApp: (String) -> Unit, onPopular: () -> Unit = {}, onEnterCode: () -> Unit = {}) {
     val vm: CatalogVm = viewModel(key = "myapps")
+    PackageChanges.count // re-check when an app is installed or removed
     val installed = vm.apps.mapNotNull { a -> vm.stateOf(a)?.let { a to it } }
     vm.error?.let { Message(it); return }
     if (vm.loaded && installed.isEmpty()) {
         Column(Modifier.fillMaxWidth().padding(top = 80.px), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(18.px)) {
-            Text("Nothing here yet", style = grotesk(40, 700, tracking = -0.02f))
-            Text("Apps you install from FreeSail show up here, with updates when there are any.",
+            Text(t(R.string.nothing_here), style = grotesk(40, 700, tracking = -0.02f))
+            Text(t(R.string.nothing_here_text),
                 style = inter(17, 400, FsColors.TextDim))
             Row(horizontalArrangement = Arrangement.spacedBy(12.px), modifier = Modifier.padding(top = 8.px)) {
-                FsButton("See what's popular", onPopular, kind = ButtonKind.Primary)
-                FsButton("Enter a code", onEnterCode)
+                FsButton(t(R.string.see_popular), onPopular, kind = ButtonKind.Primary)
+                FsButton(t(R.string.enter_a_code), onEnterCode)
             }
         }
         return
@@ -162,9 +167,9 @@ fun MyAppsScreen(onOpenApp: (String) -> Unit, onPopular: () -> Unit = {}, onEnte
                     Text(a.name, style = FsType.Label, modifier = Modifier.weight(1f))
                     Text(
                         when (state) {
-                            InstallState.SignedDifferently -> "Installed from another source"
-                            InstallState.UpdateAvailable -> "Update available"
-                            else -> "Installed"
+                            InstallState.SignedDifferently -> t(R.string.installed_other)
+                            InstallState.UpdateAvailable -> t(R.string.update_available)
+                            else -> t(R.string.installed)
                         },
                         style = if (state == InstallState.UpdateAvailable) FsType.Label.copy(color = FsColors.Accent) else FsType.Small,
                     )
@@ -175,6 +180,8 @@ fun MyAppsScreen(onOpenApp: (String) -> Unit, onPopular: () -> Unit = {}, onEnte
 }
 
 // =============================================================== Enter code
+
+private const val GO = "go"
 
 @Composable
 fun EnterCodeScreen(onOpenApp: (String) -> Unit) {
@@ -192,9 +199,9 @@ fun EnterCodeScreen(onOpenApp: (String) -> Unit) {
             busy = false
             hit.onSuccess { h ->
                 when {
-                    h == null -> message = "No app or stack with code ${entry.digits}."
+                    h == null -> message = t(R.string.code_not_found, entry.digits)
                     h.kind == "app" -> onOpenApp(h.id)
-                    else -> message = "That's a stack. Stacks are coming soon."
+                    else -> message = t(R.string.code_stack)
                 }
             }.onFailure { message = OFFLINE }
         }
@@ -217,7 +224,7 @@ fun EnterCodeScreen(onOpenApp: (String) -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text("Enter a FreeSail code", style = FsType.Title)
+        Text(t(R.string.enter_code_title), style = FsType.Title)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             repeat(CodeEntry.MAX) { i ->
                 Box(Modifier.size(40.dp, 50.dp).glass(RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
@@ -225,21 +232,21 @@ fun EnterCodeScreen(onOpenApp: (String) -> Unit) {
                 }
             }
         }
-        Text(message ?: "Codes are 5 to 7 digits", style = FsType.Small)
-        val keys = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", "Go")
+        Text(message ?: t(R.string.code_length), style = FsType.Small)
+        val keys = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", GO)
         keys.chunked(3).forEachIndexed { r, rowKeys ->
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 rowKeys.forEachIndexed { c, k ->
-                    val primary = k == "Go"
+                    val primary = k == GO
                     GlassSurface(
                         onClick = {
                             message = null
-                            when (k) { "⌫" -> entry = entry.backspace(); "Go" -> submit(); else -> entry = entry.press(k[0]) }
+                            when (k) { "⌫" -> entry = entry.backspace(); GO -> submit(); else -> entry = entry.press(k[0]) }
                         },
                         modifier = Modifier.size(76.dp, 46.dp).then(if (r == 0 && c == 0) Modifier.focusRequester(first) else Modifier),
                         shape = RoundedCornerShape(20.dp),
                         container = if (primary && entry.canSubmit) FsColors.Accent else FsColors.Glass,
-                    ) { Text(if (primary && busy) "…" else k, style = FsType.Title, modifier = Modifier.align(Alignment.Center)) }
+                    ) { Text(if (primary && busy) "…" else if (primary) t(R.string.go) else k, style = FsType.Title, modifier = Modifier.align(Alignment.Center)) }
                 }
             }
         }
@@ -261,18 +268,18 @@ fun SetupGuideScreen(onDone: () -> Unit) {
     LaunchedEffect(allowed) { if (allowed) runCatching { cont.requestFocus() } }
     LaunchedEffect(Unit) { runCatching { start.requestFocus() } }
     Column(Modifier.padding(64.dp).glass().padding(40.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        Text("Allow FreeSail to install apps", style = FsType.Title)
-        Text("Android TV only installs apps from the Play Store unless you allow another app to do it. You only need to do this once.", style = FsType.Body)
+        Text(t(R.string.setup_title), style = FsType.Title)
+        Text(t(R.string.setup_text), style = FsType.Body)
         listOf(
-            "1.  Press \"Open settings\" below.",
-            "2.  Find FreeSail in the list (it may be under Security & restrictions → Unknown sources).",
-            "3.  Turn it on, then press Back to return here.",
+            t(R.string.setup_1),
+            t(R.string.setup_2),
+            t(R.string.setup_3),
         ).forEach { Text(it, style = FsType.Label) }
         Spacer(Modifier.height(8.dp))
-        Text(if (allowed) "✓ FreeSail can install apps." else "Not allowed yet.", style = FsType.Label.copy(color = if (allowed) FsColors.Accent else FsColors.TextFaint))
+        Text(if (allowed) t(R.string.can_install) else t(R.string.not_allowed_yet), style = FsType.Label.copy(color = if (allowed) FsColors.Accent else FsColors.TextFaint))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            FsButton("Open settings", { UnknownSources.openSettings(context) }, Modifier.focusRequester(start), primary = !allowed)
-            FsButton(if (allowed) "Continue" else "Check again", {
+            FsButton(t(R.string.open_settings), { UnknownSources.openSettings(context) }, Modifier.focusRequester(start), primary = !allowed)
+            FsButton(if (allowed) t(R.string.continue_btn) else t(R.string.check_again), {
                 allowed = UnknownSources.allowed(context)
                 if (allowed) onDone()
             }, Modifier.focusRequester(cont), primary = allowed)

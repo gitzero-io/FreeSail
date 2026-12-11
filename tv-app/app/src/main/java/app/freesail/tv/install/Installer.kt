@@ -1,5 +1,7 @@
 package app.freesail.tv.install
 
+import app.freesail.tv.R
+import app.freesail.tv.util.t
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -20,9 +22,10 @@ import java.io.File
 import java.security.DigestOutputStream
 import java.security.MessageDigest
 
-class HashMismatchException : Exception(
-    "The downloaded file doesn't match the listing, so it was deleted and not installed.",
-)
+/** A problem explained in words the user can read, in their language. */
+open class UserException(message: String) : Exception(message)
+
+class HashMismatchException : UserException(t(R.string.hash_mismatch))
 
 object Installed {
     private val certFlags =
@@ -114,8 +117,8 @@ class ApkInstaller(private val context: Context, private val http: OkHttpClient)
             val file = File(dir, "download.apk")
             val digest = MessageDigest.getInstance("SHA-256")
             http.newCall(Request.Builder().url(url).build()).execute().use { res ->
-                if (!res.isSuccessful) throw Exception("Download failed (HTTP ${res.code}).")
-                val body = res.body ?: throw Exception("Download failed (empty response).")
+                if (!res.isSuccessful) throw UserException(t(R.string.download_failed_http, res.code))
+                val body = res.body ?: throw UserException(t(R.string.download_failed))
                 val total = expectedSize ?: body.contentLength().takeIf { it > 0 }
                 DigestOutputStream(file.outputStream(), digest).use { out ->
                     body.byteStream().use { input ->
@@ -172,11 +175,11 @@ class InstallReceiver : BroadcastReceiver() {
             else -> {
                 val msg = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
                 val text = when (status) {
-                    PackageInstaller.STATUS_FAILURE_ABORTED -> "Install cancelled."
-                    PackageInstaller.STATUS_FAILURE_CONFLICT -> "A different version of this app is installed (signed by someone else)."
-                    PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> "This app isn't compatible with this TV."
-                    PackageInstaller.STATUS_FAILURE_STORAGE -> "Not enough storage space."
-                    else -> "Install failed${msg?.let { ": $it" } ?: "."}"
+                    PackageInstaller.STATUS_FAILURE_ABORTED -> t(R.string.inst_cancelled)
+                    PackageInstaller.STATUS_FAILURE_CONFLICT -> t(R.string.inst_conflict)
+                    PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> t(R.string.inst_incompatible)
+                    PackageInstaller.STATUS_FAILURE_STORAGE -> t(R.string.inst_storage)
+                    else -> msg?.let { t(R.string.inst_failed_why, it) } ?: t(R.string.inst_failed)
                 }
                 InstallEvents.events.tryEmit(InstallResult.Failure(text))
             }

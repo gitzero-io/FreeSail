@@ -1,5 +1,8 @@
 package app.freesail.tv.ui
 
+import app.freesail.tv.R
+import app.freesail.tv.util.t
+import app.freesail.tv.util.Lang
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -63,17 +66,17 @@ fun ShareDialog(code: String, appName: String, onClose: () -> Unit) {
                     if (ready) QrCodeImage(link, Modifier.fillMaxSize())
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.px)) {
-                    Text("SHARE", style = inter(13, 600, FsColors.Accent))
+                    Text(t(R.string.share).uppercase(Lang.locale), style = inter(13, 600, FsColors.Accent))
                     Text(appName, style = grotesk(40, 700, tracking = -0.02f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
-                        "Scan with your phone to send it to a friend. The page shows how to get FreeSail and this app.",
+                        t(R.string.share_text),
                         style = inter(16, 400, FsColors.TextDim, lineHeight = 1.5f),
                     )
                     Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.px)) {
-                        Text("Or tell them the code", style = inter(15, 400, FsColors.TextDim))
+                        Text(t(R.string.tell_code), style = inter(15, 400, FsColors.TextDim))
                         Text(code, style = grotesk(34, 700, tracking = 0.08f))
                     }
-                    FsButton("Close", onClose, Modifier.padding(top = 6.px).focusRequester(close))
+                    FsButton(t(R.string.close), onClose, Modifier.padding(top = 6.px).focusRequester(close))
                 }
             }
         }

@@ -1,5 +1,8 @@
 package app.freesail.tv.ui
 
+import app.freesail.tv.R
+import app.freesail.tv.util.t
+import app.freesail.tv.util.Lang
 import android.app.Application
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -69,7 +72,7 @@ class PostVm(app: Application) : AndroidViewModel(app) {
                 val started = runCatching { Services.api.startPostPairing() }
                 started.onFailure {
                     error = if (it.message.orEmpty().contains("pairing_rate_limited"))
-                        "You've asked for a lot of codes today. Try again tomorrow." else OFFLINE
+                        t(R.string.too_many_codes) else OFFLINE
                 }
                 pairing = started.getOrNull() ?: return@launch
                 status = null
@@ -94,17 +97,17 @@ fun PostScreen() {
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(48.px), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(26.px)) {
             Column(verticalArrangement = Arrangement.spacedBy(12.px)) {
-                Text("POST AN APP", style = inter(13, 600, FsColors.Accent))
-                Text("Share your app in about a minute", style = grotesk(52, 700, tracking = -0.02f, lineHeight = 1.05f))
+                Text(t(R.string.post_eyebrow).uppercase(Lang.locale), style = inter(13, 600, FsColors.Accent))
+                Text(t(R.string.post_title), style = grotesk(52, 700, tracking = -0.02f, lineHeight = 1.05f))
                 Text(
-                    "Typing on a remote is slow, so you post from your phone. Paste the APK link and we fill in the rest.",
+                    t(R.string.post_text),
                     style = inter(17, 400, FsColors.TextDim, lineHeight = 1.5f), modifier = Modifier.widthIn(max = 560.px),
                 )
             }
             Column(verticalArrangement = Arrangement.spacedBy(14.px)) {
-                Step(1, "Scan the code with your phone camera")
-                Step(2, "Paste the APK link or GitHub repo. Name, icon and version come from the APK")
-                Step(3, "Check the preview and publish. You get a short code")
+                Step(1, t(R.string.post_s1))
+                Step(2, t(R.string.post_s2))
+                Step(3, t(R.string.post_s3))
             }
         }
 
@@ -117,34 +120,34 @@ fun PostScreen() {
             val s = vm.status
             when {
                 vm.error != null -> {
-                    CardTitle("Couldn't get a code")
+                    CardTitle(t(R.string.no_code))
                     CardText(vm.error!!)
-                    FsButton("Try again", vm::restart, Modifier.focusRequester(focus), kind = ButtonKind.Primary)
+                    FsButton(t(R.string.try_again), vm::restart, Modifier.focusRequester(focus), kind = ButtonKind.Primary)
                 }
-                p == null -> CardText("Getting a code…")
+                p == null -> CardText(t(R.string.getting_code))
                 s?.postStatus != null && s.postStatus != "draft" -> {
                     val live = s.postStatus == "live"
-                    CardTitle(when (s.postStatus) { "live" -> "${s.appName ?: "Your app"} is live"; "review" -> "Sent for review"; else -> "Not accepted" })
-                    if (s.postStatus == "review") CardText("${s.appName ?: "Your app"} goes live after a quick check by a person.")
-                    if (s.postStatus == "rejected") CardText("Your phone shows why.")
+                    CardTitle(when (s.postStatus) { "live" -> t(R.string.app_is_live, s.appName ?: t(R.string.your_app)); "review" -> t(R.string.sent_review); else -> t(R.string.not_accepted) })
+                    if (s.postStatus == "review") CardText(t(R.string.review_text, s.appName ?: t(R.string.your_app)))
+                    if (s.postStatus == "rejected") CardText(t(R.string.phone_shows_why))
                     if (s.shortCode != null && (live || s.postStatus == "review")) {
-                        Text("Its code", style = inter(15, 400, FsColors.TextDim))
+                        Text(t(R.string.its_code), style = inter(15, 400, FsColors.TextDim))
                         Text(s.shortCode, style = grotesk(44, 700, tracking = 0.06f))
                     }
-                    FsButton("Post another app", vm::restart, Modifier.focusRequester(focus), kind = ButtonKind.Primary)
+                    FsButton(t(R.string.post_another), vm::restart, Modifier.focusRequester(focus), kind = ButtonKind.Primary)
                 }
                 s?.claimed == true && s.expired -> {
-                    CardTitle("Session ended")
-                    CardText("Phone sessions last 2 hours. Start again to post.")
-                    FsButton("Start again", vm::restart, Modifier.focusRequester(focus), kind = ButtonKind.Primary)
+                    CardTitle(t(R.string.session_ended))
+                    CardText(t(R.string.session_text))
+                    FsButton(t(R.string.start_again), vm::restart, Modifier.focusRequester(focus), kind = ButtonKind.Primary)
                 }
                 s?.claimed == true -> {
                     Box(Modifier.size(72.px).clip(CircleShape).background(FsColors.Accent.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) {
                         Text("✓", style = grotesk(34, 700, FsColors.Accent))
                     }
-                    CardTitle("Phone connected")
-                    CardText("Finish on your phone. This screen updates when you publish.")
-                    FsButton("Use a different phone", vm::restart, Modifier.focusRequester(focus), kind = ButtonKind.Ghost)
+                    CardTitle(t(R.string.phone_connected))
+                    CardText(t(R.string.finish_phone))
+                    FsButton(t(R.string.different_phone), vm::restart, Modifier.focusRequester(focus), kind = ButtonKind.Ghost)
                 }
                 else -> {
                     Box(Modifier.size(220.px).clip(RoundedCornerShape(20.px)).background(Color.White).padding(16.px)) {
@@ -152,16 +155,16 @@ fun PostScreen() {
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.px)) {
                         // Address on its own line so it never wraps in the middle.
-                        Text("No camera? On any phone or computer, go to", style = inter(15, 400, FsColors.TextDim), textAlign = TextAlign.Center)
+                        Text(t(R.string.no_camera), style = inter(15, 400, FsColors.TextDim), textAlign = TextAlign.Center)
                         Text(typeableAddress(BuildConfig.POST_PAGE_URL), style = inter(16, 600), textAlign = TextAlign.Center, maxLines = 1)
-                        Text("and enter", style = inter(15, 400, FsColors.TextDim), textAlign = TextAlign.Center)
+                        Text(t(R.string.and_enter), style = inter(15, 400, FsColors.TextDim), textAlign = TextAlign.Center)
                         Text(spacedCode(p.code), style = grotesk(34, 700, tracking = 0.18f))
                     }
                     Text(
-                        "The code works for 15 minutes. Apps you post are linked to this TV.",
+                        t(R.string.code_15),
                         style = inter(13, 400, FsColors.TextFaint), textAlign = TextAlign.Center,
                     )
-                    FsButton("New code", vm::restart, Modifier.focusRequester(focus), kind = ButtonKind.Ghost, sizePx = 14, padH = 20)
+                    FsButton(t(R.string.new_code), vm::restart, Modifier.focusRequester(focus), kind = ButtonKind.Ghost, sizePx = 14, padH = 20)
                 }
             }
         }

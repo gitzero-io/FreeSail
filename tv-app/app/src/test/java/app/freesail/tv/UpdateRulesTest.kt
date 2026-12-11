@@ -58,7 +58,7 @@ class UpdateRulesTest {
         assertNull(UpdateRules.verifyFile(u, "app.freesail.tv", own, "app.freesail.tv", 4, own))
         assertNull("cert unreadable on old Android: Android still enforces it",
             UpdateRules.verifyFile(u, "app.freesail.tv", own, "app.freesail.tv", 4, null))
-        assertEquals("The download isn't FreeSail, so it wasn't installed.",
+        assertEquals(R.string.upd_not_freesail,
             UpdateRules.verifyFile(u, "app.freesail.tv", own, "com.other", 4, own))
         assertNotNull("wrong version", UpdateRules.verifyFile(u, "app.freesail.tv", own, "app.freesail.tv", 3, own))
         assertNotNull("wrong key", UpdateRules.verifyFile(u, "app.freesail.tv", own, "app.freesail.tv", 4, "c".repeat(64)))

@@ -1,5 +1,8 @@
 package app.freesail.tv.update
 
+import app.freesail.tv.R
+import app.freesail.tv.util.t
+import app.freesail.tv.install.UserException
 import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -64,10 +67,10 @@ class SelfUpdater(private val context: Context, private val http: OkHttpClient) 
             }
             prefs.edit().putLong("last_check", System.currentTimeMillis()).apply()
             available = UpdateRules.available(installedCode, info, BuildConfig.UPDATE_APK_PREFIX)
-            if (available == null) message = "You have the latest version."
+            if (available == null) message = t(R.string.latest_version)
             true
         } catch (_: Exception) {
-            message = "Couldn't check for updates. Check the TV's internet connection."; failed = true
+            message = t(R.string.check_failed); failed = true
             false
         } finally {
             checking = false
@@ -84,15 +87,15 @@ class SelfUpdater(private val context: Context, private val http: OkHttpClient) 
             val own = Installed.info(context, context.packageName)
             val got = Installed.archiveInfo(context, file)
             UpdateRules.verifyFile(u, context.packageName, own?.certSha256, got?.first, got?.second, got?.third)?.let {
-                file.delete(); throw Exception(it)
+                file.delete(); throw UserException(t(it))
             }
             // Android stops an app while it replaces it, and TVs don't let it reopen itself.
-            message = "Installing… FreeSail closes when it's done. Open it again to use the new version."
+            message = t(R.string.upd_installing)
             installer.install(file, context.packageName)
         } catch (e: HashMismatchException) {
             message = e.message; failed = true
         } catch (e: Exception) {
-            message = e.message ?: "The update didn't download. Try again."; failed = true
+            message = (e as? UserException)?.message ?: t(R.string.upd_failed); failed = true
         } finally {
             progress = null
         }

@@ -63,11 +63,11 @@ class DesignTextTest {
     @Test fun ages() {
         val t0 = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.US)
             .apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }.parse("2026-12-09T12:00:00")!!.time
-        val age = { iso: String, long: Boolean -> app.freesail.tv.util.ageLabel(iso, long, t0) }
-        org.junit.Assert.assertEquals("2h", age("2026-12-09T10:00:00.5+00:00", false))
-        org.junit.Assert.assertEquals("3 days ago", age("2026-12-06T11:00:00+00:00", true))
-        org.junit.Assert.assertEquals("1 day ago", age("2026-12-08T11:00:00+00:00", true))
-        org.junit.Assert.assertEquals("", age("garbage", false))
+        val age = { iso: String -> app.freesail.tv.util.ageOf(iso, t0) }
+        assertEquals(app.freesail.tv.util.Age(2, R.string.age_h), age("2026-12-09T10:00:00.5+00:00"))
+        assertEquals(app.freesail.tv.util.Age(3, R.string.age_d), age("2026-12-06T11:00:00+00:00"))
+        assertEquals(app.freesail.tv.util.Age(0, R.string.age_now), age("2026-12-09T11:59:50+00:00"))
+        assertEquals(null, age("garbage"))
     }
 
     @Test fun androidNames() {

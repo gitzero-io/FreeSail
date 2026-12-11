@@ -5,6 +5,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Lets FreeSail hand APKs to Android's installer (user still confirms each one). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- The Uninstall button: Android still asks the user to confirm. -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <!-- An app store must see which apps are installed to show Open / Update.
          Package names aren't known in advance, so a <queries> list can't cover them. -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"

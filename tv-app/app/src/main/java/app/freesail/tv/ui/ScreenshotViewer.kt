@@ -1,5 +1,7 @@
 package app.freesail.tv.ui
 
+import app.freesail.tv.R
+import app.freesail.tv.util.t
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
@@ -71,7 +73,7 @@ fun ScreenshotViewer(urls: List<String>, start: Int, onClose: () -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(18.px), verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (urls.size > 1) Text("${index + 1} / ${urls.size}", style = inter(16, 700))
-                Text(if (urls.size > 1) "◀ ▶ to move · Back to close" else "Back to close", style = inter(14, color = FsColors.TextDim))
+                Text(if (urls.size > 1) t(R.string.viewer_move) else t(R.string.viewer_close), style = inter(14, color = FsColors.TextDim))
             }
         }
     }

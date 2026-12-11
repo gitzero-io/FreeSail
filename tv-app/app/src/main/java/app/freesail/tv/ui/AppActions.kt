@@ -1,0 +1,49 @@
+package app.freesail.tv.ui
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import app.freesail.tv.R
+import app.freesail.tv.install.InstallState
+import app.freesail.tv.install.Installed
+import app.freesail.tv.install.PackageChanges
+import app.freesail.tv.install.Uninstall
+import app.freesail.tv.install.installState
+import app.freesail.tv.util.t
+
+/** What's on this TV, re-checked whenever any app is installed or removed. */
+@Composable
+fun rememberInstallState(packageName: String, versionCode: Long, cert: String): InstallState {
+    val context = LocalContext.current
+    val changes = PackageChanges.count
+    return remember(packageName, versionCode, cert, changes) {
+        installState(Installed.info(context, packageName), versionCode, cert)
+    }
+}
+
+/** Install, Update or Open, whichever fits. Used where an app is in the spotlight (Home, Leaderboard). */
+@Composable
+fun MainActionButton(
+    packageName: String, state: InstallState, onInstall: () -> Unit,
+    modifier: Modifier = Modifier, sizePx: Int = 16, padH: Int = 30,
+) {
+    val context = LocalContext.current
+    when (state) {
+        InstallState.NotInstalled -> FsButton(t(R.string.install), onInstall, modifier, kind = ButtonKind.Primary, sizePx = sizePx, padH = padH)
+        InstallState.UpdateAvailable -> FsButton(t(R.string.update), onInstall, modifier, kind = ButtonKind.Primary, sizePx = sizePx, padH = padH)
+        InstallState.UpToDate, InstallState.SignedDifferently -> FsButton(
+            t(R.string.open),
+            { Installed.launchIntent(context, packageName)?.let { runCatching { context.startActivity(it) } } },
+            modifier, kind = ButtonKind.Primary, sizePx = sizePx, padH = padH,
+        )
+    }
+}
+
+/** Shown only for installed apps that can be removed. */
+@Composable
+fun UninstallButton(packageName: String, state: InstallState, modifier: Modifier = Modifier, sizePx: Int = 16, padH: Int = 24) {
+    val context = LocalContext.current
+    if (state == InstallState.NotInstalled || !Uninstall.possible(context, packageName)) return
+    FsButton(t(R.string.uninstall), { Uninstall.start(context, packageName) }, modifier, kind = ButtonKind.Ghost, sizePx = sizePx, padH = padH)
+}
