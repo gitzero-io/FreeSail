@@ -49,5 +49,5 @@
   box.addEventListener('click', end);
   document.addEventListener('keydown', skip, true);
   var p = video.play(); if (p && p.catch) p.catch(end);
-  setTimeout(end, 7000);
+  setTimeout(end, 5000);
 })();
