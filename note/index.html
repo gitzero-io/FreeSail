@@ -6,50 +6,36 @@
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
 <title>Add a note · FreeSail</title>
+<link rel="stylesheet" href="../css/fs.css">
 <style>
-  :root { --bg:#0B0D11; --card:rgba(255,255,255,.05); --line:rgba(255,255,255,.12); --text:#E8EAED;
-          --dim:#9AA3AE; --mute:#7C8592; --accent:#3D9BFF; --ok:#2BD67B; --bad:#F2555A; }
-  * { box-sizing:border-box; }
-  html { -webkit-text-size-adjust:100%; background:var(--bg); min-height:100%; }
-  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  /* Page layout. Tokens, buttons, fields, chips, states and motion: ../css/fs.css */
   main { max-width:480px; margin:0 auto; padding:14px 20px calc(28px + env(safe-area-inset-bottom)); }
   header { display:flex; align-items:center; justify-content:space-between; height:48px; }
   header b { font-size:17px; font-weight:700; letter-spacing:-.01em; }
   .brand { display:flex; align-items:center; gap:8px; } .brand img { width:28px; height:28px; border-radius:8px; background:#000; }
   h1 { font-size:26px; line-height:1.15; letter-spacing:-.02em; margin:18px 0 8px; word-break:break-word; }
-  p.lead { color:var(--dim); margin:0 0 18px; }
+  p.lead { color:var(--fs-text-2); margin:0 0 18px; }
   .row { display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin-top:16px; }
   label { font-size:13px; font-weight:600; }
-  .hint { font-size:12px; color:var(--mute); }
-  .hint.over { color:var(--bad); }
-  input, textarea { width:100%; min-height:48px; border-radius:12px; border:1px solid var(--line); background:var(--card);
-    color:var(--text); padding:0 12px; font:inherit; font-size:16px; outline:none; }
-  textarea { padding:12px; resize:none; line-height:1.45; min-height:140px; margin-top:6px; }
-  input:focus { border:2px solid var(--accent); padding:0 11px; }
-  textarea:focus { border:2px solid var(--accent); padding:11px; }
-  .invalid { border-color:var(--bad) !important; }
-  .err { font-size:13px; color:var(--bad); margin-top:6px; }
-  button { font:inherit; cursor:pointer; }
-  .btn { height:52px; width:100%; border-radius:14px; border:0; background:var(--accent); color:#04172E; font-size:16px; font-weight:700; margin-top:22px; }
-  .btn:disabled { opacity:.55; }
-  .btn.ghost { background:var(--card); color:var(--text); border:1px solid var(--line); margin-top:10px; }
-  .pill { display:inline-block; font-size:12px; font-weight:700; padding:3px 10px; border-radius:999px; }
-  .pill.working { background:rgba(43,214,123,.14); color:var(--ok); }
-  .pill.broken { background:rgba(242,85,90,.14); color:var(--bad); }
-  .code-input { text-align:center; font-size:28px; letter-spacing:.35em; font-weight:700; height:64px; margin-top:22px; }
-  .busy { display:flex; flex-direction:column; align-items:center; text-align:center; padding:60px 10px; gap:14px; color:var(--dim); }
-  .spin { width:38px; height:38px; border-radius:50%; border:3px solid var(--line); border-top-color:var(--accent); animation:spin 1s linear infinite; }
-  @keyframes spin { to { transform:rotate(360deg); } }
+  .hint { font-size:12px; color:var(--fs-text-3); }
+  .hint.over { color:var(--fs-error); }
+  .err { font-size:13px; color:var(--fs-error); margin-top:6px; }
+  .pill { display:inline-flex; align-items:center; height:24px; padding:0 10px; border-radius:var(--r-full); font-size:12px; font-weight:700; }
+  .pill.working { background:var(--fs-success-container); color:var(--fs-success); }
+  .pill.broken { background:var(--fs-error-container); color:var(--fs-error); }
+  .code-input { text-align:center; font:700 28px/1 var(--font-display); letter-spacing:.35em; height:64px; margin-top:22px; font-variant-numeric:tabular-nums; }
   .center { text-align:center; }
-  .quote { margin:6px 0 0; padding:14px; border-radius:14px; background:var(--card); border:1px solid var(--line); white-space:pre-wrap; word-break:break-word; text-align:left; }
-  [hidden] { display:none !important; }
+  .quote { margin:6px 0 0; padding:14px 16px; border-radius:var(--r-lg); background:var(--fs-surface-1); border:1px solid var(--fs-outline); white-space:pre-wrap; word-break:break-word; text-align:left; }
+  .btn { margin-top:22px; } .btn.ghost { margin-top:10px; }
+  textarea { min-height:140px; margin-top:6px; }
+  .busy { display:flex; flex-direction:column; align-items:center; text-align:center; padding:60px 10px; gap:14px; color:var(--fs-text-2); }
 </style>
 </head>
 <body>
 <main>
   <header><div class="brand"><img src="../sails.png" alt=""><b>Add a note</b></div></header>
 
-  <section id="v-busy" class="busy"><div class="spin"></div><div id="busy-text">Connecting to your TV…</div></section>
+  <section id="v-busy" class="busy"><div class="spinner"></div><div id="busy-text">Connecting to your TV…</div></section>
 
   <!-- No QR link: type the TV's code -->
   <section id="v-code" hidden>
@@ -57,7 +43,7 @@
     <p class="lead">On your TV, open the app's page in FreeSail and choose <b>Add a note</b> under "Is it working?". Type the 6-digit code it shows.</p>
     <input id="code" class="code-input" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000 000" aria-label="6-digit code">
     <div id="code-err" class="err center" hidden></div>
-    <button class="btn" id="code-go">Connect</button>
+    <button class="btn primary lg block" id="code-go">Connect</button>
   </section>
 
   <!-- The note -->
@@ -68,21 +54,21 @@
     <textarea id="note" maxlength="400" placeholder="For example: works with the remote, but turn off the sound boost in its settings."></textarea>
     <div id="note-err" class="err" hidden></div>
     <p class="hint">Shown on the app's page with your report. No links. Leave it empty and send to remove your note.</p>
-    <button class="btn" id="send">Send</button>
+    <button class="btn primary lg block" id="send">Send</button>
   </section>
 
   <section id="v-done" hidden class="center">
     <h1 id="d-title">Thanks</h1>
     <p class="lead" id="d-text"></p>
     <div class="quote" id="d-note" hidden></div>
-    <button class="btn ghost" id="again">Change it</button>
+    <button class="btn ghost lg block" id="again">Change it</button>
     <p class="hint" style="margin-top:18px">You can close this page.</p>
   </section>
 
   <section id="v-fatal" hidden>
     <h1>This link can't be used</h1>
     <p class="lead" id="fatal-text"></p>
-    <button class="btn ghost" id="use-code">Enter the code from your TV instead</button>
+    <button class="btn ghost lg block" id="use-code">Enter the code from your TV instead</button>
   </section>
 </main>
 
@@ -172,9 +158,9 @@ function submitCode() {
   var c = $("code").value.replace(/\D/g, "");
   $("code-err").hidden = true;
   if (c.length !== 6) { $("code-err").textContent = "The code has 6 digits."; $("code-err").hidden = false; return; }
-  $("code-go").disabled = true;
+  $("code-go").disabled = true; $("code-go").setAttribute("aria-busy", "true");
   call("/pair", {}, ["x-freesail-pair-code", c]).then(function (r) {
-    $("code-go").disabled = false;
+    $("code-go").disabled = false; $("code-go").removeAttribute("aria-busy");
     if (r.status === 200 && r.data.token) {
       token = r.data.token; sessionStorage.setItem("fs-note", token); fill(r.data); return;
     }
@@ -195,9 +181,9 @@ $("send").onclick = function () {
   if (Array.from(text.trim()).length > MAX) {
     $("note-err").textContent = "Notes can be at most " + MAX + " characters."; $("note-err").hidden = false; return;
   }
-  $("send").disabled = true;
+  $("send").disabled = true; $("send").setAttribute("aria-busy", "true");
   call("", { note: text }).then(function (r) {
-    $("send").disabled = false;
+    $("send").disabled = false; $("send").removeAttribute("aria-busy");
     if (r.status === 200) {
       target.note = r.data.note;
       $("d-title").textContent = r.data.note ? "Thanks, your note is up" : "Note removed";

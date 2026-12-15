@@ -1,0 +1,221 @@
+/*
+ * FreeSail web design system: tokens, base styles, shared components and motion.
+ * Material 3 principles (tonal surfaces, state layers, emphasized easing) in FreeSail's
+ * own dark look: the TV app's blue, Space Grotesk headings, quiet translucent surfaces.
+ *
+ * Every page links this first; a page's own <style> holds only its layout.
+ * The TV download page (../index.html) is sized for TV browsers and doesn't use it.
+ */
+
+@font-face {
+  font-family: "Space Grotesk";
+  src: url("../fonts/space-grotesk.ttf") format("truetype");
+  font-weight: 300 700;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+
+  /* ---- Color. One accent (FreeSail blue); depth comes from tone, not more colors. */
+  --fs-bg: #0B0D11;
+  --fs-surface-1: rgba(255,255,255,.04);   /* cards, rows */
+  --fs-surface-2: rgba(255,255,255,.06);   /* controls, raised cards */
+  --fs-surface-3: rgba(255,255,255,.09);   /* hovered */
+  --fs-surface-4: rgba(255,255,255,.12);   /* pressed, selected neutral */
+  --fs-panel: #12151B;                     /* opaque surface: header, dialogs, snackbar */
+  --fs-art: #151922;                       /* behind images while they load */
+
+  --fs-outline-faint: rgba(255,255,255,.07);
+  --fs-outline: rgba(255,255,255,.10);
+  --fs-outline-strong: rgba(255,255,255,.18);
+
+  --fs-text: #E8EAED;
+  --fs-text-2: #9AA3AE;                    /* body copy, secondary */
+  --fs-text-3: #7C8592;                    /* metadata, captions (4.9:1 on bg) */
+  --fs-text-disabled: rgba(232,234,237,.38);
+
+  --fs-primary: #3D9BFF;
+  --fs-primary-hover: #5AABFF;
+  --fs-on-primary: #04172E;
+  --fs-primary-container: rgba(61,155,255,.16);
+  --fs-primary-container-hover: rgba(61,155,255,.24);
+  --fs-on-primary-container: #CFE5FF;
+
+  --fs-success: #2BD67B;  --fs-success-container: rgba(43,214,123,.13);
+  --fs-warning: #F5B740;  --fs-warning-container: rgba(245,183,64,.13);
+  --fs-error:   #F2555A;  --fs-error-container:   rgba(242,85,90,.13);
+
+  --fs-focus: #8CC4FF;                     /* keyboard focus ring */
+
+  /* ---- Shape. Controls 12, rows 16, cards 20, feature panels 24; pills fully round. */
+  --r-xs: 6px; --r-sm: 10px; --r-md: 12px; --r-lg: 16px; --r-xl: 20px; --r-2xl: 24px; --r-full: 999px;
+
+  /* ---- Spacing: a 4px grid. */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 20px; --s-6: 24px; --s-8: 32px; --s-10: 40px; --s-12: 48px;
+
+  /* ---- Type. Space Grotesk for display and headlines (as on the TV), Inter/system for the rest. */
+  --font-display: "Space Grotesk", Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-body: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  /* ---- Elevation. Shadows stay soft on dark; tone does most of the work. */
+  --e-1: 0 1px 2px rgba(0,0,0,.30), 0 1px 3px 1px rgba(0,0,0,.15);
+  --e-2: 0 2px 6px 2px rgba(0,0,0,.22), 0 1px 2px rgba(0,0,0,.30);
+  --e-3: 0 10px 30px rgba(0,0,0,.38), 0 2px 8px rgba(0,0,0,.25);
+
+  /* ---- Motion: Material 3 easing and a short set of durations. */
+  --ease: cubic-bezier(.2, 0, 0, 1);              /* standard */
+  --ease-in: cubic-bezier(.05, .7, .1, 1);        /* emphasized decelerate: things arriving */
+  --ease-out: cubic-bezier(.3, 0, .8, .15);       /* emphasized accelerate: things leaving */
+  --d-1: 100ms;   /* press, small state changes */
+  --d-2: 200ms;   /* hover, focus, color */
+  --d-3: 300ms;   /* entrances, indicators */
+  --d-4: 500ms;   /* larger reveals, progress */
+}
+
+/* ---- Base */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; background: var(--fs-bg); }
+body { margin: 0; background: var(--fs-bg); color: var(--fs-text); font: 15px/1.55 var(--font-body);
+       -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
+a { color: inherit; }
+button { font: inherit; color: inherit; cursor: pointer; }
+img { max-width: 100%; }
+[hidden] { display: none !important; }
+::selection { background: rgba(61,155,255,.35); }
+
+h1, h2, .display { font-family: var(--font-display); font-weight: 700; letter-spacing: -.02em; text-wrap: balance; }
+h1 { line-height: 1.12; }
+h2 { line-height: 1.2; letter-spacing: -.01em; }
+
+/* One focus ring for everything: only for keyboard and remote, never on click. */
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--fs-focus); outline-offset: 2px; }
+
+/* ---- Buttons. Filled (.primary/.blue), tonal (default), outlined (.ghost). */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2);
+  height: 44px; padding: 0 var(--s-5); border-radius: var(--r-md);
+  border: 1px solid var(--fs-outline); background: var(--fs-surface-2); color: var(--fs-text);
+  font: 600 15px/1 var(--font-body); text-decoration: none; white-space: nowrap; user-select: none;
+  transition: background-color var(--d-2) var(--ease), border-color var(--d-2) var(--ease), color var(--d-2) var(--ease),
+              box-shadow var(--d-2) var(--ease), transform var(--d-1) var(--ease), opacity var(--d-2) var(--ease);
+}
+.btn:hover { background: var(--fs-surface-3); border-color: var(--fs-outline-strong); }
+.btn:active { transform: scale(.98); background: var(--fs-surface-4); }
+.btn.primary, .btn.blue { background: var(--fs-primary); border-color: var(--fs-primary); color: var(--fs-on-primary); font-weight: 700; }
+.btn.primary:hover, .btn.blue:hover { background: var(--fs-primary-hover); border-color: var(--fs-primary-hover); box-shadow: var(--e-1); }
+.btn.primary:active, .btn.blue:active { background: var(--fs-primary); box-shadow: none; }
+.btn.ghost { background: transparent; }
+.btn.ghost:hover { background: var(--fs-surface-2); }
+.btn.lg { height: 52px; border-radius: 14px; font-size: 16px; padding: 0 var(--s-6); }
+.btn.block { display: flex; width: 100%; }
+.btn:disabled, .btn[aria-disabled="true"] { opacity: .45; cursor: default; pointer-events: none; box-shadow: none; }
+/* Loading: the label steps aside for a small spinner; the button keeps its size. */
+.btn[aria-busy="true"] { color: transparent !important; position: relative; pointer-events: none; }
+.btn[aria-busy="true"]::after {
+  content: ""; position: absolute; width: 18px; height: 18px; border-radius: 50%;
+  border: 2px solid currentColor; border-color: var(--fs-text) transparent var(--fs-text) var(--fs-text); opacity: .9;
+  animation: fs-spin .8s linear infinite;
+}
+.btn.primary[aria-busy="true"]::after, .btn.blue[aria-busy="true"]::after { border-color: var(--fs-on-primary) transparent var(--fs-on-primary) var(--fs-on-primary); }
+
+/* ---- Text fields: the outline glides to blue with a soft ring; nothing shifts. */
+/* :where() keeps these at element specificity, so a page's own rules always win. */
+:where(input:not([type=checkbox], [type=radio], [type=file], [type=range]), textarea) {
+  width: 100%; min-height: 48px; padding: 0 14px; border-radius: var(--r-md);
+  border: 1px solid var(--fs-outline); background: var(--fs-surface-1); color: var(--fs-text);
+  font: 16px/1.45 var(--font-body); outline: none; -webkit-appearance: none; appearance: none;
+  transition: border-color var(--d-2) var(--ease), box-shadow var(--d-2) var(--ease), background-color var(--d-2) var(--ease);
+}
+:where(textarea) { padding: 12px 14px; resize: none; }
+:where(input, textarea):hover { border-color: var(--fs-outline-strong); }
+:where(input, textarea):focus { border-color: var(--fs-primary); background: var(--fs-surface-2); box-shadow: 0 0 0 3px rgba(61,155,255,.22); }
+:where(input, textarea):focus-visible { outline: none; }   /* fields have their own ring */
+:where(input, textarea)::placeholder { color: var(--fs-text-3); }
+.invalid, .invalid:hover { border-color: var(--fs-error) !important; }
+.invalid:focus { box-shadow: 0 0 0 3px rgba(242,85,90,.22) !important; }
+/* Messages arrive gently instead of popping in. */
+.err:not([hidden]), .note:not([hidden]), .banner:not([hidden]) { animation: fs-rise var(--d-3) var(--ease-in); }
+
+/* ---- Chips: filter and choice. Selected = tonal blue with a check. */
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: var(--r-full);
+  border: 1px solid var(--fs-outline-strong); background: transparent; color: var(--fs-text-2); font-size: 14px; font-weight: 500;
+  transition: background-color var(--d-2) var(--ease), border-color var(--d-2) var(--ease), color var(--d-2) var(--ease), transform var(--d-1) var(--ease);
+}
+.chip:hover { background: var(--fs-surface-2); color: var(--fs-text); }
+.chip:active { transform: scale(.97); }
+.chip.on, .chip[aria-pressed="true"] { background: var(--fs-primary-container); border-color: rgba(61,155,255,.45); color: var(--fs-on-primary-container); font-weight: 600; }
+.chip.on::before, .chip[aria-pressed="true"]::before { content: "✓"; font-size: 12px; font-weight: 700; color: var(--fs-primary); }
+.chip.on:hover, .chip[aria-pressed="true"]:hover { background: var(--fs-primary-container-hover); }
+
+/* Small labels: categories, statuses. */
+.tag { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: var(--r-full);
+       font-size: 12px; font-weight: 600; background: var(--fs-primary-container); color: var(--fs-on-primary-container); text-decoration: none;
+       transition: background-color var(--d-2) var(--ease); }
+a.tag:hover { background: var(--fs-primary-container-hover); }
+
+/* ---- Surfaces */
+.surface { background: var(--fs-surface-1); border: 1px solid var(--fs-outline-faint); border-radius: var(--r-xl); }
+.overline { font: 700 12px/1.3 var(--font-body); letter-spacing: .12em; text-transform: uppercase; color: var(--fs-primary); margin: 0; }
+
+/* Clickable cards lift a little and brighten; artwork scales very slightly. */
+.lift { transition: background-color var(--d-2) var(--ease), border-color var(--d-2) var(--ease), box-shadow var(--d-2) var(--ease), transform var(--d-2) var(--ease); }
+.lift:hover { background: var(--fs-surface-3); border-color: var(--fs-outline-strong); box-shadow: var(--e-2); transform: translateY(-2px); }
+.lift:active { transform: translateY(0) scale(.99); box-shadow: var(--e-1); transition-duration: var(--d-1); }
+.lift .art { transition: transform var(--d-3) var(--ease); }
+.lift:hover .art { transform: scale(1.04); }
+
+/* Touch screens have no hover: a tap shouldn't leave a card lifted. */
+@media (hover: none) { .lift:hover { transform: none; box-shadow: none; } .lift:hover .art { transform: none; } }
+
+/* Artwork fades in as it loads (ui.js marks it ready), instead of popping. */
+img.art { background: var(--fs-art); opacity: 0; transition: opacity var(--d-3) var(--ease), transform var(--d-3) var(--ease); }
+img.art.ready { opacity: 1; }
+
+/* ---- Loading */
+.skeleton { position: relative; overflow: hidden; background: var(--fs-surface-2); border-radius: var(--r-sm); }
+.skeleton::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.06), transparent); animation: fs-shimmer 1.4s var(--ease) infinite; }
+.spinner { width: 36px; height: 36px; border-radius: 50%; border: 3px solid var(--fs-outline); border-top-color: var(--fs-primary); animation: fs-spin .9s linear infinite; }
+
+/* ---- Empty, error and info states: one shape everywhere. */
+.state { display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--s-2); padding: 64px 20px; color: var(--fs-text-2); }
+.state .state-icon { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; margin-bottom: var(--s-2);
+  background: var(--fs-surface-2); color: var(--fs-text-2); font-size: 24px; }
+.state.error .state-icon { background: var(--fs-error-container); color: var(--fs-error); }
+.state h1, .state h2 { font-size: 24px; color: var(--fs-text); margin: 0; }
+.state p { margin: 0; max-width: 440px; }
+.state .actions { display: flex; gap: var(--s-2); flex-wrap: wrap; justify-content: center; margin-top: var(--s-3); }
+
+.banner { padding: 12px 16px; border-radius: var(--r-lg); background: var(--fs-surface-1); border: 1px solid var(--fs-outline); font-size: 14px; color: var(--fs-text-2); }
+.banner.error { background: var(--fs-error-container); border-color: rgba(242,85,90,.35); color: var(--fs-text); }
+.banner.success { background: var(--fs-success-container); border-color: rgba(43,214,123,.3); color: var(--fs-text); }
+
+/* ---- Snackbar (ui.js: FSUI.toast). */
+.snackbar { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 50;
+  transform: translate(-50%, 12px); opacity: 0; pointer-events: none;
+  padding: 12px 18px; border-radius: var(--r-md); background: #E8EAED; color: #0B0D11; font-size: 14px; font-weight: 600; box-shadow: var(--e-3);
+  transition: opacity var(--d-2) var(--ease-out), transform var(--d-2) var(--ease-out); }
+.snackbar.show { opacity: 1; transform: translate(-50%, 0); transition: opacity var(--d-3) var(--ease-in), transform var(--d-3) var(--ease-in); }
+
+/* ---- Motion utilities */
+.enter { animation: fs-rise var(--d-3) var(--ease-in) both; }
+@keyframes fs-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes fs-spin { to { transform: rotate(360deg); } }
+@keyframes fs-shimmer { to { transform: translateX(100%); } }
+
+/* Quiet scrollbars for horizontal strips (screenshots, mobile nav). */
+.scroll-x { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.scroll-x::-webkit-scrollbar { display: none; }
+
+/* People who asked for less motion get instant state changes and no movement. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important; scroll-behavior: auto !important; }
+  .lift:hover, .lift:hover .art { transform: none; }
+  .skeleton::after { display: none; }
+  /* A spinner that stops looks broken: keep it turning, just slower. */
+  .spinner, .btn[aria-busy="true"]::after { animation-duration: 1.6s !important; animation-iteration-count: infinite !important; }
+}

@@ -6,66 +6,52 @@
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
 <title>Post an app · FreeSail</title>
+<link rel="stylesheet" href="../css/fs.css">
 <style>
-  :root { --bg:#0B0D11; --card:rgba(255,255,255,.05); --line:rgba(255,255,255,.12); --text:#E8EAED;
-          --dim:#9AA3AE; --mute:#7C8592; --accent:#3D9BFF; --ok:#2BD67B; --bad:#F2555A; }
-  * { box-sizing:border-box; }
-  html { -webkit-text-size-adjust:100%; background:var(--bg); min-height:100%; }
-  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  /* Page layout. Tokens, buttons, fields, chips, states and motion: ../css/fs.css */
   main { max-width:480px; margin:0 auto; padding:14px 20px calc(28px + env(safe-area-inset-bottom)); }
   header { display:flex; align-items:center; justify-content:space-between; height:48px; }
   header b { font-size:17px; font-weight:700; letter-spacing:-.01em; }
-  header span, header a { font-size:13px; color:var(--mute); text-decoration:none; }
+  header span, header a { font-size:13px; color:var(--fs-text-3); text-decoration:none; }
   .brand { display:flex; align-items:center; gap:8px; } .brand img { width:28px; height:28px; border-radius:8px; background:#000; }
   h1 { font-size:26px; line-height:1.15; letter-spacing:-.02em; margin:18px 0 8px; }
-  p.lead { color:var(--dim); margin:0 0 18px; }
+  p.lead { color:var(--fs-text-2); margin:0 0 18px; }
   .field { display:flex; flex-direction:column; gap:6px; margin-top:16px; }
   .row { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
   label, .label { font-size:13px; font-weight:600; }
-  .hint { font-size:12px; color:var(--mute); }
-  input, textarea { width:100%; min-height:48px; border-radius:12px; border:1px solid var(--line); background:var(--card);
-    color:var(--text); padding:0 12px; font:inherit; font-size:16px; outline:none; }
-  textarea { padding:12px; resize:none; line-height:1.45; }
-  input:focus, textarea:focus { border:2px solid var(--accent); padding:0 11px; }
-  textarea:focus { padding:11px; }
-  .invalid { border-color:var(--bad) !important; }
-  .err { font-size:13px; color:var(--bad); }
+  .hint { font-size:12px; color:var(--fs-text-3); }
+  .err { font-size:13px; color:var(--fs-error); }
   .with-btn { display:flex; gap:8px; } .with-btn input { flex:1; min-width:0; }
-  button { font:inherit; cursor:pointer; }
-  .btn { height:52px; width:100%; border-radius:14px; border:0; background:var(--accent); color:#04172E; font-size:16px; font-weight:700; margin-top:22px; }
-  .btn:disabled { opacity:.55; }
-  .btn.ghost { background:var(--card); color:var(--text); border:1px solid var(--line); margin-top:10px; }
-  .small-btn { height:48px; padding:0 14px; border-radius:12px; border:1px solid var(--line); background:rgba(255,255,255,.06); color:var(--text); font-weight:600; }
-  .chips { display:flex; flex-wrap:wrap; gap:8px; }
-  .chip { height:36px; padding:0 14px; border-radius:999px; border:1px solid rgba(255,255,255,.14); background:transparent; color:#B4BAC3; font-size:14px; }
-  .chip[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:#04172E; font-weight:600; }
-  .note { margin-top:14px; padding:12px 14px; border-radius:14px; background:var(--card); border:1px solid var(--line); font-size:13px; color:var(--dim); }
-  .note.good { background:rgba(43,214,123,.08); border-color:rgba(43,214,123,.25); color:var(--text); }
-  .note.warn { background:rgba(242,85,90,.08); border-color:rgba(242,85,90,.3); color:var(--text); }
+  .with-btn .btn { height:48px; margin-top:0; padding:0 16px; }
+  .note { margin-top:14px; padding:12px 14px; border-radius:var(--r-lg); background:var(--fs-surface-1); border:1px solid var(--fs-outline); font-size:13px; color:var(--fs-text-2); }
   .code-boxes { display:flex; gap:8px; justify-content:center; margin:22px 0 4px; }
-  .code-input { text-align:center; font-size:28px; letter-spacing:.35em; font-weight:700; height:64px; }
+  .code-input { text-align:center; font:700 28px/1 var(--font-display); letter-spacing:.35em; height:64px; font-variant-numeric:tabular-nums; }
   .options { display:flex; flex-direction:column; gap:8px; margin-top:10px; }
-  .options button { text-align:left; min-height:48px; padding:10px 12px; border-radius:12px; border:1px solid var(--line); background:var(--card); color:var(--text); word-break:break-all; }
-  .busy { display:flex; flex-direction:column; align-items:center; text-align:center; padding:60px 10px; gap:14px; color:var(--dim); }
-  .spin { width:38px; height:38px; border-radius:50%; border:3px solid var(--line); border-top-color:var(--accent); animation:spin 1s linear infinite; }
-  @keyframes spin { to { transform:rotate(360deg); } }
+  .options button { text-align:left; min-height:48px; padding:10px 14px; border-radius:var(--r-md); border:1px solid var(--fs-outline); background:var(--fs-surface-1); color:var(--fs-text); word-break:break-all;
+                   transition:background-color var(--d-2) var(--ease), border-color var(--d-2) var(--ease), transform var(--d-1) var(--ease); }
+  .options button:hover { background:var(--fs-surface-3); border-color:var(--fs-outline-strong); }
+  .options button:active { transform:scale(.99); }
   /* Preview (design 6) */
-  .cover { margin-top:12px; aspect-ratio:16/9; border-radius:16px; background:#151922 center/cover no-repeat; border:1px solid var(--line); }
+  .cover { margin-top:12px; aspect-ratio:16/9; border-radius:var(--r-lg); background:var(--fs-art) center/cover no-repeat; border:1px solid var(--fs-outline); }
   .app { display:flex; gap:12px; align-items:center; margin-top:14px; }
-  .app img { width:56px; height:56px; border-radius:14px; background:#151922; object-fit:cover; flex:none; }
-  .app b { display:block; font-size:18px; } .app span { font-size:13px; color:var(--dim); }
-  .desc { margin:12px 0 0; color:var(--dim); white-space:pre-wrap; word-break:break-word; }
+  .app img { width:56px; height:56px; border-radius:15px; background:var(--fs-art); object-fit:cover; flex:none; }
+  .app b { display:block; font-size:18px; } .app span { font-size:13px; color:var(--fs-text-2); }
+  .desc { margin:12px 0 0; color:var(--fs-text-2); white-space:pre-wrap; word-break:break-word; }
   .tags { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
-  .tags span { font-size:12px; padding:4px 10px; border-radius:999px; background:rgba(61,155,255,.14); color:var(--accent); font-weight:600; }
+  .tags span { display:inline-flex; align-items:center; height:24px; padding:0 10px; border-radius:var(--r-full); font-size:12px; font-weight:600; background:var(--fs-primary-container); color:var(--fs-on-primary-container); }
   ul.checks { list-style:none; padding:0; margin:16px 0 0; display:flex; flex-direction:column; gap:8px; font-size:14px; }
-  ul.checks li::before { content:"✓"; color:var(--ok); font-weight:700; margin-right:8px; }
-  ul.checks li.pending::before { content:"•"; color:var(--mute); }
-  .big-code { font-size:44px; font-weight:700; letter-spacing:.06em; margin:6px 0; }
+  ul.checks li::before { content:"✓"; color:var(--fs-success); font-weight:700; margin-right:8px; }
+  ul.checks li.pending::before { content:"•"; color:var(--fs-text-3); }
+  .big-code { font:700 44px/1.1 var(--font-display); letter-spacing:.06em; margin:6px 0; font-variant-numeric:tabular-nums; }
   .center { text-align:center; }
-  .or { display:flex; align-items:center; gap:10px; color:var(--mute); font-size:13px; margin:18px 0 0; }
-  .or::before, .or::after { content:""; flex:1; height:1px; background:var(--line); }
-  .note a { color:var(--accent); }
-  [hidden] { display:none !important; }
+  .or { display:flex; align-items:center; gap:10px; color:var(--fs-text-3); font-size:13px; margin:18px 0 0; }
+  .or::before, .or::after { content:""; flex:1; height:1px; background:var(--fs-outline); }
+  .note a { color:var(--fs-primary); }
+  .btn { margin-top:22px; } .btn.ghost { margin-top:10px; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .note.good { background:var(--fs-success-container); border-color:rgba(43,214,123,.28); color:var(--fs-text); }
+  .note.warn { background:var(--fs-error-container); border-color:rgba(242,85,90,.32); color:var(--fs-text); }
+  .busy { display:flex; flex-direction:column; align-items:center; text-align:center; padding:60px 10px; gap:14px; color:var(--fs-text-2); }
 </style>
 </head>
 <body>
@@ -76,7 +62,7 @@
   </header>
 
   <!-- Connecting / errors that stop everything -->
-  <section id="v-busy" class="busy"><div class="spin"></div><div id="busy-text">Connecting to your TV…</div></section>
+  <section id="v-busy" class="busy"><div class="spinner"></div><div id="busy-text">Connecting to your TV…</div></section>
 
   <!-- No QR link: type the TV's code -->
   <section id="v-code" hidden>
@@ -84,9 +70,9 @@
     <p class="lead">On your TV, open FreeSail and choose <b>Post an app</b>. Type the 6-digit code it shows.</p>
     <input id="code" class="code-input" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000 000" aria-label="6-digit code">
     <div id="code-err" class="err center" hidden></div>
-    <button class="btn" id="code-go">Connect</button>
+    <button class="btn primary lg block" id="code-go">Connect</button>
     <div class="or"><span>or</span></div>
-    <button class="btn ghost" id="gh-in" type="button">Sign in with GitHub and post from here</button>
+    <button class="btn ghost lg block" id="gh-in" type="button">Sign in with GitHub and post from here</button>
     <p class="hint center">No TV needed. Your posts are saved to your GitHub sign-in.</p>
     <div id="signin-err" class="err center" hidden></div>
   </section>
@@ -99,7 +85,7 @@
       <label for="apk">APK link</label>
       <div class="with-btn">
         <input id="apk" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://… or github.com/owner/app">
-        <button class="small-btn" id="paste" type="button">Paste</button>
+        <button class="btn" id="paste" type="button">Paste</button>
       </div>
       <span class="hint">A direct .apk link, or a GitHub repo (we use its latest release).</span>
       <div id="e-source" class="err" hidden></div>
@@ -148,7 +134,7 @@
     </div>
 
     <div id="e-form" class="note warn" hidden></div>
-    <button class="btn" id="to-preview">Preview</button>
+    <button class="btn primary lg block" id="to-preview">Preview</button>
     <p class="hint center" style="margin-top:12px">We check every app with VirusTotal. The app file is shared with VirusTotal and its security partners, so don't submit anything private.</p>
   </section>
 
@@ -162,8 +148,8 @@
     <ul class="checks" id="p-checks"></ul>
     <div id="p-warn" class="note warn" hidden></div>
     <div id="e-publish" class="note warn" hidden></div>
-    <button class="btn" id="publish">Publish</button>
-    <button class="btn ghost" id="edit">Edit</button>
+    <button class="btn primary lg block" id="publish">Publish</button>
+    <button class="btn ghost lg block" id="edit">Edit</button>
     <p class="hint center" style="margin-top:12px">Every post is scanned for malware and checked by a person before it goes live.</p>
   </section>
 
@@ -180,7 +166,7 @@
   <section id="v-fatal" hidden>
     <h1 id="fatal-title">This link can't be used</h1>
     <p class="lead" id="fatal-text"></p>
-    <button class="btn ghost" id="use-code">Enter the code from your TV instead</button>
+    <button class="btn ghost lg block" id="use-code">Enter the code from your TV instead</button>
   </section>
 </main>
 
@@ -272,9 +258,9 @@ function submitCode() {
   var c = $("code").value.replace(/\D/g, "");
   $("code-err").hidden = true;
   if (c.length !== 6) { $("code-err").textContent = "The code has 6 digits."; $("code-err").hidden = false; return; }
-  $("code-go").disabled = true;
+  $("code-go").disabled = true; $("code-go").setAttribute("aria-busy", "true");
   call("/pair", {}, ["x-freesail-pair-code", c]).then(function (r) {
-    $("code-go").disabled = false;
+    $("code-go").disabled = false; $("code-go").removeAttribute("aria-busy");
     if (r.status === 200 && r.data.token) {
       token = r.data.token; sessionStorage.setItem("fs-pair", token); show("form", "1 of 2"); return;
     }
@@ -422,9 +408,9 @@ $("edit").onclick = function () {
   show("form", "1 of 2");
 };
 $("publish").onclick = function () {
-  $("publish").disabled = true; $("edit").disabled = true; $("e-publish").hidden = true;
+  $("publish").disabled = true; $("publish").setAttribute("aria-busy", "true"); $("edit").disabled = true; $("e-publish").hidden = true;
   call("/confirm", { post_id: draft.post_id }).then(function (r) {
-    $("publish").disabled = false; $("edit").disabled = false;
+    $("publish").disabled = false; $("publish").removeAttribute("aria-busy"); $("edit").disabled = false;
     if (r.status !== 200) {
       var e = firstError(r.data);
       if (e.code === "pairing_invalid") { lost(e.message); return; }
@@ -441,7 +427,7 @@ $("publish").onclick = function () {
     if (!token) {
       $("d-after").textContent = "";
       var mine = document.createElement("a"); mine.href = "../store/#/mine"; mine.textContent = "See your posts";
-      mine.style.color = "var(--accent)"; $("d-after").appendChild(mine);
+      mine.style.color = "var(--fs-primary)"; $("d-after").appendChild(mine);
     }
     sessionStorage.removeItem("fs-pair");
     show("done");

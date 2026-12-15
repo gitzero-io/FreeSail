@@ -11,142 +11,183 @@
 <meta property="og:image" content="https://gitzero-io.github.io/FreeSail/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../sails.png">
+<link rel="stylesheet" href="../css/fs.css">
 <style>
-  :root { --bg:#0B0D11; --panel:#12151B; --card:rgba(255,255,255,.05); --card2:rgba(255,255,255,.08); --line:rgba(255,255,255,.10);
-          --text:#E8EAED; --dim:#9AA3AE; --mute:#7C8592; --accent:#3D9BFF; --ok:#2BD67B; --warn:#F5B740; --bad:#F2555A; }
-  * { box-sizing:border-box; }
-  html { -webkit-text-size-adjust:100%; background:var(--bg); }
-  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
-  a { color:inherit; }
-  button { font:inherit; cursor:pointer; }
-  [hidden] { display:none !important; }
+  /* Store layout. Tokens, buttons, fields, chips, states and motion: ../css/fs.css */
   .wrap { max-width:1200px; margin:0 auto; padding:0 24px; }
 
-  /* Top bar */
-  .top { position:sticky; top:0; z-index:5; background:rgba(11,13,17,.88); backdrop-filter:blur(12px); border-bottom:1px solid var(--line); }
-  .top .wrap { display:flex; align-items:center; gap:18px; height:64px; }
-  .brand { display:flex; align-items:center; gap:9px; text-decoration:none; font-weight:700; font-size:18px; flex:none; }
+  /* ---- Top bar: gains a shadow once the page scrolls under it. */
+  .top { position:sticky; top:0; z-index:10; background:rgba(11,13,17,.84); -webkit-backdrop-filter:saturate(1.4) blur(14px); backdrop-filter:saturate(1.4) blur(14px);
+         border-bottom:1px solid var(--fs-outline-faint); transition:box-shadow var(--d-2) var(--ease), border-color var(--d-2) var(--ease); }
+  .top.scrolled { box-shadow:var(--e-2); border-bottom-color:var(--fs-outline); }
+  .top .wrap { display:flex; align-items:center; gap:20px; height:64px; }
+  .brand { display:flex; align-items:center; gap:10px; text-decoration:none; font:700 19px/1 var(--font-display); letter-spacing:-.01em; flex:none; border-radius:var(--r-sm); }
   .brand img { width:30px; height:30px; border-radius:8px; background:#000; }
-  .brand i { font-style:normal; color:var(--accent); }
-  nav { display:flex; gap:4px; flex:1; }
-  nav a { text-decoration:none; color:var(--dim); padding:8px 14px; border-radius:999px; font-weight:500; white-space:nowrap; }
-  nav a:hover { color:var(--text); background:var(--card); }
-  nav a.on { color:var(--text); background:var(--card2); }
+  .brand i { font-style:normal; color:var(--fs-primary); }
+  /* Navigation: one indicator glides to the current page. */
+  .top nav { position:relative; display:flex; gap:2px; flex:1; align-items:center; }
+  .top nav a { position:relative; z-index:1; display:inline-flex; align-items:center; height:38px; padding:0 14px; border-radius:var(--r-full);
+          text-decoration:none; color:var(--fs-text-2); font-weight:500; white-space:nowrap;
+          transition:color var(--d-2) var(--ease), background-color var(--d-2) var(--ease); }
+  .top nav a:hover { color:var(--fs-text); background:var(--fs-surface-1); }
+  .top nav a:focus-visible, .tabs a:focus-visible { outline-offset:-2px; }   /* inside: the strip scrolls, and would crop it */
+  .top nav a.on { color:var(--fs-text); font-weight:600; }
+  .top nav a.on:hover { background:transparent; }
+  .top nav .ind { position:absolute; left:0; top:50%; height:38px; margin-top:-19px; width:0; border-radius:var(--r-full); background:var(--fs-surface-3);
+             opacity:0; pointer-events:none; transition:transform var(--d-3) var(--ease), width var(--d-3) var(--ease), opacity var(--d-2) var(--ease); }
+  .top nav .ind::after { content:""; position:absolute; left:50%; bottom:4px; width:16px; height:3px; margin-left:-8px; border-radius:3px; background:var(--fs-primary); }
   .right { display:flex; gap:10px; align-items:center; flex:none; }
-  .pill { height:38px; padding:0 16px; border-radius:999px; border:1px solid var(--line); background:var(--card); color:var(--text);
-          display:inline-flex; align-items:center; gap:8px; text-decoration:none; font-weight:600; font-size:14px; white-space:nowrap; }
-  .pill.blue { background:var(--accent); border-color:var(--accent); color:#04172E; }
-  .pill img { width:22px; height:22px; border-radius:50%; }
-  .tvnote { background:rgba(61,155,255,.08); border-bottom:1px solid rgba(61,155,255,.18); font-size:13.5px; color:var(--dim); }
-  .tvnote .wrap { padding-top:9px; padding-bottom:9px; }
-  .tvnote b { color:var(--text); } .tvnote a { color:var(--accent); }
+  .pill { height:38px; padding:0 16px; border-radius:var(--r-full); font-size:14px; }
+  .pill img { width:22px; height:22px; border-radius:50%; margin-left:-6px; }
+  #me.confirm { background:var(--fs-error-container); border-color:rgba(242,85,90,.45); }
+  .tvnote { background:linear-gradient(90deg, rgba(61,155,255,.10), rgba(61,155,255,.03)); border-bottom:1px solid rgba(61,155,255,.15); font-size:13.5px; color:var(--fs-text-2); }
+  .tvnote .wrap { padding-top:10px; padding-bottom:10px; }
+  .tvnote b { color:var(--fs-text); font-weight:600; }
+  .tvnote a { color:var(--fs-primary); font-weight:600; text-decoration:none; margin-left:4px; }
+  .tvnote a:hover { text-decoration:underline; text-underline-offset:3px; }
 
-  main { padding:28px 0 60px; min-height:60vh; }
-  h1 { font-size:34px; line-height:1.15; letter-spacing:-.02em; margin:0; }
-  h2 { font-size:20px; margin:36px 0 14px; letter-spacing:-.01em; }
-  .sub { color:var(--dim); margin:6px 0 0; }
+  main { padding:32px 0 72px; min-height:60vh; }
+  h1 { font-size:36px; margin:0; }
+  h2 { font-size:22px; margin:44px 0 16px; }
+  .sub { color:var(--fs-text-2); margin:6px 0 0; }
   .head { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+  .section { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin:44px 0 16px; }
+  .section h2 { margin:0; }
+  .more { color:var(--fs-primary); font-weight:600; font-size:14px; text-decoration:none; border-radius:var(--r-xs); white-space:nowrap; }
+  .more:hover { text-decoration:underline; text-underline-offset:3px; }
 
-  /* Hero */
-  .hero { position:relative; overflow:hidden; display:flex; gap:28px; align-items:center; padding:32px; border-radius:24px;
-          background:var(--panel); border:1px solid var(--line); text-decoration:none; min-height:280px; }
-  .hero .bg { position:absolute; inset:0; background:center/cover no-repeat; opacity:.28; filter:blur(2px); }
-  .hero::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg, var(--panel) 30%, rgba(18,21,27,.4)); }
-  .hero > * { position:relative; z-index:1; }
-  .hero .eyebrow { color:var(--accent); font-size:13px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
-  .hero h1 { font-size:44px; margin:8px 0; }
-  .hero p { color:var(--dim); max-width:620px; margin:0; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
-  .hero .icon { width:132px; height:132px; border-radius:30px; flex:none; background:#151922; object-fit:cover; }
+  /* ---- Featured app */
+  .hero { position:relative; overflow:hidden; isolation:isolate; display:flex; gap:32px; align-items:center; padding:40px; min-height:300px;
+          border-radius:var(--r-2xl); background:var(--fs-panel); border:1px solid var(--fs-outline); text-decoration:none;
+          transition:border-color var(--d-2) var(--ease), box-shadow var(--d-3) var(--ease); }
+  .hero:hover { border-color:var(--fs-outline-strong); box-shadow:var(--e-3); }
+  .hero .bg { position:absolute; inset:-8px; z-index:-2; background:center/cover no-repeat; opacity:.3; filter:blur(3px);
+              transition:transform 1.2s var(--ease), opacity var(--d-4) var(--ease); }
+  .hero:hover .bg { transform:scale(1.04); opacity:.36; }
+  .hero::after { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(90deg, var(--fs-panel) 32%, rgba(18,21,27,.35)); }
+  .hero > div { min-width:0; }
+  .hero h1 { font-size:48px; margin:10px 0; }
+  .hero p { color:var(--fs-text-2); font-size:16px; max-width:620px; margin:0; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+  .hero .icon { width:140px; height:140px; border-radius:38px; flex:none; object-fit:cover; margin-left:auto; box-shadow:var(--e-3); }
+  .hero .cta { margin-top:22px; pointer-events:none; }
+  .hero:hover .cta { background:var(--fs-primary-hover); border-color:var(--fs-primary-hover); }
 
-  /* Tiles */
-  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:14px; }
-  .tile { display:flex; gap:14px; align-items:center; padding:14px; border-radius:18px; background:var(--card); border:1px solid var(--line);
-          text-decoration:none; transition:background .15s, border-color .15s; min-width:0; }
-  .tile:hover { background:var(--card2); border-color:rgba(255,255,255,.2); }
-  .tile img { width:60px; height:60px; border-radius:15px; background:#151922; object-fit:cover; flex:none; }
-  .tile b { display:block; font-size:15.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .tile .dev { font-size:13px; color:var(--mute); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  /* ---- App tiles */
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:12px; }
+  .tile { display:flex; gap:14px; align-items:center; min-width:0; padding:14px; border-radius:var(--r-lg);
+          background:var(--fs-surface-1); border:1px solid var(--fs-outline-faint); text-decoration:none; }
+  .tile .art { width:60px; height:60px; border-radius:16px; object-fit:cover; flex:none; }
   .tile > div { min-width:0; }
-  .meta { display:flex; gap:12px; font-size:13px; font-weight:600; margin-top:3px; flex-wrap:wrap; }
-  .likes { color:var(--accent); } .good { color:var(--ok); } .bad { color:var(--bad); } .quiet { color:var(--mute); font-weight:400; }
+  .tile b, .rowl b, .post b { display:block; font-size:15.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tile .dev { font-size:13px; color:var(--fs-text-3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .meta { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-top:4px; font-size:13px; font-weight:600; }
+  .likes { color:var(--fs-primary); } .good { color:var(--fs-success); } .bad { color:var(--fs-error); } .quiet { color:var(--fs-text-3); font-weight:400; }
 
-  /* Leaderboard rows */
-  .tabs { display:flex; gap:4px; padding:4px; border-radius:999px; background:var(--card); border:1px solid var(--line); }
-  .tabs a { text-decoration:none; padding:7px 16px; border-radius:999px; color:var(--dim); font-weight:600; font-size:14px; }
-  .tabs a.on { background:var(--accent); color:#04172E; }
-  .rows { display:flex; flex-direction:column; gap:8px; margin-top:20px; }
-  .rowl { display:grid; grid-template-columns:44px 56px 1fr auto; gap:14px; align-items:center; padding:12px 16px; border-radius:16px;
-          background:var(--card); border:1px solid var(--line); text-decoration:none; }
-  .rowl:hover { background:var(--card2); }
-  .rowl .rank { font-size:20px; font-weight:800; color:var(--mute); text-align:center; }
-  .rowl:nth-child(-n+3) .rank { color:var(--accent); }
-  .rowl img { width:56px; height:56px; border-radius:14px; background:#151922; object-fit:cover; }
-  .rowl .num { text-align:right; font-weight:700; color:var(--accent); } .rowl .num span { display:block; font-size:12px; color:var(--mute); font-weight:400; }
+  /* ---- Charts */
+  .tabs { display:flex; gap:2px; padding:4px; border-radius:var(--r-full); background:var(--fs-surface-1); border:1px solid var(--fs-outline-faint); }
+  .tabs a { display:inline-flex; align-items:center; height:34px; padding:0 16px; border-radius:var(--r-full); white-space:nowrap;
+            text-decoration:none; color:var(--fs-text-2); font-weight:600; font-size:14px;
+            transition:color var(--d-2) var(--ease), background-color var(--d-2) var(--ease); }
+  .tabs a:hover { color:var(--fs-text); background:var(--fs-surface-2); }
+  .tabs a.on { background:var(--fs-primary-container); color:var(--fs-on-primary-container); }
+  .rows { display:flex; flex-direction:column; gap:8px; margin-top:24px; }
+  .rowl { display:grid; grid-template-columns:44px 56px minmax(0,1fr) auto; gap:16px; align-items:center; padding:12px 18px; border-radius:var(--r-lg);
+          background:var(--fs-surface-1); border:1px solid var(--fs-outline-faint); text-decoration:none; }
+  .rowl .rank { font:700 22px/1 var(--font-display); color:var(--fs-text-3); text-align:center; font-variant-numeric:tabular-nums; }
+  .rowl:nth-child(-n+3) .rank { color:var(--fs-primary); }
+  .rowl .art, .post .art { width:56px; height:56px; border-radius:15px; object-fit:cover; }
+  .rowl .num { text-align:right; font-weight:700; color:var(--fs-primary); font-variant-numeric:tabular-nums; }
+  .rowl .num span { display:block; font-size:12px; color:var(--fs-text-3); font-weight:400; }
 
-  /* Browse */
-  .search { display:flex; gap:10px; margin-top:20px; }
-  .search input { flex:1; height:48px; border-radius:14px; border:1px solid var(--line); background:var(--card); color:var(--text); padding:0 16px; font:inherit; font-size:16px; outline:none; }
-  .search input:focus { border-color:var(--accent); }
-  .chips { display:flex; gap:8px; flex-wrap:wrap; margin:14px 0 20px; }
-  .chip { height:34px; padding:0 14px; border-radius:999px; border:1px solid var(--line); background:transparent; color:var(--dim); font-size:14px; }
-  .chip.on { background:var(--accent); border-color:var(--accent); color:#04172E; font-weight:600; }
+  /* ---- Browse */
+  .search { margin-top:24px; }
+  .search input { height:52px; border-radius:var(--r-full); padding-left:50px;
+    background:var(--fs-surface-1) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%237C8592' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='9' cy='9' r='6'/%3E%3Cpath d='m14 14 4 4'/%3E%3C/svg%3E") 20px center no-repeat; }
+  .search input:focus { background-color:var(--fs-surface-2); }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; margin:16px 0 12px; }
+  .count { color:var(--fs-text-3); font-size:13px; margin:0 0 14px; min-height:20px; }
 
-  /* App page */
-  .app { display:grid; grid-template-columns:minmax(0,1fr) 360px; gap:28px; align-items:start; }
-  .back { display:inline-block; color:var(--dim); text-decoration:none; margin-bottom:14px; font-size:14px; }
-  .cover { width:100%; aspect-ratio:16/9; object-fit:cover; border-radius:20px; border:1px solid var(--line); background:#151922; display:block; }
-  .apphead { display:flex; gap:18px; align-items:center; margin-top:20px; }
-  .apphead img { width:88px; height:88px; border-radius:22px; background:#151922; object-fit:cover; flex:none; }
-  .apphead h1 { word-break:break-word; }
-  .tags { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
-  .tags a { font-size:12px; padding:4px 10px; border-radius:999px; background:rgba(61,155,255,.14); color:var(--accent); font-weight:600; text-decoration:none; }
-  .desc { color:var(--dim); white-space:pre-wrap; word-break:break-word; margin:18px 0 0; }
-  .shots { display:flex; gap:12px; overflow-x:auto; padding-bottom:6px; }
-  .shots a { flex:none; }
-  .shots img { height:180px; aspect-ratio:16/9; object-fit:cover; border-radius:14px; border:1px solid var(--line); background:#151922; display:block; }
-  .box { padding:20px; border-radius:20px; background:var(--card); border:1px solid var(--line); margin-bottom:14px; }
-  .box h3 { margin:0 0 8px; font-size:13px; letter-spacing:.1em; text-transform:uppercase; color:var(--accent); }
-  .box p { margin:6px 0 0; color:var(--dim); font-size:14px; }
-  .box .code { font-size:40px; font-weight:800; letter-spacing:.08em; margin:4px 0; }
-  .box dl { display:grid; grid-template-columns:auto 1fr; gap:6px 14px; margin:8px 0 0; font-size:14px; }
-  .box dt { color:var(--mute); } .box dd { margin:0; word-break:break-all; }
-  .btn { display:flex; align-items:center; justify-content:center; width:100%; height:46px; border-radius:13px; border:1px solid var(--line);
-         background:var(--card2); color:var(--text); font-weight:600; text-decoration:none; margin-top:12px; }
-  .btn.blue { background:var(--accent); border-color:var(--accent); color:#04172E; font-weight:700; }
-  .bar { height:8px; border-radius:99px; background:var(--card2); overflow:hidden; margin-top:10px; }
-  .bar i { display:block; height:100%; background:var(--ok); }
-  .reports { display:flex; flex-direction:column; gap:10px; }
-  .report { padding:12px 14px; border-radius:14px; background:var(--card); border:1px solid var(--line); font-size:14px; }
-  .report b { margin-right:8px; } .report span { color:var(--mute); font-size:13px; } .report p { margin:4px 0 0; color:var(--dim); white-space:pre-wrap; word-break:break-word; }
+  /* ---- App page */
+  .app { display:grid; grid-template-columns:minmax(0,1fr) 360px; gap:32px; align-items:start; }
+  .back { display:inline-flex; align-items:center; gap:6px; height:32px; padding:0 12px 0 8px; margin:0 0 16px -8px; border-radius:var(--r-full);
+          color:var(--fs-text-2); text-decoration:none; font-size:14px; font-weight:500; transition:background-color var(--d-2) var(--ease), color var(--d-2) var(--ease); }
+  .back:hover { background:var(--fs-surface-2); color:var(--fs-text); }
+  .cover { width:100%; aspect-ratio:16/9; object-fit:cover; border-radius:var(--r-xl); border:1px solid var(--fs-outline-faint); display:block; }
+  .apphead { display:flex; gap:20px; align-items:center; margin-top:24px; }
+  .apphead .art { width:88px; height:88px; border-radius:24px; object-fit:cover; flex:none; box-shadow:var(--e-2); }
+  .apphead h1 { font-size:34px; word-break:break-word; }
+  .tags { display:flex; gap:6px; flex-wrap:wrap; margin-top:14px; }
+  .desc { color:var(--fs-text-2); font-size:15.5px; line-height:1.65; max-width:72ch; white-space:pre-wrap; word-break:break-word; margin:20px 0 0; }
+  .shots { display:flex; gap:12px; padding-bottom:6px; scroll-snap-type:x mandatory; }
+  .shots a { flex:none; display:block; overflow:hidden; border-radius:var(--r-lg); scroll-snap-align:start; }
+  .shots img { height:180px; aspect-ratio:16/9; object-fit:cover; display:block; border-radius:var(--r-lg); border:1px solid var(--fs-outline-faint); }
+  .shots a:hover img { transform:scale(1.03); }
+  aside { position:sticky; top:88px; }
+  .box { padding:22px; border-radius:var(--r-xl); background:var(--fs-surface-1); border:1px solid var(--fs-outline-faint); margin-bottom:16px; }
+  .box h3 { margin:0 0 10px; font:700 12px/1.3 var(--font-body); letter-spacing:.12em; text-transform:uppercase; color:var(--fs-primary); }
+  .box p { margin:8px 0 0; color:var(--fs-text-2); font-size:14px; }
+  .box p b { color:var(--fs-text); font-weight:600; }
+  .code { display:inline-flex; align-items:center; gap:10px; margin:8px 0 2px -8px; padding:2px 8px; border:0; border-radius:var(--r-md); background:transparent;
+          font:700 44px/1.1 var(--font-display); letter-spacing:.06em; font-variant-numeric:tabular-nums; color:var(--fs-text);
+          transition:background-color var(--d-2) var(--ease); }
+  .code::after { content:"Copy"; font:600 12px/1 var(--font-body); letter-spacing:0; color:var(--fs-text-3); opacity:0; transition:opacity var(--d-2) var(--ease); }
+  .code:hover { background:var(--fs-surface-2); } .code:hover::after, .code:focus-visible::after { opacity:1; }
+  .box .btn { margin-top:16px; }
+  .box dl { display:grid; grid-template-columns:auto 1fr; gap:8px 16px; margin:4px 0 0; font-size:14px; }
+  .box dt { color:var(--fs-text-3); } .box dd { margin:0; word-break:break-all; }
+  .bar { height:8px; border-radius:var(--r-full); background:var(--fs-surface-2); overflow:hidden; margin-top:12px; max-width:520px; }
+  .bar i { display:block; height:100%; width:0; border-radius:inherit; background:var(--fs-success); transition:width 700ms var(--ease-in); }
+  .bar.low i { background:var(--fs-error); }
+  .reports { display:flex; flex-direction:column; gap:10px; margin-top:16px; }
+  .report { padding:14px 16px; border-radius:var(--r-lg); background:var(--fs-surface-1); border:1px solid var(--fs-outline-faint); font-size:14px; }
+  .report .kind { display:inline-flex; align-items:center; height:22px; padding:0 9px; margin-right:10px; border-radius:var(--r-full); font-size:12px; font-weight:700; }
+  .report .kind.good { background:var(--fs-success-container); } .report .kind.bad { background:var(--fs-error-container); }
+  .report span { color:var(--fs-text-3); font-size:13px; }
+  .report p { margin:8px 0 0; color:var(--fs-text-2); white-space:pre-wrap; word-break:break-word; }
 
-  /* My posts */
-  .post { display:grid; grid-template-columns:56px 1fr auto; gap:14px; align-items:center; padding:14px 16px; border-radius:16px; background:var(--card); border:1px solid var(--line); }
-  .post img { width:56px; height:56px; border-radius:14px; background:#151922; object-fit:cover; }
-  .post .why { font-size:13px; color:var(--dim); margin-top:2px; }
-  .status { font-size:12.5px; font-weight:700; padding:4px 10px; border-radius:999px; white-space:nowrap; }
-  .s-live { background:rgba(43,214,123,.14); color:var(--ok); } .s-review { background:rgba(245,183,64,.14); color:var(--warn); }
-  .s-rejected, .s-removed { background:rgba(242,85,90,.14); color:var(--bad); }
+  /* ---- My posts */
+  .post { display:grid; grid-template-columns:56px minmax(0,1fr) auto; gap:14px; align-items:center; padding:14px 18px; border-radius:var(--r-lg);
+          background:var(--fs-surface-1); border:1px solid var(--fs-outline-faint); text-decoration:none; }
+  .post .why { font-size:13px; color:var(--fs-text-2); margin-top:2px; }
+  .status { display:inline-flex; align-items:center; height:26px; padding:0 10px; border-radius:var(--r-full); font-size:12.5px; font-weight:700; white-space:nowrap; }
+  .s-live { background:var(--fs-success-container); color:var(--fs-success); } .s-review { background:var(--fs-warning-container); color:var(--fs-warning); }
+  .s-rejected, .s-removed { background:var(--fs-error-container); color:var(--fs-error); }
 
-  .empty { text-align:center; color:var(--dim); padding:60px 20px; }
-  .empty .btn { width:auto; display:inline-flex; padding:0 22px; }
-  .loading { color:var(--mute); padding:60px 0; text-align:center; }
-  footer { border-top:1px solid var(--line); color:var(--mute); font-size:13px; padding:22px 0 40px; }
-  footer a { color:var(--dim); }
+  /* ---- Placeholders while a page loads: the shape of what's coming. */
+  .sk-hero { height:300px; border-radius:var(--r-2xl); }
+  .sk-card { display:flex; gap:14px; align-items:center; padding:14px; border-radius:var(--r-lg); background:var(--fs-surface-1); border:1px solid var(--fs-outline-faint); }
+  .sk-card .sk-art { width:60px; height:60px; border-radius:16px; flex:none; }
+  .sk-card .sk-lines { flex:1; }
+  .sk-line { height:12px; border-radius:6px; margin:7px 0; }
+  .sk-title { height:30px; width:220px; border-radius:8px; }
 
+  footer { border-top:1px solid var(--fs-outline-faint); color:var(--fs-text-3); font-size:13px; line-height:1.6; padding:28px 0 48px; }
+  footer a { color:var(--fs-text-2); text-underline-offset:3px; } footer a:hover { color:var(--fs-text); }
+
+  /* ---- Tablet */
+  @media (max-width: 1024px) { .app { grid-template-columns:minmax(0,1fr) 320px; } .hero h1 { font-size:42px; } }
   @media (max-width: 900px) {
-    .app { grid-template-columns:1fr; }
-    .top .wrap { flex-wrap:wrap; height:auto; padding-top:10px; padding-bottom:8px; gap:8px 12px; }
-    nav { order:3; flex-basis:100%; overflow-x:auto; }
+    .app { grid-template-columns:1fr; } aside { position:static; }
+    .top .wrap { flex-wrap:wrap; height:auto; padding-top:10px; padding-bottom:6px; gap:6px 12px; }
+    .top nav { order:3; flex-basis:100%; margin:0 -8px; padding:0 8px; }
     .right { margin-left:auto; }
-    .hero { flex-direction:column-reverse; align-items:flex-start; padding:22px; }
-    .hero h1 { font-size:32px; } .hero .icon { width:88px; height:88px; border-radius:22px; }
+    .hero { flex-direction:column-reverse; align-items:flex-start; padding:24px; gap:20px; min-height:0; }
+    .hero::after { background:linear-gradient(0deg, var(--fs-panel) 45%, rgba(18,21,27,.5)); }
+    .hero h1 { font-size:34px; } .hero .icon { width:88px; height:88px; border-radius:24px; margin-left:0; }
+    .sk-hero { height:340px; }
   }
+  /* ---- Phone: one column, larger touch targets, nothing squeezed. */
   @media (max-width: 560px) {
     .wrap { padding:0 16px; }
-    h1 { font-size:28px; }
-    .right .pill.post-btn span { display:none; }
-    .rowl { grid-template-columns:30px 48px 1fr auto; gap:10px; padding:10px 12px; } .rowl img { width:48px; height:48px; }
-    .grid { grid-template-columns:1fr; }
+    main { padding-top:24px; }
+    h1 { font-size:30px; } h2, .section h2 { font-size:20px; } .section, h2 { margin-top:36px; }
+    .right .post-btn { width:38px; padding:0; } .right .post-btn span { display:none; }
+    .grid { grid-template-columns:1fr; gap:8px; }
+    .rowl { grid-template-columns:28px 48px minmax(0,1fr) auto; gap:12px; padding:10px 12px; } .rowl .art { width:48px; height:48px; border-radius:13px; }
+    .head { align-items:stretch; } .tabs { width:100%; } .tabs a { flex:1; justify-content:center; padding:0 10px; }
+    .apphead h1 { font-size:28px; } .apphead .art { width:72px; height:72px; border-radius:20px; }
+    .shots img { height:150px; }
+    .code { font-size:38px; }
   }
 </style>
 </head>
@@ -155,16 +196,17 @@
 <header class="top">
   <div class="wrap">
     <a class="brand" href="#/"><img src="../sails.png" alt=""><span>Free<i>Sail</i></span></a>
-    <nav id="nav">
+    <nav id="nav" class="scroll-x" aria-label="Store">
+      <span class="ind" aria-hidden="true"></span>
       <a href="#/" data-r="home">Home</a>
       <a href="#/top/week" data-r="top">Charts</a>
       <a href="#/browse" data-r="browse">Browse</a>
       <a href="#/mine" data-r="mine">My posts</a>
     </nav>
     <div class="right">
-      <a class="pill blue post-btn" href="../post/">+<span> Post an app</span></a>
-      <button class="pill" id="signin" type="button" hidden>Sign in</button>
-      <button class="pill" id="me" type="button" hidden title="Sign out"></button>
+      <a class="btn blue pill post-btn" href="../post/" aria-label="Post an app">+<span> Post an app</span></a>
+      <button class="btn pill" id="signin" type="button" hidden>Sign in</button>
+      <button class="btn pill" id="me" type="button" hidden title="Sign out"></button>
     </div>
   </div>
 </header>
@@ -173,13 +215,14 @@
   <a href="../">How to install</a>
 </div></div>
 
-<main><div class="wrap" id="view"><div class="loading">Loading…</div></div></main>
+<main><div class="wrap" id="view" aria-live="polite" aria-busy="true"></div></main>
 
 <footer><div class="wrap">
   FreeSail is a community app store for Android TV and Google TV. It lists and installs apps; it doesn't host or stream any videos, films or TV.
   Apps are posted by people, not checked by Google. <a href="https://github.com/gitzero-io/FreeSail">Source on GitHub</a>
 </div></footer>
 
+<script src="../js/ui.js"></script>
 <script src="../js/session.js"></script>
 <script>
 "use strict";
@@ -244,6 +287,8 @@ function img(u) {
   return /^https:\/\//.test(u) ? u : "";
 }
 function icon(u) { return img(u) || "../sails.png"; }
+// App artwork: fades in once loaded (ui.js), lazy below the fold.
+function art(src, cls, eager) { return h("img", { class: "art" + (cls ? " " + cls : ""), src: src, alt: "", loading: eager ? null : "lazy", decoding: "async" }); }
 function count(n) { n = n || 0; return n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e5 ? Math.round(n / 1e3) + "k" : n.toLocaleString("en-US"); }
 function mb(b) { return b ? (b / 1048576).toFixed(b < 10485760 ? 1 : 0) + " MB" : ""; }
 function ago(iso) {
@@ -253,7 +298,7 @@ function ago(iso) {
   for (var i = 0; i < u.length; i++) if (s >= u[i][0]) { var n = Math.floor(s / u[i][0]); return n + " " + u[i][1] + (n > 1 ? "s" : "") + " ago"; }
   return "just now";
 }
-var ANDROID = { 21:"5.0", 22:"5.1", 23:"6.0", 24:"7.0", 25:"7.1", 26:"8.0", 27:"8.1", 28:"9", 29:"10", 30:"11", 31:"12", 32:"12L", 33:"13", 34:"14", 35:"15", 36:"16" };
+var ANDROID = { 16:"4.1", 17:"4.2", 18:"4.3", 19:"4.4", 20:"4.4W", 21:"5.0", 22:"5.1", 23:"6.0", 24:"7.0", 25:"7.1", 26:"8.0", 27:"8.1", 28:"9", 29:"10", 30:"11", 31:"12", 32:"12L", 33:"13", 34:"14", 35:"15", 36:"16" };
 var SENSITIVE = { RECORD_AUDIO:"use the microphone", CAMERA:"use the camera", ACCESS_FINE_LOCATION:"see your precise location",
   ACCESS_COARSE_LOCATION:"see your approximate location", READ_CONTACTS:"read your contacts", READ_EXTERNAL_STORAGE:"read files on shared storage",
   WRITE_EXTERNAL_STORAGE:"change files on shared storage", MANAGE_EXTERNAL_STORAGE:"manage all files", READ_MEDIA_IMAGES:"read your photos",
@@ -290,19 +335,41 @@ function loadAll() {
 
 // ---- Shared pieces
 function tile(a) {
-  return h("a", { class: "tile", href: "#/app/" + a.short_code },
-    h("img", { src: icon(a.icon_url), alt: "", loading: "lazy" }),
+  return h("a", { class: "tile lift", href: "#/app/" + a.short_code },
+    art(icon(a.icon_url)),
     h("div", null, h("b", { text: a.name }), h("div", { class: "dev", text: a.developer_name || "" }),
       h("div", { class: "meta" }, h("span", { class: "likes", text: "♥ " + count(a.like_count) }), working(a.working_pct))));
 }
 function grid(list) { return h("div", { class: "grid" }, list.map(tile)); }
+// Empty, error and "not found" pages share one shape: icon, title, a line, actions.
+function state(icon, title, text, actions, kind) {
+  return h("div", { class: "state" + (kind ? " " + kind : "") },
+    h("div", { class: "state-icon", "aria-hidden": "true", text: icon }), h("h2", { text: title }),
+    text ? h("p", { text: text }) : null, actions && actions.length ? h("div", { class: "actions" }, actions) : null);
+}
 function failed(retry) {
-  return h("div", { class: "empty" }, h("p", { text: "Couldn't reach FreeSail. Check your connection." }),
-    h("button", { class: "btn", type: "button", text: "Try again", onclick: retry }));
+  var b = h("button", { class: "btn primary", type: "button", text: "Try again", onclick: function () { b.setAttribute("aria-busy", "true"); retry(); } });
+  return state("!", "Couldn't reach FreeSail", "Check your connection and try again.", [b], "error");
+}
+// Placeholders in the shape of what's loading.
+function skCard() { return h("div", { class: "sk-card", "aria-hidden": "true" }, h("div", { class: "skeleton sk-art" }),
+  h("div", { class: "sk-lines" }, h("div", { class: "skeleton sk-line", style: "width:62%" }), h("div", { class: "skeleton sk-line", style: "width:38%" }))); }
+function skGrid(n) { var a = []; for (var i = 0; i < n; i++) a.push(skCard()); return h("div", { class: "grid" }, a); }
+function skRows(n) { var a = []; for (var i = 0; i < n; i++) a.push(skCard()); return h("div", { class: "rows" }, a); }
+function skeleton(r) {
+  if (r === "home") return h("div", null, h("div", { class: "skeleton sk-hero" }), h("div", { class: "section" }, h("div", { class: "skeleton sk-title" })), skGrid(8));
+  if (r === "top" || r === "mine") return h("div", null, h("div", { class: "skeleton sk-title" }), skRows(6));
+  if (r === "app") return h("div", { class: "app" }, h("div", null, h("div", { class: "skeleton", style: "aspect-ratio:16/9;border-radius:20px" }),
+    h("div", { class: "skeleton sk-title", style: "margin-top:24px;width:280px" }), h("div", { class: "skeleton sk-line", style: "width:90%;margin-top:20px" }),
+    h("div", { class: "skeleton sk-line", style: "width:75%" })), h("div", { class: "skeleton", style: "height:260px;border-radius:20px" }));
+  return skGrid(8);
 }
 var view = document.getElementById("view");
 var seq = 0;   // a slow answer for a page you've already left is dropped
-function put(n, el) { if (n === seq) { view.textContent = ""; view.appendChild(el); } }
+function put(n, el) {
+  if (n !== seq) return;
+  view.textContent = ""; el.classList.add("enter"); view.appendChild(el); view.setAttribute("aria-busy", "false");
+}
 
 // ---- Pages
 function home(n) {
@@ -316,21 +383,23 @@ function home(n) {
     var fresh = r[2].slice().sort(function (a, b) { return Date.parse(b.listed_at || 0) - Date.parse(a.listed_at || 0); }).slice(0, 8);
     var first = top[0];
     var full = first && r[2].filter(function (a) { return a.short_code === first.short_code; })[0];
-    if (!first) { put(n, h("div", { class: "empty", text: "No apps yet. Be the first to post one." })); return; }
+    if (!first) { put(n, state("⛵", "No apps yet", "Be the first to post one.", [h("a", { class: "btn primary", href: "../post/", text: "Post an app" })])); return; }
     put(n, h("div", null,
-      h("a", { class: "hero", href: "#/app/" + first.short_code },
+      h("a", { class: "hero", href: "#/app/" + first.short_code, "aria-label": first.name + ": see the app" },
         h("div", { class: "bg", style: img(first.cover_url) ? 'background-image:url("' + img(first.cover_url).replace(/"/g, "%22") + '")' : null }),
         h("div", null,
-          h("div", { class: "eyebrow", text: week.length ? "#1 this week" : "Most liked" }),
+          h("div", { class: "overline", text: week.length ? "#1 this week" : "Most liked" }),
           h("h1", { text: first.name }),
           h("p", { text: (full && full.description) || first.developer_name || "" }),
           h("div", { class: "meta", style: "margin-top:14px;font-size:15px" },
             h("span", { class: "likes", text: "♥ " + count(first.like_count) + " likes" }), working(first.working_pct),
-            h("span", { class: "quiet", text: "Code " + first.short_code }))),
-        h("img", { class: "icon", src: icon(first.icon_url), alt: "" })),
-      h("h2", { text: week.length ? "Top this week" : "Most liked" }), grid(top.slice(0, 8)),
-      h("h2", { text: "Just added" }), grid(fresh),
-      h("p", { style: "margin-top:28px" }, h("a", { href: "#/browse", class: "likes", text: "See all " + r[2].length + " apps →" }))));
+            h("span", { class: "quiet", text: "Code " + first.short_code })),
+          h("span", { class: "btn blue cta", "aria-hidden": "true", text: "See the app" })),
+        art(icon(first.icon_url), "icon", true)),
+      h("div", { class: "section" }, h("h2", { text: week.length ? "Top this week" : "Most liked" }), h("a", { class: "more", href: "#/top/" + (week.length ? "week" : "all"), text: "Charts →" })),
+      grid(top.slice(0, 8)),
+      h("div", { class: "section" }, h("h2", { text: "Just added" }), h("a", { class: "more", href: "#/browse", text: "All " + r[2].length + " apps →" })),
+      grid(fresh)));
   }).catch(function () { put(n, failed(route)); });
 }
 
@@ -339,17 +408,19 @@ function leaderboard(n, period) {
   if (!PERIODS.some(function (p) { return p[0] === period; })) period = "week";
   var head = h("div", { class: "head" },
     h("div", null, h("h1", { text: "Charts" }), h("p", { class: "sub", text: period === "rising" ? "New apps people are liking fast" : "Ranked by likes" })),
-    h("div", { class: "tabs" }, PERIODS.map(function (p) { return h("a", { href: "#/top/" + p[0], class: p[0] === period ? "on" : "", text: p[1] }); })));
-  put(n, h("div", null, head, h("div", { class: "loading", text: "Loading…" })));
+    h("nav", { class: "tabs scroll-x", "aria-label": "Period" }, PERIODS.map(function (p) {
+      return h("a", { href: "#/top/" + p[0], class: p[0] === period ? "on" : "", "aria-current": p[0] === period ? "page" : null, text: p[1] }); })));
+  put(n, h("div", null, head, skRows(8)));
   rest("/rest/v1/rpc/leaderboard", { p_period: period, p_limit: 50 }).then(function (rows) {
     var timed = period === "week" || period === "month";
     if (timed) rows = rows.filter(function (x) { return x.period_likes > 0; });
     var body = rows.length ? h("div", { class: "rows" }, rows.map(function (x) {
-      return h("a", { class: "rowl", href: "#/app/" + x.short_code },
-        h("div", { class: "rank", text: String(x.rank) }), h("img", { src: icon(x.icon_url), alt: "", loading: "lazy" }),
+      return h("a", { class: "rowl lift", href: "#/app/" + x.short_code },
+        h("div", { class: "rank", text: String(x.rank) }), art(icon(x.icon_url)),
         h("div", { style: "min-width:0" }, h("b", { text: x.name }), h("div", { class: "meta" }, h("span", { class: "quiet", text: x.developer_name || "" }), working(x.working_pct))),
         h("div", { class: "num", text: "♥ " + count(timed ? x.period_likes : x.like_count) }, h("span", { text: timed ? "this " + period : "likes" })));
-    })) : h("div", { class: "empty", text: timed ? "No likes this " + period + " yet." : "Nothing here yet." });
+    })) : state("♡", timed ? "No likes this " + period + " yet" : "Nothing here yet", "Like apps on your TV and they'll show up here.",
+      timed ? [h("a", { class: "btn", href: "#/top/all", text: "See all-time" })] : null);
     put(n, h("div", null, head, body));
   }).catch(function () { put(n, h("div", null, head, failed(route))); });
 }
@@ -359,10 +430,11 @@ function browse(n, params) {
   var input = h("input", { type: "search", placeholder: "Search apps", value: q, "aria-label": "Search apps", autocomplete: "off" });
   var chips = h("div", { class: "chips" }, CATS.map(function (c) {
     var t = c[0];
-    return h("button", { type: "button", class: "chip" + (t === cat ? " on" : ""), text: t, onclick: function () {
+    return h("button", { type: "button", class: "chip" + (t === cat ? " on" : ""), "aria-pressed": String(t === cat), text: t, onclick: function () {
       cat = cat === t ? "" : t; tag = ""; go(); } });
   }));
-  var results = h("div", null, h("div", { class: "loading", text: "Loading…" }));
+  var results = h("div", null, skGrid(8));
+  var counter = h("p", { class: "count", "aria-live": "polite" });
   function go() { location.replace("#/browse?" + new URLSearchParams(Object.assign(q ? { q: q } : {}, tag ? { tag: tag } : {}, cat ? { cat: cat } : {}))); }
   var timer;
   input.oninput = function () { clearTimeout(timer); timer = setTimeout(function () { q = input.value.trim(); draw(); history.replaceState(null, "", "#/browse?" + new URLSearchParams(Object.assign(q ? { q: q } : {}, tag ? { tag: tag } : {}, cat ? { cat: cat } : {}))); }, 150); };
@@ -376,11 +448,14 @@ function browse(n, params) {
         return words.every(function (w) { return hay.indexOf(w) >= 0; });
       });
       results.textContent = "";
-      results.appendChild(list.length ? grid(list) : h("div", { class: "empty", text: "No apps match" + (q ? " “" + q + "”" : "") + (tag ? " in " + tag : "") + (cat ? " in " + cat : "") + "." }));
+      counter.textContent = !list.length ? "" : list.length === 1 ? "1 app" : list.length + " apps";
+      var filtered = q || tag || cat;
+      results.appendChild(list.length ? grid(list) : state("⌕", "No apps match", (q ? "Nothing for “" + q + "”" : "Nothing") + (tag ? " tagged " + tag : "") + (cat ? " in " + cat : "") + ".",
+        filtered ? [h("a", { class: "btn", href: "#/browse", text: "Clear search" })] : null));
     }).catch(function () { results.textContent = ""; results.appendChild(failed(draw)); });
   }
   put(n, h("div", null, h("h1", { text: "Browse" }), h("p", { class: "sub", text: "Every app on FreeSail. Search by name, developer or code." }),
-    h("div", { class: "search" }, input), chips, results));
+    h("div", { class: "search" }, input), chips, counter, results));
   draw();
   if (!matchMedia("(pointer:coarse)").matches) input.focus();
 }
@@ -399,28 +474,33 @@ function appPage(n, code) {
     document.title = a.name + " · FreeSail";
     var shots = (a.preview_urls || []).map(img).filter(Boolean);
     var shareUrl = new URL("../a/?c=" + a.short_code, location.href).href;
-    var shareBtn = h("button", { class: "btn", type: "button", text: "Share", onclick: function () {
+    var shareBtn = h("button", { class: "btn block", type: "button", text: "Share", onclick: function () {
       if (navigator.share) navigator.share({ title: a.name, text: a.name + " on FreeSail: type code " + a.short_code + " on your TV.", url: shareUrl }).catch(function () {});
-      else if (navigator.clipboard) navigator.clipboard.writeText(shareUrl).then(function () { shareBtn.textContent = "Link copied"; setTimeout(function () { shareBtn.textContent = "Share"; }, 2500); });
+      else if (navigator.clipboard) navigator.clipboard.writeText(shareUrl).then(function () { FSUI.toast("Link copied"); });
+    } });
+    var codeBtn = h("button", { class: "code", type: "button", title: "Copy code", "aria-label": "Code " + a.short_code + ". Copy", text: a.short_code, onclick: function () {
+      if (navigator.clipboard) navigator.clipboard.writeText(a.short_code).then(function () { FSUI.toast("Code copied"); });
     } });
     var pct = a.working_pct == null ? null : Math.round(a.working_pct);
+    var fill = pct == null ? null : h("i");
     put(n, h("div", { class: "app" },
       h("div", null,
         h("a", { class: "back", href: "#/browse", text: "← All apps" }),
-        img(a.cover_url) ? h("img", { class: "cover", src: img(a.cover_url), alt: "" }) : null,
-        h("div", { class: "apphead" }, h("img", { src: icon(a.icon_url), alt: "" }),
+        img(a.cover_url) ? art(img(a.cover_url), "cover", true) : null,
+        h("div", { class: "apphead" }, art(icon(a.icon_url), null, true),
           h("div", null, h("h1", { text: a.name }), h("div", { class: "quiet", text: a.developer_name ? "By " + a.developer_name : "" }),
             h("div", { class: "meta", style: "font-size:14px;margin-top:6px" }, h("span", { class: "likes", text: "♥ " + count(a.like_count) + " likes" }), working(a.working_pct)))),
-        (a.tags || []).length ? h("div", { class: "tags" }, a.tags.map(function (t) { return h("a", { href: "#/browse?tag=" + encodeURIComponent(t), text: t }); })) : null,
+        (a.tags || []).length ? h("div", { class: "tags" }, a.tags.map(function (t) { return h("a", { class: "tag", href: "#/browse?tag=" + encodeURIComponent(t), text: t }); })) : null,
         h("p", { class: "desc", text: a.description || "" }),
-        shots.length ? [h("h2", { text: "Screenshots" }), h("div", { class: "shots" }, shots.map(function (u) {
-          return h("a", { href: u, target: "_blank", rel: "noopener" }, h("img", { src: u, alt: "", loading: "lazy" })); }))] : null,
+        shots.length ? [h("h2", { text: "Screenshots" }), h("div", { class: "shots scroll-x" }, shots.map(function (u, i) {
+          return h("a", { href: u, target: "_blank", rel: "noopener", "aria-label": "Screenshot " + (i + 1) + " (opens full size)" }, art(u)); }))] : null,
         h("h2", { text: "Is it working?" }),
         pct == null ? h("p", { class: "quiet", text: "Not enough reports yet. Reports come from people who installed it on their TV." })
-          : h("div", null, h("div", { class: "meta", style: "font-size:15px" }, working(a.working_pct)), h("div", { class: "bar" }, h("i", { style: "width:" + pct + "%" }))),
-        reports.length ? h("div", { class: "reports", style: "margin-top:14px" }, reports.map(function (x) {
+          : h("div", null, h("div", { class: "meta", style: "font-size:15px" }, working(a.working_pct)),
+              h("div", { class: "bar" + (pct < 70 ? " low" : ""), role: "img", "aria-label": pct + "% of reports say it works" }, fill)),
+        reports.length ? h("div", { class: "reports" }, reports.map(function (x) {
           return h("div", { class: "report" },
-            h("b", { class: x.kind === "working" ? "good" : "bad", text: x.kind === "working" ? "Works" : "Broken" }),
+            h("b", { class: "kind " + (x.kind === "working" ? "good" : "bad"), text: x.kind === "working" ? "Works" : "Broken" }),
             h("span", { text: [x.device_model, x.android_sdk ? "Android " + (ANDROID[x.android_sdk] || x.android_sdk) : "", x.version_name ? "v" + x.version_name : "", ago(x.created_at)].filter(Boolean).join(" · ") }),
             x.note ? h("p", { text: x.note }) : null);
         })) : null),
@@ -428,7 +508,7 @@ function appPage(n, code) {
         h("div", { class: "box" },
           h("h3", { text: "Install on your TV" }),
           h("p", null, "Open FreeSail on your TV, choose ", h("b", { text: "Enter code" }), " and type"),
-          h("div", { class: "code", text: a.short_code }),
+          codeBtn,
           h("p", null, "No FreeSail yet? In the ", h("b", { text: "Downloader" }), " app on your TV, enter ", h("b", { text: DOWNLOADER }), " to get it first."),
           shareBtn),
         h("div", { class: "box" },
@@ -440,12 +520,13 @@ function appPage(n, code) {
             v.created_at ? [h("dt", { text: "Updated" }), h("dd", { text: ago(v.created_at) })] : null,
             [h("dt", { text: "Package" }), h("dd", { text: a.package_name || "" })],
             a.cert_sha256 ? [h("dt", { text: "Signer" }), h("dd", { text: a.cert_sha256.slice(0, 8).toUpperCase() })] : null)))));
+    // The working bar fills in once it's on screen.
+    if (fill) requestAnimationFrame(function () { requestAnimationFrame(function () { fill.style.width = pct + "%"; }); });
   }).catch(function () { put(n, failed(route)); });
 }
 function missing() {
-  return h("div", { class: "empty" }, h("h1", { text: "Not available" }),
-    h("p", { text: "There's no live app with that code. It may have been removed, or it's still being reviewed." }),
-    h("a", { class: "btn", href: "#/browse", text: "Browse apps" }));
+  return state("?", "Not available", "There's no live app with that code. It may have been removed, or it's still being reviewed.",
+    [h("a", { class: "btn primary", href: "#/browse", text: "Browse apps" })]);
 }
 
 var STATUS = { review: "In review", live: "Live", rejected: "Not accepted", removed: "Removed" };
@@ -462,27 +543,26 @@ function rejectionText(list) {
 }
 function mine(n) {
   if (!FS.user()) {
-    put(n, h("div", { class: "empty" }, h("h1", { text: "My posts" }),
-      h("p", { text: "Sign in with GitHub to post apps from the web and see how your posts are doing." }),
-      h("button", { class: "btn blue", type: "button", text: "Sign in with GitHub", onclick: FS.signIn }),
-      h("p", { class: "quiet", style: "margin-top:18px;font-size:13px", text: "Apps posted from a TV show up on that TV, under My apps." })));
+    var signBtn = h("button", { class: "btn primary", type: "button", text: "Sign in with GitHub", onclick: function () { signBtn.setAttribute("aria-busy", "true"); FS.signIn(); } });
+    put(n, h("div", null, state("⛵", "My posts", "Sign in with GitHub to post apps from the web and see how your posts are doing.", [signBtn]),
+      h("p", { class: "quiet", style: "text-align:center;margin-top:-40px;font-size:13px", text: "Apps posted from a TV show up on that TV, under My apps." })));
     return;
   }
   var head = h("div", { class: "head" }, h("div", null, h("h1", { text: "My posts" }), h("p", { class: "sub", text: "Apps you posted while signed in as " + FS.user().name + "." })),
-    h("a", { class: "pill blue", href: "../post/", text: "+ Post an app" }));
-  put(n, h("div", null, head, h("div", { class: "loading", text: "Loading…" })));
+    h("a", { class: "btn blue pill", href: "../post/", text: "+ Post an app" }));
+  put(n, h("div", null, head, skRows(4)));
   var sel = "id,status,kind,review_reasons,rejection_reasons,created_at,app:apps(name,short_code,icon_url,status)";
   rest("/rest/v1/posts?select=" + encodeURIComponent(sel) + "&status=neq.draft&order=created_at.desc&limit=100", null, true).then(function (rows) {
     var body = rows.length ? h("div", { class: "rows" }, rows.map(function (p) {
       var a = p.app || {}, st = p.status === "live" && a.status === "removed" ? "removed" : p.status;
       var why = st === "review" ? (p.review_reasons || []).map(function (r) { return REASONS[r]; }).filter(Boolean)[0] || "A person checks new posts before they go live."
         : st === "rejected" ? rejectionText(p.rejection_reasons) : st === "live" ? "Code " + a.short_code : "";
-      var inner = [h("img", { src: icon(a.icon_url), alt: "" }),
+      var inner = [art(icon(a.icon_url)),
         h("div", { style: "min-width:0" }, h("b", { text: (a.name || "An app") + (p.kind === "update" ? " (update)" : "") }),
           h("div", { class: "why", text: [why, ago(p.created_at)].filter(Boolean).join(" · ") })),
         h("span", { class: "status s-" + st, text: STATUS[st] || st })];
-      return st === "live" && a.short_code ? h("a", { class: "post", href: "#/app/" + a.short_code, style: "text-decoration:none" }, inner) : h("div", { class: "post" }, inner);
-    })) : h("div", { class: "empty" }, h("p", { text: "You haven't posted anything from the web yet." }), h("a", { class: "btn blue", href: "../post/", text: "Post an app" }));
+      return st === "live" && a.short_code ? h("a", { class: "post lift", href: "#/app/" + a.short_code }, inner) : h("div", { class: "post" }, inner);
+    })) : state("⛵", "Nothing posted yet", "You haven't posted anything from the web yet.", [h("a", { class: "btn primary", href: "../post/", text: "Post an app" })]);
     put(n, h("div", null, head, body));
   }).catch(function () { put(n, h("div", null, head, failed(route))); });
 }
@@ -494,8 +574,12 @@ function route() {
   var path = hash.split("?")[0].split("/"), params = new URLSearchParams(hash.split("?")[1] || "");
   var r = path[0] || "home";
   document.title = "FreeSail store: apps for Android TV and Google TV";
-  Array.prototype.forEach.call(document.querySelectorAll("nav a"), function (a) { a.classList.toggle("on", a.dataset.r === r); });
-  view.textContent = ""; view.appendChild(h("div", { class: "loading", text: "Loading…" }));
+  Array.prototype.forEach.call(document.querySelectorAll("#nav a"), function (a) {
+    var on = a.dataset.r === r; a.classList.toggle("on", on);
+    if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  });
+  moveIndicator();
+  view.textContent = ""; view.setAttribute("aria-busy", "true"); view.appendChild(skeleton(r));
   if (r === "top") leaderboard(n, path[1]);
   else if (r === "browse") browse(n, params);
   else if (r === "app") appPage(n, path[1] || "");
@@ -503,6 +587,22 @@ function route() {
   else home(n);
   window.scrollTo(0, 0);
 }
+// The nav indicator glides to the current page (and fades out on pages outside the nav).
+var nav = document.getElementById("nav"), ind = nav.querySelector(".ind"), placed = false;
+function moveIndicator() {
+  var on = nav.querySelector("a.on");
+  if (!on) { ind.style.opacity = "0"; return; }
+  if (!placed) ind.style.transition = "none";   // first paint: appear in place, don't slide in from the left
+  ind.style.width = on.offsetWidth + "px";
+  ind.style.transform = "translateX(" + on.offsetLeft + "px)";
+  ind.style.opacity = "1";
+  if (!placed) { ind.offsetWidth; ind.style.transition = ""; placed = true; }
+}
+window.addEventListener("resize", function () { placed = false; moveIndicator(); });
+if (document.fonts) document.fonts.ready.then(function () { placed = false; moveIndicator(); });
+var topBar = document.querySelector(".top");   // (not "top": that's window.top)
+window.addEventListener("scroll", function () { topBar.classList.toggle("scrolled", window.scrollY > 4); }, { passive: true });
+
 function drawUser() {
   var u = FS.user();
   document.getElementById("signin").hidden = !!u;
@@ -515,13 +615,13 @@ function drawUser() {
 document.getElementById("signin").onclick = FS.signIn;
 document.getElementById("me").onclick = function () {
   var b = this;
-  if (b.dataset.confirm) { FS.signOut(); delete b.dataset.confirm; drawUser(); route(); return; }
-  b.dataset.confirm = "1"; b.textContent = "Sign out?";
-  setTimeout(function () { if (b.dataset.confirm) { delete b.dataset.confirm; drawUser(); } }, 3000);
+  if (b.dataset.confirm) { FS.signOut(); delete b.dataset.confirm; b.classList.remove("confirm"); drawUser(); route(); FSUI.toast("Signed out"); return; }
+  b.dataset.confirm = "1"; b.classList.add("confirm"); b.textContent = "Sign out?";
+  setTimeout(function () { if (b.dataset.confirm) { delete b.dataset.confirm; b.classList.remove("confirm"); drawUser(); } }, 3000);
 };
 (function () {
   var err = FS.signInError();
-  if (err) { var bar = h("div", { class: "box", style: "border-color:rgba(242,85,90,.4)", text: "GitHub sign-in didn't finish: " + err }); document.querySelector("main").prepend(bar); }
+  if (err) { var bar = h("div", { class: "wrap" }, h("div", { class: "banner error", role: "alert", style: "margin-bottom:20px", text: "GitHub sign-in didn't finish: " + err })); document.querySelector("main").prepend(bar); }
 })();
 window.addEventListener("hashchange", function () { drawUser(); route(); });
 drawUser();
