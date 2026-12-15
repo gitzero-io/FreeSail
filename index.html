@@ -24,10 +24,6 @@
     var touch = window.matchMedia && matchMedia("(any-pointer: coarse)").matches;
     var phone = /Android/.test(ua) && touch && !/AFT|BRAVIA|GoogleTV|Android TV|SMART-TV/i.test(ua);
     if (computer || phone) document.documentElement.classList.add('web');
-    // The logo animation plays once per visit, and not for people who asked for less motion.
-    var seen = false; try { seen = sessionStorage.getItem('intro') === '1'; } catch (e) {}
-    var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (seen || still) document.documentElement.classList.add('nointro');
   })();
 </script>
 <!-- One place to change the APK address. GitHub's "latest/download" link always
@@ -87,11 +83,6 @@
   .shots img { display:block; width:100%; aspect-ratio:16/9; border-radius:.8vw; border:1px solid var(--line); background:var(--card); }
   .shots figcaption { margin-top:.5vw; color:var(--dim); font-size:1vw; text-align:center; }
   /* On a TV (Downloader's browser) the page downloads FreeSail; anywhere else it explains how. */
-  /* Launch animation: the FreeSail logo on black, then it fades away to show the page. */
-  #intro { position:fixed; inset:0; z-index:10; background:#000; display:grid; place-items:center; transition:opacity .5s; }
-  #intro video { width:min(70vh, 70vw); height:min(70vh, 70vw); }
-  #intro.out { opacity:0; pointer-events:none; }
-  html.nointro #intro { display:none; }
   html.web .tv-only, html:not(.web) .web-only { display:none !important; }
   .btn.primary { background:var(--accent); border-color:var(--accent); color:#04172E; }
   /* Phones and narrow windows: stack the two columns and use readable sizes. */
@@ -112,7 +103,7 @@
 </style>
 </head>
 <body>
-<div id="intro"><video src="intro.mp4" muted playsinline autoplay preload="auto"></video></div>
+<script src="js/intro.js"></script>
 <div class="glow"></div>
 <main>
   <section>
@@ -166,27 +157,8 @@
   // Downloader's browser takes over as soon as we navigate to an .apk and shows its own
   // download screen. A short pause first means people see this page before that happens.
   var apk = document.getElementById('apk').getAttribute('data-href');
-  // The launch animation: any key, click or tap skips it, and a stalled video can't hold the page up.
-  function afterIntro(next) {
-    var box = document.getElementById('intro'), video = box.querySelector('video'), ended = false;
-    function end() {
-      if (ended) return; ended = true;
-      try { sessionStorage.setItem('intro', '1'); } catch (e) {}
-      box.className = 'out'; video.pause();
-      document.removeEventListener('keydown', skip, true);
-      setTimeout(function () { box.style.display = 'none'; }, 500);
-      next();
-    }
-    function skip(e) { e.preventDefault(); e.stopPropagation(); end(); }
-    if (document.documentElement.classList.contains('nointro')) { box.style.display = 'none'; return next(); }
-    video.addEventListener('ended', end);
-    video.addEventListener('error', end);
-    box.addEventListener('click', end);
-    document.addEventListener('keydown', skip, true);
-    var p = video.play(); if (p && p.catch) p.catch(end);
-    setTimeout(end, 7000);
-  }
-  afterIntro(function () {
+  // The launch animation (js/intro.js) plays first; the download waits for it.
+  FreeSailIntro.then(function () {
   // Only TVs get the automatic download (the check is in <head>).
   if (!document.documentElement.classList.contains('web')) {
   var again = document.getElementById('again');
