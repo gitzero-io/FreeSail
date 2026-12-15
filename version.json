@@ -1,8 +1,8 @@
 {
-  "version_code": 10,
-  "version_name": "0.8.2",
-  "url": "https://github.com/gitzero-io/FreeSail/releases/download/v0.8.2/FreeSail.apk",
-  "sha256": "b37916da2d933e31d7a0528e076b6955732293dd6907d531ec5e4f32e18ef55e",
-  "size": 8970328,
-  "notes": "A new launch animation: FreeSail opens with its logo. Press any button to skip it."
+  "version_code": 11,
+  "version_name": "0.8.3",
+  "url": "https://github.com/gitzero-io/FreeSail/releases/download/v0.8.3/FreeSail.apk",
+  "sha256": "104e05249a657dc39b90e3928b290f80d3dcb2085acabdc26c58d19a13ad78c3",
+  "size": 8866263,
+  "notes": "A quicker launch animation: the logo now plays for 2.5 seconds. Any button skips it."
 }
