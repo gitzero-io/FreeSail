@@ -124,11 +124,16 @@ Screen designs are in [`docs/designs`](docs/designs) and brand assets in [`docs/
 1. Raise `versionCode` and `versionName` in `tv-app/app/build.gradle.kts`, then build with
    `./gradlew :app:assembleRelease` (signed with the key in `~/freesail-keystore.properties`).
 2. Create the GitHub release `v<versionName>` with the APK attached as `FreeSail.apk`.
-3. Only then write the update file and publish the website:
+3. Only then write the update files and publish the website:
    `python3 tv-app/scripts/make_version_json.py <FreeSail.apk> "<one-line notes>"`, commit
-   `landing/version.json`, and `git subtree push --prefix landing origin gh-pages`.
+   `landing/updates.json`, and `git subtree push --prefix landing origin gh-pages`.
    TVs check it once a day and offer the update in Settings. The app installs it only if the
    SHA-256 matches and it's signed with the same key.
+
+   **Keep `landing/version.json` where it is.** FreeSail 0.8.4 and older read it, and would offer an
+   Android 7 version even on Android 6. It stays on 0.8.5, the bridge to `updates.json`: those TVs
+   update to 0.8.5 first, then to the newest version their Android can run. Only a release that still
+   runs on Android 6 may replace it (add `--bridge` to the command, and commit both files).
 
 ## Licence
 

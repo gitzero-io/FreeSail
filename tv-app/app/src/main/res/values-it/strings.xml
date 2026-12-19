@@ -209,6 +209,7 @@
     <string name="age_mo">%1$s mesi</string>
     <string name="age_y">%1$s a</string>
     <string name="latest_version">Hai l\'ultima versione.</string>
+    <string name="upd_needs_android">FreeSail %1$s richiede Android %2$s o successivo. Puoi continuare a usare la versione che hai.</string>
     <string name="check_failed">Impossibile cercare aggiornamenti. Controlla la connessione internet della TV.</string>
     <string name="upd_installing">Installazione… Al termine FreeSail si chiude. Riaprila per usare la nuova versione.</string>
     <string name="upd_failed">L\'aggiornamento non è stato scaricato. Riprova.</string>
