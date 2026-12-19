@@ -7,6 +7,7 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -43,6 +44,7 @@ import androidx.tv.material3.Shapes
 import androidx.tv.material3.Typography
 import androidx.tv.material3.darkColorScheme
 import app.freesail.tv.R
+import app.freesail.tv.ui.theme.SystemMotion
 
 /*
  * Sizes are written in design px: the designs in docs/designs are drawn on a
@@ -225,22 +227,25 @@ object FsSpacing {
     val FocusSafePadding: Dp get() = 20.px
 }
 
+/** With animations off ([SystemMotion]), moves jump to their end and fades stay, short. */
 @Immutable
 class FsMotionTokens {
+    val reduced: Boolean get() = SystemMotion.reduced
+
     val emphasized: Easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
     val emphasizedAccelerate: Easing = CubicBezierEasing(0.4f, 0f, 1f, 1f)
 
-    fun <T> focusSpatial(): FiniteAnimationSpec<T> = spring(
+    fun <T> focusSpatial(): FiniteAnimationSpec<T> = if (reduced) snap() else spring(
         dampingRatio = 0.78f,
         stiffness = 450f,
     )
 
-    fun <T> spatial(): FiniteAnimationSpec<T> = spring(
+    fun <T> spatial(): FiniteAnimationSpec<T> = if (reduced) snap() else spring(
         dampingRatio = 0.82f,
         stiffness = 360f,
     )
 
-    fun <T> effects(): FiniteAnimationSpec<T> = spring(
+    fun <T> effects(): FiniteAnimationSpec<T> = if (reduced) tween(REDUCED_FADE_MS) else spring(
         dampingRatio = Spring.DampingRatioNoBouncy,
         stiffness = 500f,
     )
@@ -250,34 +255,44 @@ class FsMotionTokens {
         easing = emphasized,
     )
 
-    fun <T> screenEnter(): FiniteAnimationSpec<T> = spring(
+    fun <T> screenEnter(): FiniteAnimationSpec<T> = if (reduced) snap() else spring(
         dampingRatio = 0.82f,
         stiffness = 460f,
     )
 
-    fun <T> screenExit(): FiniteAnimationSpec<T> = spring(
+    fun <T> screenExit(): FiniteAnimationSpec<T> = if (reduced) snap() else spring(
         dampingRatio = 0.82f,
         stiffness = 460f,
     )
 
-    fun pillSpring(): FiniteAnimationSpec<Dp> = spring(
+    fun pillSpring(): FiniteAnimationSpec<Dp> = if (reduced) snap() else spring(
         dampingRatio = 0.82f,
         stiffness = 460f,
     )
 
-    fun focusGlowEnter(): FiniteAnimationSpec<Float> = tween(
+    fun focusGlowEnter(): FiniteAnimationSpec<Float> = if (reduced) snap() else tween(
         durationMillis = 180,
         easing = emphasized,
     )
 
-    fun focusGlowExit(): FiniteAnimationSpec<Float> = tween(
+    fun focusGlowExit(): FiniteAnimationSpec<Float> = if (reduced) snap() else tween(
         durationMillis = 260,
         easing = emphasized,
     )
+
+    /** For the few timed cases. */
+    fun <T> timed(ms: Int, easing: Easing = emphasized): FiniteAnimationSpec<T> =
+        if (reduced) snap() else tween(ms, easing = easing)
+
+    private companion object {
+        const val REDUCED_FADE_MS = app.freesail.tv.ui.theme.FsMotion.SHORT_MS
+    }
 }
 
 object FsMotion {
     private val tokens = FsMotionTokens()
+    /** Animations are off in the TV's settings. */
+    val reduced: Boolean get() = tokens.reduced
     val Emphasized: Easing get() = tokens.emphasized
     val EmphasizedAccelerate: Easing get() = tokens.emphasizedAccelerate
     fun <T> focusSpatial(): FiniteAnimationSpec<T> = tokens.focusSpatial()
@@ -289,9 +304,10 @@ object FsMotion {
     fun pillSpring(): FiniteAnimationSpec<Dp> = tokens.pillSpring()
     fun focusGlowEnter(): FiniteAnimationSpec<Float> = tokens.focusGlowEnter()
     fun focusGlowExit(): FiniteAnimationSpec<Float> = tokens.focusGlowExit()
-    fun carouselEnter(): EnterTransition =
+    fun <T> timed(ms: Int, easing: Easing = Emphasized): FiniteAnimationSpec<T> = tokens.timed(ms, easing)
+    fun carouselEnter(): EnterTransition = if (reduced) fadeIn(effects()) else
         fadeIn(tween(420, easing = Emphasized)) + scaleIn(animationSpec = tween(480, easing = Emphasized), initialScale = 1.03f)
-    fun carouselExit(): ExitTransition =
+    fun carouselExit(): ExitTransition = if (reduced) fadeOut(effects()) else
         fadeOut(tween(240, easing = EmphasizedAccelerate))
 }
 

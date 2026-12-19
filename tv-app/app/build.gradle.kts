@@ -84,9 +84,10 @@ android {
             buildConfigField("String", "UPDATE_APK_PREFIX", if (playBuild) "\"https://updates.invalid/\"" else "\"$RELEASE_UPDATE_PREFIX\"")
             // R8: removes unused code and resources and shortens names, in the GitHub APK and the
             // Play bundle alike. Keep the mapping file of every release: docs/runbooks/release-mapping.md.
-            isMinifyEnabled = true
-            isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            optimization {
+                enable = true
+                keepRules { files.add(file("proguard-rules.pro")) } // on top of Android's own rules
+            }
         }
     }
     compileOptions {

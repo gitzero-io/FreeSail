@@ -1,6 +1,5 @@
 package app.freesail.tv.ui
 
-import android.provider.Settings
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -31,7 +30,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
@@ -103,10 +101,7 @@ fun FreeSailWaveProgress(
     val glide = animateFloatAsState(if (gliding) 1f else 0f, tween(300), label = "glide")
 
     // People who turned animations off in Android's settings get a still wave.
-    val context = LocalContext.current
-    val motion = remember {
-        Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
-    }
+    val motion = !FsMotion.reduced
     val clock = remember { mutableFloatStateOf(0f) }   // seconds of motion so far
     LaunchedEffect(isActive, motion) {
         if (!isActive || !motion) return@LaunchedEffect

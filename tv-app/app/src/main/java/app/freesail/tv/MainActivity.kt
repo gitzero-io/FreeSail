@@ -7,7 +7,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -312,9 +311,9 @@ class MainActivity : ComponentActivity() {
                                         fadeOut(FsMotion.effects()),
                                 )
                         } else {
-                            (fadeIn(tween(240, easing = FsMotion.Emphasized)) +
-                                scaleIn(animationSpec = tween(240, easing = FsMotion.Emphasized), initialScale = 0.985f))
-                                .togetherWith(fadeOut(tween(140, easing = FsMotion.EmphasizedAccelerate)))
+                            (fadeIn(FsMotion.timed(240)) +
+                                scaleIn(animationSpec = FsMotion.timed(240), initialScale = 0.985f))
+                                .togetherWith(fadeOut(FsMotion.timed(140, FsMotion.EmphasizedAccelerate)))
                         }
                     },
                     contentKey = { it.first },
@@ -411,7 +410,7 @@ class MainActivity : ComponentActivity() {
                 }
                 val scrimAlpha by animateFloatAsState(
                     targetValue = if (isImmersiveHome && homeScrolled) 1f else 0f,
-                    animationSpec = tween(180, easing = FsMotion.Emphasized),
+                    animationSpec = FsMotion.timed(180),
                     label = "topBarScrim",
                 )
                 if (scrimAlpha > 0.01f) {

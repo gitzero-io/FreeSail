@@ -80,13 +80,31 @@ class FsMotion private constructor(val reduced: Boolean) {
     }
 }
 
+/**
+ * The app's one answer to "are animations off?", read from the TV's setting at start and
+ * each time the app comes back. Both motion sets follow it: [LocalFsMotion], and the
+ * redesign's app.freesail.tv.ui.FsMotion, which also works outside composition.
+ *
+ * Compose already shortens its own animations when the setting is off. This is for what it
+ * can't know about: waits, loops, the carousel moving by itself, and effects that only move.
+ */
+object SystemMotion {
+    var reduced by mutableStateOf(false); private set
+
+    fun refresh(context: Context) = follow(FsMotion.animatorScale(context))
+
+    /** [scale]: see [FsMotion.forAnimatorScale]. */
+    fun follow(scale: Float) { reduced = FsMotion.forAnimatorScale(scale).reduced }
+}
+
 val LocalFsMotion = staticCompositionLocalOf { FsMotion.Standard }
 
 /** The motion set for the TV's current setting, checked again each time the app comes back. */
 @Composable
 fun rememberFsMotion(): FsMotion {
     val context = LocalContext.current
-    var motion by remember { mutableStateOf(FsMotion.forAnimatorScale(FsMotion.animatorScale(context))) }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { motion = FsMotion.forAnimatorScale(FsMotion.animatorScale(context)) }
-    return motion
+    // While composing, not in an effect: the first frame already has to know.
+    remember(context) { SystemMotion.apply { refresh(context) } }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { SystemMotion.refresh(context) }
+    return if (SystemMotion.reduced) FsMotion.Reduced else FsMotion.Standard
 }

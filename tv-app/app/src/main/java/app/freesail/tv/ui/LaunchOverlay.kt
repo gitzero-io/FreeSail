@@ -46,6 +46,8 @@ import kotlinx.coroutines.withTimeoutOrNull
  * [FsMotion.spatial] springs. The overlay holds until both the sails have settled
  * and [ready] is true (capped at 3.5s so slow/offline networks never trap the user),
  * then exits expressively into Home.
+ *
+ * With animations off, the finished logo just stands there until Home is ready.
  */
 @Composable
 fun LaunchOverlay(
@@ -59,28 +61,21 @@ fun LaunchOverlay(
     val accentSail = remember { PathParser().parsePathString(FreeSailPaths.ACCENT_SAIL).toPath() }
     val jibSail = remember { PathParser().parsePathString(FreeSailPaths.JIB_SAIL).toPath() }
 
-    val mainProgress = remember { Animatable(0f) }
-    val accentProgress = remember { Animatable(0f) }
-    val jibProgress = remember { Animatable(0f) }
-    val wordmarkAlpha = remember { Animatable(0f) }
-    val wordmarkShift = remember { Animatable(16f) }
+    val still = remember { FsMotion.reduced }
+    val from = if (still) 1f else 0f
+    val mainProgress = remember { Animatable(from) }
+    val accentProgress = remember { Animatable(from) }
+    val jibProgress = remember { Animatable(from) }
+    val wordmarkAlpha = remember { Animatable(from) }
+    val wordmarkShift = remember { Animatable(if (still) 0f else 16f) }
     val curtainAlpha = remember { Animatable(1f) }
     val exitScale = remember { Animatable(1f) }
     var sailsSettled by remember { mutableStateOf(false) }
 
-    val infiniteTransition = rememberInfiniteTransition(label = "splashSway")
-    val swayPhase by infiniteTransition.animateFloat(
-        initialValue = -1f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(2200, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "sailSway",
-    )
+    val swayPhase = if (still) 0f else rememberSailSway()
 
     LaunchedEffect(Unit) {
-        coroutineScope {
+        if (!still) coroutineScope {
             launch { mainProgress.animateTo(1f, FsMotion.spatial()) }
             launch {
                 delay(100)
@@ -102,10 +97,12 @@ fun LaunchOverlay(
                 snapshotFlow { isReady.value }.first { it }
             }
         }
-        delay(120)
-        coroutineScope {
-            launch { exitScale.animateTo(1.06f, FsMotion.effects()) }
-            launch { curtainAlpha.animateTo(0f, FsMotion.effects()) }
+        if (!still) {
+            delay(120)
+            coroutineScope {
+                launch { exitScale.animateTo(1.06f, FsMotion.effects()) }
+                launch { curtainAlpha.animateTo(0f, FsMotion.effects()) }
+            }
         }
         finished.value()
     }
@@ -162,4 +159,19 @@ fun LaunchOverlay(
             }
         }
     }
+}
+
+/** The sails' slow rocking, -1..1, for as long as the overlay shows. */
+@Composable
+private fun rememberSailSway(): Float {
+    val sway by rememberInfiniteTransition(label = "splashSway").animateFloat(
+        initialValue = -1f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(2200, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "sailSway",
+    )
+    return sway
 }

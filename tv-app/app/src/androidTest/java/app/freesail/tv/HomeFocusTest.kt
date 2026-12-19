@@ -17,10 +17,12 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.isFocusable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
@@ -116,6 +118,9 @@ class HomeFocusTest {
         )
     }
 
+    /** The part of a card that takes focus; the tag is on the card around it, with its text. */
+    private fun card(id: String) = composeRule.onNode(hasAnyAncestor(hasTestTag("popular-card-$id")) and isFocusable())
+
     @Test
     fun slideTransitionKeepsFocusOnActiveSlide() {
         val carouselState = CarouselState(initialActiveItemIndex = 0)
@@ -187,7 +192,7 @@ class HomeFocusTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithTag("popular-card-app-1").assertIsFocused()
+        card("app-1").assertIsFocused()
         assertEquals(0, listState.firstVisibleItemIndex)
         assertEquals(0, listState.firstVisibleItemScrollOffset)
     }
@@ -246,9 +251,9 @@ class HomeFocusTest {
             }
         }
 
-        composeRule.onNodeWithTag("popular-card-app-1").requestFocus()
+        card("app-1").requestFocus()
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("popular-card-app-1").assertIsFocused()
+        card("app-1").assertIsFocused()
 
         composeRule.runOnUiThread { topBarFocus.requestFocus() }
         composeRule.waitForIdle()
@@ -260,7 +265,7 @@ class HomeFocusTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithTag("popular-card-app-1").assertIsFocused()
+        card("app-1").assertIsFocused()
     }
 
     @Test
@@ -306,7 +311,7 @@ class HomeFocusTest {
 
         composeRule.onNodeWithTag("hero-details-app-1").requestFocus()
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("hero-details-app-1").performClick()
+        composeRule.onNodeWithTag("hero-details-app-1").performKeyInput { pressKey(Key.DirectionCenter) }
         composeRule.waitForIdle()
 
         assertEquals(heroReturnFocusKey("app-1"), returnFocus.value)
@@ -317,6 +322,6 @@ class HomeFocusTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithTag("hero-action-app-1").assertIsFocused()
-        composeRule.onNodeWithTag("popular-card-app-1").assertIsNotFocused()
+        card("app-1").assertIsNotFocused()
     }
 }

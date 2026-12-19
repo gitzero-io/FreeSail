@@ -14,6 +14,7 @@ import app.freesail.tv.ui.HomeController
 import app.freesail.tv.ui.HomeData
 import app.freesail.tv.util.LoadState
 import app.freesail.tv.util.Loader
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -46,6 +47,11 @@ class HomeLoaderTest {
         var failAllApps = false
         var failDetails: MutableSet<String> = mutableSetOf()
         var failAllDetails = false
+        /** Set: that answer waits until the gate opens. */
+        var allAppsGate: CompletableDeferred<Unit>? = null
+        var detailGate: CompletableDeferred<Unit>? = null
+        var catalogCalls = 0
+        val detailCalls = mutableListOf<String>()
 
         override suspend fun leaderboard(period: Period, limit: Int): List<LeaderRow> {
             if (failLeaderboard) throw IOException("leaderboard offline")
@@ -53,11 +59,15 @@ class HomeLoaderTest {
         }
 
         override suspend fun allApps(): List<AppSummary> {
+            catalogCalls++
+            allAppsGate?.await()
             if (failAllApps) throw IOException("catalog offline")
             return catalogApps
         }
 
         override suspend fun app(id: String): AppDetail? {
+            detailCalls += id
+            detailGate?.await()
             if (failAllDetails || id in failDetails) throw IOException("detail offline: $id")
             return details[id]
         }
@@ -95,7 +105,7 @@ class HomeLoaderTest {
         val loaded = ctrl.loader.state as LoadState.Loaded<HomeData>
         assertEquals(listOf("a1", "a2"), loaded.value.featured.map { it.id })
         assertEquals(setOf("a1"), ctrl.likedIds)
-        assertFalse(loaded.value.categoriesFailed)
+        assertFalse(ctrl.categories.failed)
     }
 
     @Test fun resumeRetriesAfterFailureAndKeepsCachedDataWhenOfflineRefreshFails() {
@@ -149,24 +159,65 @@ class HomeLoaderTest {
         ctrl.load()
         val loaded = (ctrl.loader.state as LoadState.Loaded<HomeData>).value
         assertEquals(listOf("a1", "a2"), loaded.featured.map { it.id })
-        assertTrue(loaded.allApps.isEmpty())
-        assertTrue(loaded.categoriesFailed)
+        assertTrue(ctrl.categories.apps.isEmpty())
+        assertTrue(ctrl.categories.failed)
 
-        // Failed category retry keeps hero intact and categoriesFailed = true.
-        ctrl.retryCategories()
-        val stillFailed = (ctrl.loader.state as LoadState.Loaded<HomeData>).value
-        assertEquals(listOf("a1", "a2"), stillFailed.featured.map { it.id })
-        assertTrue(stillFailed.categoriesFailed)
-        assertFalse(ctrl.retryingCategories)
+        // Failed category retry keeps hero intact and still offers another try.
+        ctrl.loadCategories()
+        assertEquals(loaded, (ctrl.loader.state as LoadState.Loaded<HomeData>).value)
+        assertTrue(ctrl.categories.failed)
+        assertFalse(ctrl.categories.loading)
 
-        // Successful category retry populates allApps and clears categoriesFailed without blanking hero.
+        // Successful category retry fills the row without blanking the hero.
         api.failAllApps = false
-        ctrl.retryCategories()
-        val recovered = (ctrl.loader.state as LoadState.Loaded<HomeData>).value
-        assertEquals(listOf("a1", "a2"), recovered.featured.map { it.id })
-        assertEquals(2, recovered.allApps.size)
-        assertFalse(recovered.categoriesFailed)
-        assertFalse(ctrl.retryingCategories)
+        ctrl.loadCategories()
+        assertEquals(loaded, (ctrl.loader.state as LoadState.Loaded<HomeData>).value)
+        assertEquals(2, ctrl.categories.apps.size)
+        assertFalse(ctrl.categories.failed)
+        assertFalse(ctrl.categories.loading)
+    }
+
+    @Test fun homeShowsBeforeTheCatalogArrives() {
+        val api = FakeHomeCatalog().apply { allAppsGate = CompletableDeferred() }
+        val (ctrl, _) = controller(api)
+
+        ctrl.load()
+        val shown = (ctrl.loader.state as LoadState.Loaded<HomeData>).value
+        assertEquals(listOf("a1", "a2"), shown.featured.map { it.id })
+        assertTrue(ctrl.categories.loading)
+
+        api.allAppsGate!!.complete(Unit)
+        assertEquals(2, ctrl.categories.apps.size)
+        assertFalse(ctrl.categories.loading)
+    }
+
+    @Test fun theCatalogDetailsAndLikesAreAskedForTogether() {
+        val api = FakeHomeCatalog().apply { allAppsGate = CompletableDeferred(); detailGate = CompletableDeferred() }
+        val likesAsked = mutableListOf<String>()
+        val ctrl = HomeController(scope, CatalogRepository(api, clock = { now }), isLiked = { likesAsked += it; false }, clock = { now })
+
+        ctrl.load()
+        // No answer yet to the catalog or the details, and everything has been asked.
+        assertEquals(1, api.catalogCalls)
+        assertEquals(listOf("a1", "a2"), api.detailCalls)
+        assertEquals(listOf("a1", "a2"), likesAsked)
+        assertTrue(ctrl.loader.state is LoadState.Loading)
+
+        api.detailGate!!.complete(Unit)
+        assertTrue(ctrl.loader.state is LoadState.Loaded)
+        api.allAppsGate!!.complete(Unit)
+        assertEquals(1, api.catalogCalls)
+    }
+
+    @Test fun aFailedCatalogRefreshKeepsTheCategoriesShown() {
+        val api = FakeHomeCatalog()
+        val (ctrl, _) = controller(api)
+        ctrl.load()
+        api.failAllApps = true
+        now = Loader.STALE_AFTER_MS + 1
+        ctrl.refreshIfStale()
+        assertEquals(2, ctrl.categories.apps.size)
+        assertFalse(ctrl.categories.failed)
     }
 
     @Test fun cachedRepositorySeedsNewControllerAndLikeUpdateMutatesLoader() {

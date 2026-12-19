@@ -183,47 +183,21 @@ fun SettingsScreen() {
                         )
                     }
                 }
-                val primaryActionEnabled = u != null || !up.checking
-                Row(
-                    Modifier.topBarDownTarget(existing = first),
-                    horizontalArrangement = Arrangement.spacedBy(FsSpacing.Sm),
-                ) {
-                    if (u != null) {
-                        // While downloading, the same button cancels: press once to arm, again to confirm.
-                        val downloading = up.progress != null
-                        var armed by remember { mutableStateOf(false) }
-                        LaunchedEffect(armed) { if (armed) { delay(3_000); armed = false } }
-                        FsButton(
-                            text = when { !downloading -> t(R.string.update_now); armed -> t(R.string.press_again_cancel); else -> t(R.string.cancel) },
-                            onClick = {
-                                when {
-                                    !downloading -> scope.launch { up.update() }
-                                    armed -> { armed = false; up.cancel() }
-                                    else -> armed = true
-                                }
-                            },
-                            modifier = Modifier.focusRequester(first),
-                            kind = if (downloading) ButtonKind.Secondary else ButtonKind.Primary,
-                            icon = if (downloading) Icons.Rounded.Close else Icons.Rounded.SystemUpdate,
-                        )
-                        if (up.highlight) {
-                            FsButton(t(R.string.later), up::later, kind = ButtonKind.Ghost)
-                        }
-                    } else {
-                        FsButton(
-                            text = t(R.string.check_updates),
-                            onClick = { scope.launch { up.check() } },
-                            modifier = if (primaryActionEnabled) Modifier.focusRequester(first) else Modifier,
-                            enabled = !up.checking,
-                            icon = Icons.Rounded.Refresh,
-                        )
-                    }
-                }
+                UpdateActions(
+                    available = u != null,
+                    highlight = up.highlight,
+                    downloading = up.progress != null,
+                    checking = up.checking,
+                    main = first,
+                    onCheck = { scope.launch { up.check() } },
+                    onUpdate = { scope.launch { up.update() } },
+                    onCancel = up::cancel,
+                    onLater = up::later,
+                )
 
                 ListItem(
                     selected = false,
                     onClick = { up.changeAutoCheck(!up.autoCheck) },
-                    modifier = if (!primaryActionEnabled) Modifier.focusRequester(first) else Modifier,
                     shape = ListItemDefaults.shape(FsShapes.Media),
                     colors = ListItemDefaults.colors(
                         containerColor = FsColors.SurfaceContainerHigh,
@@ -368,6 +342,61 @@ fun SettingsScreen() {
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * The update buttons: "Check for updates", then "Update now" and "Later".
+ *
+ * [main] is always on the main button, also while checking, when it looks switched
+ * off but keeps the remote's focus. If the focused button is replaced, focus goes to
+ * the new main button; focus anywhere else on the page stays where it is.
+ */
+@Composable
+internal fun UpdateActions(
+    available: Boolean,
+    highlight: Boolean,
+    downloading: Boolean,
+    checking: Boolean,
+    main: FocusRequester,
+    onCheck: () -> Unit,
+    onUpdate: () -> Unit,
+    onCancel: () -> Unit,
+    onLater: () -> Unit,
+) {
+    Row(
+        Modifier.topBarDownTarget(existing = main).keepFocus(available to highlight, main),
+        horizontalArrangement = Arrangement.spacedBy(FsSpacing.Sm),
+    ) {
+        if (available) {
+            // While downloading, the same button cancels: press once to arm, again to confirm.
+            var armed by remember { mutableStateOf(false) }
+            LaunchedEffect(armed) { if (armed) { delay(3_000); armed = false } }
+            FsButton(
+                text = when { !downloading -> t(R.string.update_now); armed -> t(R.string.press_again_cancel); else -> t(R.string.cancel) },
+                onClick = {
+                    when {
+                        !downloading -> onUpdate()
+                        armed -> { armed = false; onCancel() }
+                        else -> armed = true
+                    }
+                },
+                modifier = Modifier.focusRequester(main),
+                kind = if (downloading) ButtonKind.Secondary else ButtonKind.Primary,
+                icon = if (downloading) Icons.Rounded.Close else Icons.Rounded.SystemUpdate,
+            )
+            if (highlight) {
+                FsButton(t(R.string.later), onLater, kind = ButtonKind.Ghost)
+            }
+        } else {
+            FsButton(
+                text = t(R.string.check_updates),
+                onClick = onCheck,
+                modifier = Modifier.focusRequester(main),
+                enabled = !checking,
+                icon = Icons.Rounded.Refresh,
+            )
         }
     }
 }

@@ -29,6 +29,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -175,7 +176,7 @@ fun FsWavyBar(
     if (progress != null) {
         val animated by animateFloatAsState(
             targetValue = progress.coerceIn(0f, 1f),
-            animationSpec = ProgressIndicatorDefaults.ProgressAnimationSpec,
+            animationSpec = if (FsMotion.reduced) snap() else ProgressIndicatorDefaults.ProgressAnimationSpec,
             label = "wavyProgress",
         )
         LinearWavyProgressIndicator(
@@ -1150,7 +1151,7 @@ private fun FsPillIndicator(
 ) {
     val width by animateDpAsState(currentTabPosition.width, FsMotion.pillSpring(), label = "pillW")
     val leftOffset by animateDpAsState(currentTabPosition.left, FsMotion.pillSpring(), label = "pillL")
-    val pillColor by animateColorAsState(if (doesTabRowHaveFocus) activeColor else inactiveColor, tween(110), label = "pillC")
+    val pillColor by animateColorAsState(if (doesTabRowHaveFocus) activeColor else inactiveColor, FsMotion.timed(110), label = "pillC")
     Box(
         Modifier
             .fillMaxWidth()
@@ -1503,9 +1504,13 @@ fun FsRecoverySurface(
     }
 }
 
-/** Subtle tonal skeleton pulse for loading states. */
+/** Subtle tonal skeleton pulse for loading states; still when animations are off. */
 @Composable
 fun FsSkeletonBox(modifier: Modifier = Modifier, shape: Shape = FsShapes.Media) {
+    if (FsMotion.reduced) {
+        Box(modifier.clip(shape).background(FsColors.SkeletonHighlight))
+        return
+    }
     val transition = rememberInfiniteTransition(label = "skeleton")
     val pulse by transition.animateFloat(
         initialValue = 0f,

@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.freesail.tv.ui.FsColors
 import app.freesail.tv.ui.FsMotion as UiFsMotion
+import app.freesail.tv.ui.theme.SystemMotion
 import app.freesail.tv.ui.FsSpacing
 import app.freesail.tv.ui.FsSpacingTokens
 import app.freesail.tv.ui.FsType
@@ -363,6 +364,26 @@ class DesignTokensTest {
         assertEquals(pill.dampingRatio, exit.dampingRatio, 0f)
         assertEquals(pill.stiffness, exit.stiffness, 0f)
         assertEquals(Spring.DampingRatioNoBouncy, effects.dampingRatio, 0f)
+    }
+
+    @Test fun theRedesignsMotionFollowsTheSystemSetting() {
+        try {
+            SystemMotion.follow(0f)
+            assertTrue(UiFsMotion.reduced)
+            listOf(UiFsMotion.spatial(), UiFsMotion.focusSpatial(), UiFsMotion.screenEnter(), UiFsMotion.screenExit(),
+                UiFsMotion.focusGlowEnter(), UiFsMotion.focusGlowExit(), UiFsMotion.timed<Float>(420))
+                .forEach { assertTrue("$it", it is SnapSpec<*>) }
+            assertTrue(UiFsMotion.pillSpring() is SnapSpec<*>)
+            // Fades stay, short, so a change is still seen as a change.
+            assertEquals(FsMotion.SHORT_MS, (UiFsMotion.effects<Float>() as TweenSpec<*>).durationMillis)
+        } finally {
+            SystemMotion.follow(1f)
+        }
+        assertFalse(UiFsMotion.reduced)
+        assertTrue(UiFsMotion.spatial<Float>() is SpringSpec<*>)
+        // Only "off" counts: 0.5x and 2x change the speed, not the motion.
+        SystemMotion.follow(0.5f); assertFalse(UiFsMotion.reduced)
+        SystemMotion.follow(1f)
     }
 
     // ------------------------------------------------------------ screen insets
