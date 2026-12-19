@@ -20,6 +20,17 @@ class TextTest {
         assertEquals("", CodeEntry().backspace().digits)
     }
 
+    @Test fun codeEntryClear() {
+        var e = CodeEntry()
+        assertEquals("", e.clear().digits)
+        assertFalse(e.clear().canSubmit)
+        "402719".forEach { e = e.press(it) }
+        assertTrue(e.canSubmit)
+        val cleared = e.clear()
+        assertEquals("", cleared.digits)
+        assertFalse(cleared.canSubmit)
+    }
+
     @Test fun counts() {
         assertEquals("999", formatCount(999))
         assertEquals("1,500", formatCount(1500))
@@ -34,6 +45,10 @@ class DesignTextTest {
         org.junit.Assert.assertEquals("99,999", app.freesail.tv.util.formatCount(99_999))
         org.junit.Assert.assertEquals("123k", app.freesail.tv.util.formatCount(123_456))
         org.junit.Assert.assertEquals("2.0M", app.freesail.tv.util.formatCount(2_000_000))
+        org.junit.Assert.assertEquals("+12", app.freesail.tv.util.formatLikesLabel(12, isDelta = true))
+        org.junit.Assert.assertEquals("+1,500", app.freesail.tv.util.formatLikesLabel(1500, isDelta = true))
+        org.junit.Assert.assertEquals("0", app.freesail.tv.util.formatLikesLabel(0, isDelta = true))
+        org.junit.Assert.assertEquals("12", app.freesail.tv.util.formatLikesLabel(12, isDelta = false))
     }
 
     @Test fun ages() {

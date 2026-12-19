@@ -44,7 +44,7 @@ android {
 
     defaultConfig {
         applicationId = if (playBuild) "com.freesail.app" else "app.freesail.tv"
-        minSdk = if (playBuild) 24 else 23 // Play automatic protection needs 24
+        minSdk = 24 // Required by Material 3 1.5.0 and Play automatic protection
         targetSdk = 37
         // -Pfreesail.versionCode=N overrides, only for testing self-updates locally.
         versionCode = (findProperty("freesail.versionCode") as String?)?.toInt() ?: 12
@@ -105,13 +105,16 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.foundation)
+    implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.tv.material)
+    implementation(libs.androidx.compose.material3)
     implementation(libs.okhttp)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.coil.compose)

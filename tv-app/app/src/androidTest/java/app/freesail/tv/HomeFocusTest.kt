@@ -1,0 +1,322 @@
+package app.freesail.tv
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.zIndex
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.tv.material3.CarouselState
+import androidx.tv.material3.ExperimentalTvMaterial3Api
+import app.freesail.tv.data.AppDetail
+import app.freesail.tv.data.AppSummary
+import app.freesail.tv.data.LeaderRow
+import app.freesail.tv.ui.FreeSailTheme
+import app.freesail.tv.ui.FsSpacing
+import app.freesail.tv.ui.HomeContent
+import app.freesail.tv.ui.LocalDownTargets
+import app.freesail.tv.ui.LocalReturnFocus
+import app.freesail.tv.ui.LocalScreenKey
+import app.freesail.tv.ui.LocalTopBarFocus
+import app.freesail.tv.ui.Tab
+import app.freesail.tv.ui.TopBar
+import app.freesail.tv.ui.heroReturnFocusKey
+import app.freesail.tv.util.t
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@OptIn(ExperimentalTvMaterial3Api::class, ExperimentalTestApi::class)
+@RunWith(AndroidJUnit4::class)
+class HomeFocusTest {
+
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private val featuredApps = listOf(
+        AppDetail(
+            id = "app-1",
+            name = "Alpha Player",
+            description = "Fast media player for TV",
+            tags = listOf("video"),
+            developerName = "Dev One",
+            likeCount = 120,
+            workingPct = 95.0,
+            packageName = "com.example.alpha",
+            certSha256 = "cert-1",
+        ),
+        AppDetail(
+            id = "app-2",
+            name = "Beta Music",
+            description = "Clean audio player",
+            tags = listOf("music"),
+            developerName = "Dev Two",
+            likeCount = 90,
+            workingPct = 92.0,
+            packageName = "com.example.beta",
+            certSha256 = "cert-2",
+        ),
+        AppDetail(
+            id = "app-3",
+            name = "Gamma Tools",
+            description = "Handy TV utilities",
+            tags = listOf("tools"),
+            developerName = "Dev Three",
+            likeCount = 75,
+            workingPct = 90.0,
+            packageName = "com.example.gamma",
+            certSha256 = "cert-3",
+        ),
+    )
+
+    private val leaderRows = featuredApps.mapIndexed { index, app ->
+        LeaderRow(
+            rank = (index + 1).toLong(),
+            appId = app.id,
+            name = app.name,
+            developerName = app.developerName,
+            likeCount = app.likeCount,
+            periodLikes = app.likeCount.toLong(),
+            workingPct = app.workingPct,
+        )
+    }
+
+    private val catalogApps = featuredApps.map { app ->
+        AppSummary(
+            id = app.id,
+            name = app.name,
+            description = app.description,
+            developerName = app.developerName,
+            likeCount = app.likeCount,
+            workingPct = app.workingPct,
+            packageName = app.packageName,
+            certSha256 = app.certSha256,
+            tags = app.tags,
+        )
+    }
+
+    @Test
+    fun slideTransitionKeepsFocusOnActiveSlide() {
+        val carouselState = CarouselState(initialActiveItemIndex = 0)
+        composeRule.setContent {
+            FreeSailTheme {
+                HomeContent(
+                    featured = featuredApps,
+                    rows = leaderRows,
+                    allApps = catalogApps,
+                    likedIds = emptySet(),
+                    weekly = true,
+                    onToggleLike = {},
+                    onOpenApp = {},
+                    onInstall = {},
+                    onSeeAll = {},
+                    onChooseCategory = {},
+                    carouselState = carouselState,
+                    autoScrollDurationMillis = 60_000L,
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("hero-action-app-1").requestFocus()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("hero-action-app-1").assertIsFocused()
+
+        // Navigate right past the action buttons (Install -> Details -> Like -> next slide).
+        repeat(4) {
+            if (carouselState.activeItemIndex == 0) {
+                composeRule.onNodeWithTag("hero-carousel").performKeyInput {
+                    pressKey(Key.DirectionRight)
+                }
+                composeRule.waitForIdle()
+            }
+        }
+
+        assertEquals(1, carouselState.activeItemIndex)
+        composeRule.onNodeWithTag("hero-action-app-2").assertIsFocused()
+    }
+
+    @Test
+    fun movingDownToPopularRowKeepsListUnscrolled() {
+        val listState = LazyListState()
+        composeRule.setContent {
+            FreeSailTheme {
+                HomeContent(
+                    featured = featuredApps,
+                    rows = leaderRows,
+                    allApps = catalogApps,
+                    likedIds = emptySet(),
+                    weekly = true,
+                    onToggleLike = {},
+                    onOpenApp = {},
+                    onInstall = {},
+                    onSeeAll = {},
+                    onChooseCategory = {},
+                    listState = listState,
+                    autoScrollDurationMillis = 60_000L,
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("hero-action-app-1").requestFocus()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("hero-action-app-1").assertIsFocused()
+
+        composeRule.onNodeWithTag("hero-action-app-1").performKeyInput {
+            pressKey(Key.DirectionDown)
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("popular-card-app-1").assertIsFocused()
+        assertEquals(0, listState.firstVisibleItemIndex)
+        assertEquals(0, listState.firstVisibleItemScrollOffset)
+    }
+
+    @Test
+    fun pressingDownFromTopBarRestoresFocusedRow() {
+        val topBarFocus = FocusRequester()
+        composeRule.setContent {
+            FreeSailTheme {
+                val returnFocus = remember { mutableStateOf<String?>(null) }
+                val downTargets = remember { mutableStateMapOf<String, FocusRequester>() }
+                CompositionLocalProvider(
+                    LocalReturnFocus provides returnFocus,
+                    LocalTopBarFocus provides topBarFocus,
+                    LocalDownTargets provides downTargets,
+                    LocalScreenKey provides "tab-Home",
+                ) {
+                    Box(Modifier.fillMaxSize()) {
+                        HomeContent(
+                            featured = featuredApps,
+                            rows = leaderRows,
+                            allApps = catalogApps,
+                            likedIds = emptySet(),
+                            weekly = true,
+                            onToggleLike = {},
+                            onOpenApp = {},
+                            onInstall = {},
+                            onSeeAll = {},
+                            onChooseCategory = {},
+                            autoScrollDurationMillis = 60_000L,
+                        )
+                        TopBar(
+                            current = Tab.Home,
+                            onSelect = {},
+                            onSearch = {},
+                            searchSelected = false,
+                            onCode = {},
+                            codeSelected = false,
+                            onPost = {},
+                            postSelected = false,
+                            onSettings = {},
+                            settingsSelected = false,
+                            updateReady = false,
+                            overlay = true,
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .padding(
+                                    start = FsSpacing.ScreenHorizontal,
+                                    end = FsSpacing.ScreenHorizontal,
+                                    top = FsSpacing.ScreenTop,
+                                )
+                                .zIndex(2f),
+                        )
+                    }
+                }
+            }
+        }
+
+        composeRule.onNodeWithTag("popular-card-app-1").requestFocus()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("popular-card-app-1").assertIsFocused()
+
+        composeRule.runOnUiThread { topBarFocus.requestFocus() }
+        composeRule.waitForIdle()
+
+        val homeTabLabel = t(Tab.Home.label)
+        composeRule.onNodeWithText(homeTabLabel).assertIsFocused()
+        composeRule.onNodeWithText(homeTabLabel).performKeyInput {
+            pressKey(Key.DirectionDown)
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("popular-card-app-1").assertIsFocused()
+    }
+
+    @Test
+    fun backFromHeroAppReturnsFocusToHero() {
+        var showHome by mutableStateOf(true)
+        val returnFocus = mutableStateOf<String?>(null)
+        val open: (String) -> Unit = { id ->
+            // Mirrors MainActivity's open handler before hero overrides with hero-scoped key.
+            returnFocus.value = id
+            showHome = false
+        }
+
+        composeRule.setContent {
+            FreeSailTheme {
+                val topBarFocus = remember { FocusRequester() }
+                val downTargets = remember { mutableStateMapOf<String, FocusRequester>() }
+                CompositionLocalProvider(
+                    LocalReturnFocus provides returnFocus,
+                    LocalTopBarFocus provides topBarFocus,
+                    LocalDownTargets provides downTargets,
+                    LocalScreenKey provides "tab-Home",
+                ) {
+                    if (showHome) {
+                        HomeContent(
+                            featured = featuredApps,
+                            rows = leaderRows,
+                            allApps = catalogApps,
+                            likedIds = emptySet(),
+                            weekly = true,
+                            onToggleLike = {},
+                            onOpenApp = open,
+                            onInstall = open,
+                            onSeeAll = {},
+                            onChooseCategory = {},
+                            autoScrollDurationMillis = 60_000L,
+                        )
+                    } else {
+                        Box(Modifier.fillMaxSize())
+                    }
+                }
+            }
+        }
+
+        composeRule.onNodeWithTag("hero-details-app-1").requestFocus()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("hero-details-app-1").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(heroReturnFocusKey("app-1"), returnFocus.value)
+        assertEquals(false, showHome)
+
+        // Simulate pressing Back from AppScreen back to HomeScreen.
+        composeRule.runOnUiThread { showHome = true }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("hero-action-app-1").assertIsFocused()
+        composeRule.onNodeWithTag("popular-card-app-1").assertIsNotFocused()
+    }
+}

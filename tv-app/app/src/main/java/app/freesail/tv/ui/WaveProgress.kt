@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -34,6 +35,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.tv.material3.Text
 import app.freesail.tv.R
 import app.freesail.tv.util.t
@@ -132,7 +134,7 @@ fun FreeSailWaveProgress(
     } else {
         Row(modifier, horizontalArrangement = Arrangement.spacedBy(12.px), verticalAlignment = Alignment.CenterVertically) {
             bar(Modifier.weight(1f))
-            Text(if (indeterminate) "" else "${(target * 100).toInt()}%", style = tabular(inter(14, 600, FsColors.TextNav)), maxLines = 1)
+            Text(if (indeterminate) "" else "${(target * 100).toInt()}%", style = tabular(FsType.Small.copy(fontWeight = FontWeight(600), color = FsColors.TextNav)), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -227,7 +229,9 @@ fun DownloadProgressButton(
         ) {
             Text(
                 if (armed) t(R.string.press_again_cancel) else text,
-                style = tabular(inter(16, 600, if (armed) FsColors.Accent else FsColors.Text)), maxLines = 1,
+                style = tabular(inter(16, 600, if (armed) FsColors.Accent else FsColors.Text)),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             FreeSailWaveProgress(fraction ?: 0f, Modifier.width(200.px), isActive = isActive, indeterminate = fraction == null)
         }

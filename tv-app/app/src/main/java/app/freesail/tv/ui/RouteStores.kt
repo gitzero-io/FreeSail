@@ -28,6 +28,7 @@ class RouteStack<R : Any>(private val ownsStore: (R) -> Boolean) : ViewModel() {
 
     private var nextKey = 0L
     private val stores = HashMap<Long, ViewModelStore>()
+    private val retiredStores = HashMap<Long, ViewModelStore>()
     val entries = mutableStateListOf<Entry<R>>()
 
     val top: Entry<R>? get() = entries.lastOrNull()
@@ -44,12 +45,36 @@ class RouteStack<R : Any>(private val ownsStore: (R) -> Boolean) : ViewModel() {
         release(entries.removeAt(entries.lastIndex))
     }
 
+    /** Removes the top entry but keeps its ViewModelStore alive until [flushRetired] runs after exit animations. */
+    fun popDeferred() {
+        if (entries.isEmpty()) return
+        val entry = entries.removeAt(entries.lastIndex)
+        stores.remove(entry.key)?.let { retiredStores[entry.key] = it }
+    }
+
     fun clear() {
         while (entries.isNotEmpty()) pop()
     }
 
-    /** The store for [entry]'s own view models, or null if it uses the activity's. */
-    fun storeOf(entry: Entry<R>): ViewModelStore? = stores[entry.key]
+    /** Removes all entries while deferring store release until [flushRetired] runs after exit animations. */
+    fun clearDeferred() {
+        while (entries.isNotEmpty()) popDeferred()
+    }
+
+    /** Clears retired stores that are no longer rendered by any active or exiting transition. */
+    fun flushRetired(keepKeys: Set<Long> = emptySet()) {
+        val iter = retiredStores.entries.iterator()
+        while (iter.hasNext()) {
+            val (k, store) = iter.next()
+            if (k !in keepKeys) {
+                store.clear()
+                iter.remove()
+            }
+        }
+    }
+
+    /** The store for [entry]'s own view models (including exiting entries pending release), or null if it uses the activity's. */
+    fun storeOf(entry: Entry<R>): ViewModelStore? = stores[entry.key] ?: retiredStores[entry.key]
 
     /** How many per-page stores are alive (for tests). */
     internal val liveStores: Int get() = stores.size
@@ -62,6 +87,8 @@ class RouteStack<R : Any>(private val ownsStore: (R) -> Boolean) : ViewModel() {
         entries.clear()
         stores.values.forEach { it.clear() }
         stores.clear()
+        retiredStores.values.forEach { it.clear() }
+        retiredStores.clear()
     }
 }
 

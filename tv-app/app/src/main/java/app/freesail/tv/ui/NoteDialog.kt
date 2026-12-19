@@ -1,8 +1,6 @@
 package app.freesail.tv.ui
 
-import app.freesail.tv.R
-import app.freesail.tv.util.t
-import app.freesail.tv.util.Lang
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,8 +9,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.EditNote
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,26 +28,18 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import androidx.tv.material3.Icon
 import androidx.tv.material3.Text
 import app.freesail.tv.BuildConfig
+import app.freesail.tv.R
 import app.freesail.tv.Services
 import app.freesail.tv.data.Pairing
 import app.freesail.tv.util.pairingLink
 import app.freesail.tv.util.spacedCode
+import app.freesail.tv.util.t
 import app.freesail.tv.util.typeableAddress
 import kotlinx.coroutines.delay
-import app.freesail.tv.ui.components.FsButton
-import app.freesail.tv.ui.components.ButtonKind
-import app.freesail.tv.ui.theme.FsShapes
 
-/**
- * "Add a note" to this TV's "Is it working?" report, written on a phone (the
- * same QR + 6-digit code hand-off as posting). The note is checked by the
- * server's content filter, so the TV never sends it itself. While open, the
- * dialog checks every few seconds whether the note arrived.
- */
 @Composable
 fun NoteDialog(
     appName: String,
@@ -69,7 +62,6 @@ fun NoteDialog(
             .onSuccess { pairing = it }
             .onFailure { error = t(R.string.note_no_code) }
     }
-    // Watch for the phone's note (or its removal).
     LaunchedEffect(pairing) {
         if (pairing == null) return@LaunchedEffect
         while (!done) {
@@ -80,47 +72,58 @@ fun NoteDialog(
         }
     }
 
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)), contentAlignment = Alignment.Center) {
-            Row(
-                Modifier.width(980.px).glass(RoundedCornerShape(32.px), FsColors.Background.copy(alpha = 0.97f), FsColors.HeroBorder)
-                    .padding(40.px),
-                horizontalArrangement = Arrangement.spacedBy(40.px),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val p = pairing
-                if (!done) {
+    FsDialogShell(onDismissRequest = onClose) {
+        val p = pairing
+        if (!done) {
+            Crossfade(targetState = p?.token, animationSpec = FsMotion.fastEffects(), label = "noteQr") { token ->
+                if (token != null) {
                     Box(Modifier.size(300.px).clip(FsShapes.Card).background(Color.White).padding(20.px)) {
-                        if (p != null) QrCodeImage(pairingLink(BuildConfig.NOTE_PAGE_URL, p.token), Modifier.fillMaxSize())
+                        QrCodeImage(pairingLink(BuildConfig.NOTE_PAGE_URL, token), Modifier.fillMaxSize())
                     }
-                }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.px)) {
-                    Text(t(R.string.add_note).uppercase(Lang.locale), style = inter(13, 600, FsColors.Accent))
-                    Text(appName, style = grotesk(40, 700, tracking = -0.02f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    when {
-                        done -> {
-                            Text(if (saved != null) t(R.string.note_up) else t(R.string.note_removed), style = inter(20, 700))
-                            saved?.let { Text("“$it”", style = inter(16, 400, FsColors.TextDim, lineHeight = 1.5f), maxLines = 5, overflow = TextOverflow.Ellipsis) }
-                        }
-                        error != null -> {
-                            Text(error!!, style = inter(16, 400, FsColors.TextDim, lineHeight = 1.5f))
-                            FsButton(t(R.string.try_again), { attempt++ }, kind = ButtonKind.Primary)
-                        }
-                        p == null -> Text(t(R.string.getting_code), style = inter(16, 400, FsColors.TextDim))
-                        else -> {
-                            Text(
-                                t(R.string.note_text),
-                                style = inter(16, 400, FsColors.TextDim, lineHeight = 1.5f),
-                            )
-                            Text(t(R.string.note_no_camera, typeableAddress(BuildConfig.NOTE_PAGE_URL)),
-                                style = inter(15, 400, FsColors.TextDim), maxLines = 1)
-                            Text(spacedCode(p.code), style = grotesk(34, 700, tracking = 0.18f))
-                        }
+                } else {
+                    Box(Modifier.size(300.px), contentAlignment = Alignment.Center) {
+                        FsSkeletonBox(Modifier.fillMaxSize(), FsShapes.Card)
+                        if (error == null) FsContainedLoadingIndicator(size = 56.px)
                     }
-                    FsButton(if (done) t(R.string.done) else t(R.string.close), onClose, Modifier.padding(top = 6.px).focusRequester(focus))
                 }
             }
         }
-        LaunchedEffect(done) { delay(50); runCatching { focus.requestFocus() } }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.px)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.px)) {
+                Icon(Icons.Rounded.EditNote, contentDescription = null, tint = FsColors.Accent, modifier = Modifier.size(18.px))
+                Text(t(R.string.add_note), style = FsType.Eyebrow)
+            }
+            Text(appName, style = grotesk(40, 700, tracking = -0.02f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            when {
+                done -> {
+                    Text(if (saved != null) t(R.string.note_up) else t(R.string.note_removed), style = inter(20, 700))
+                    saved?.let {
+                        Text("“$it”", style = FsType.Body, maxLines = 5, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                error != null -> {
+                    Text(error!!, style = inter(16, 400, FsColors.Warning, lineHeight = 1.5f))
+                    FsButton(t(R.string.try_again), { attempt++ }, kind = ButtonKind.Primary, icon = Icons.Rounded.Refresh)
+                }
+                p == null -> Text(t(R.string.getting_code), style = FsType.Body)
+                else -> {
+                    Text(t(R.string.note_text), style = FsType.Body)
+                    Text(
+                        t(R.string.note_no_camera, typeableAddress(BuildConfig.NOTE_PAGE_URL)),
+                        style = FsType.Small.copy(color = FsColors.TextDim),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(spacedCode(p.code), style = FsType.Code)
+                }
+            }
+            FsButton(
+                text = if (done) t(R.string.done) else t(R.string.close),
+                onClick = onClose,
+                modifier = Modifier.padding(top = 6.px).focusRequester(focus),
+                icon = if (done) Icons.Rounded.Check else Icons.Rounded.Close,
+            )
+        }
     }
+    LaunchedEffect(done) { delay(50); runCatching { focus.requestFocus() } }
 }

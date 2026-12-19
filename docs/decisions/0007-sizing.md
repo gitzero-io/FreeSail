@@ -40,11 +40,16 @@ so they followed different rules than the rest.
   `SizingTest` checks this, along with the absence of raw `dp`.
 
 ## Scope: what of §6.3 is and isn't done
-- **Overscan frame of 5% of the screen** (§6.3 item 6). The sides are 56 design px (42 dp on a
-  standard TV), a little inside the 48 dp guideline. Widening them would visibly change every screen.
-- **Minimum instead of fixed sizes for boxes that hold text** (§6.3 item 5): only the top bar
-  needed it. At font size 1.3 its fixed height cut off descenders ("Categories", "My apps"); it now
-  has a minimum height. Every other screen fit at 1.3.
+- **Overscan frame of 5% of the screen** (§6.3 item 6): screen margins use `FsSpacing.ScreenHorizontal`
+  at 64 design px (48 dp on a standard 960×540 dp TV) and `FsSpacing.ScreenTop` /
+  `FsSpacing.ScreenBottom` at 36 design px (27 dp on a standard TV), matching Google TV's 5%
+  overscan safe-area guidelines.
+- **Minimum instead of fixed sizes for boxes that hold text** (§6.3 item 5): all text-bearing
+  containers (`TopBar`, `AppScreen` `Hero`, `HomeCategoryCard`, `SearchField`, and `EnterCode`
+  keypad keys) use `.heightIn(min = ...)` instead of fixed vertical heights so they expand cleanly
+  at 1.3× font scale, and `MainActivity` tracks the measured `TopBar` height for non-immersive
+  content insets. Every `Text` call that sets `maxLines` also sets `TextOverflow.Ellipsis`.
+  `SizingTest` enforces these rules statically.
 - **Known, not fixed here:** at font size 1.3 the centered tab pill is wider than the space
   between the logo and the right-hand buttons, so "My apps" runs into "Settings". Main has the same
   problem; fixing it means changing the top bar's layout.

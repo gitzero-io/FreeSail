@@ -143,4 +143,27 @@ class LoaderTest {
         loader.update { "likes 2" }
         assertEquals("likes 2", loader.value)
     }
+
+    @Test fun reloadKeepingContentRetainsDataAndTracksFetching() {
+        loader.load()
+        org.junit.Assert.assertTrue(loader.isFetching)
+        answer("week")
+        org.junit.Assert.assertFalse(loader.isFetching)
+
+        loader.reload(keepContent = true)
+        assertEquals(LoadState.Loaded("week"), loader.state) // stays visible, no skeleton flash
+        org.junit.Assert.assertTrue(loader.isFetching)
+
+        val cancelled = answers.last()
+        loader.reload(keepContent = true)
+        assertEquals(LoadState.Loaded("week"), loader.state)
+        org.junit.Assert.assertTrue(loader.isFetching)
+        cancelled.complete("stale")
+        assertEquals(LoadState.Loaded("week"), loader.state)
+        org.junit.Assert.assertTrue(loader.isFetching)
+
+        answer("rising")
+        assertEquals(LoadState.Loaded("rising"), loader.state)
+        org.junit.Assert.assertFalse(loader.isFetching)
+    }
 }

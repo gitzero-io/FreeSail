@@ -1,9 +1,6 @@
 package app.freesail.tv.ui
 
-import app.freesail.tv.util.t
-import app.freesail.tv.util.Lang
 import android.content.Context
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,6 +12,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.DownloadDone
+import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -26,19 +30,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLifecycleOwner
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.tv.material3.Icon
 import androidx.tv.material3.Text
 import app.freesail.tv.R
 import app.freesail.tv.install.UnknownSources
+import app.freesail.tv.util.t
 import kotlinx.coroutines.delay
-import app.freesail.tv.ui.components.FsButton
-import app.freesail.tv.ui.components.ButtonKind
-import app.freesail.tv.ui.theme.FsShapes
 
 /** Has this TV seen the welcome screen? ("Reset app data" clears it, like everything else.) */
 object Welcome {
@@ -47,15 +50,10 @@ object Welcome {
     fun markSeen(context: Context) = prefs(context).edit().putBoolean("welcomed", true).apply()
 }
 
-/**
- * First launch only: what FreeSail is, and the one Android setting it needs.
- * Allowing installs here is optional; the app asks again at the first Install.
- */
 @Composable
 fun WelcomeScreen(onDone: () -> Unit) {
     val context = LocalContext.current
     var allowed by remember { mutableStateOf(UnknownSources.allowed(context)) }
-    // The setting is changed in Android's own screen: re-read it when we come back.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { allowed = UnknownSources.allowed(context) }
@@ -69,43 +67,42 @@ fun WelcomeScreen(onDone: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(64.px),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(24.px)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.px)) {
-                Image(painterResource(R.drawable.fs_sails), null, Modifier.size(48.px).clip(FsShapes.Small).background(Color.Black))
-                Text("FreeSail", style = grotesk(26, 700))
-            }
-            Text(t(R.string.tagline), style = grotesk(46, 700, tracking = -0.02f, lineHeight = 1.08f))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(FsSpacing.Lg)) {
+            FreeSailBrandMark(iconSize = 48.px, iconRadius = 12.px, textSizePx = 26, textWeight = 700, gap = 14.px)
+            Text(t(R.string.tagline), style = grotesk(44, 700, tracking = -0.02f, lineHeight = 1.08f))
             Column(verticalArrangement = Arrangement.spacedBy(18.px), modifier = Modifier.widthIn(max = 760.px)) {
-                Point(t(R.string.point1_title), t(R.string.point1_text))
-                Point(t(R.string.point2_title), t(R.string.point2_text))
-                Point(t(R.string.point3_title), t(R.string.point3_text))
+                Point(Icons.Rounded.Explore, t(R.string.point1_title), t(R.string.point1_text))
+                Point(Icons.Rounded.Verified, t(R.string.point2_title), t(R.string.point2_text))
+                Point(Icons.Rounded.DownloadDone, t(R.string.point3_title), t(R.string.point3_text))
             }
             Text(
                 t(R.string.no_hosting),
-                style = inter(15, 400, FsColors.TextFaint, lineHeight = 1.5f),
+                style = FsType.Small,
             )
         }
 
         Column(
-            Modifier.width(500.px).glass(FsShapes.Large, FsColors.GlassHero, FsColors.HeroBorder).padding(36.px),
+            Modifier.width(500.px).tonalCard(FsShapes.Hero, FsColors.SurfaceContainer).padding(36.px),
             verticalArrangement = Arrangement.spacedBy(18.px),
         ) {
-            Text(t(R.string.one_setting).uppercase(Lang.locale), style = inter(13, 600, FsColors.Accent))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.px)) {
+                Icon(Icons.Rounded.Security, contentDescription = null, tint = FsColors.Accent, modifier = Modifier.size(18.px))
+                Text(t(R.string.one_setting), style = FsType.Eyebrow)
+            }
             Text(t(R.string.let_install), style = grotesk(32, 700, tracking = -0.01f))
-            Text(
-                t(R.string.let_install_text),
-                style = inter(16, 400, FsColors.TextDim, lineHeight = 1.5f),
-            )
-            Text(
-                if (allowed) t(R.string.can_install) else t(R.string.do_later),
-                style = inter(15, if (allowed) 600 else 400, if (allowed) FsColors.Accent else FsColors.TextFaint, lineHeight = 1.45f),
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(12.px), modifier = Modifier.padding(top = 6.px)) {
-                // One main button whose job changes, so the remote stays on it when the setting does.
+            Text(t(R.string.let_install_text), style = FsType.Body)
+            if (allowed) {
+                FsStatusBadge(t(R.string.can_install), FsColors.PrimaryContainer, FsColors.OnPrimaryContainer, icon = Icons.Rounded.CheckCircle)
+            } else {
+                Text(t(R.string.do_later), style = FsType.Small)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(FsSpacing.Sm), modifier = Modifier.padding(top = 6.px)) {
                 FsButton(
-                    if (allowed) t(R.string.start_browsing) else t(R.string.allow_installs),
-                    { if (allowed) finish() else UnknownSources.openSettings(context) },
-                    Modifier.focusRequester(focus), kind = ButtonKind.Primary,
+                    text = if (allowed) t(R.string.start_browsing) else t(R.string.allow_installs),
+                    onClick = { if (allowed) finish() else UnknownSources.openSettings(context) },
+                    modifier = Modifier.focusRequester(focus),
+                    kind = ButtonKind.Primary,
+                    icon = if (allowed) Icons.AutoMirrored.Rounded.ArrowForward else Icons.Rounded.Security,
                 )
                 if (!allowed) FsButton(t(R.string.later), finish)
             }
@@ -114,11 +111,16 @@ fun WelcomeScreen(onDone: () -> Unit) {
 }
 
 @Composable
-private fun Point(title: String, text: String) {
-    Row(horizontalArrangement = Arrangement.spacedBy(16.px), verticalAlignment = Alignment.Top) {
-        Box(Modifier.padding(top = 8.px).size(10.px).clip(CircleShape).background(FsColors.Accent))
-        Column(verticalArrangement = Arrangement.spacedBy(4.px)) {
-            Text(title, style = inter(19, 700))
+private fun Point(icon: ImageVector, title: String, text: String) {
+    Row(horizontalArrangement = Arrangement.spacedBy(FsSpacing.Md), verticalAlignment = Alignment.Top) {
+        Box(
+            Modifier.padding(top = 2.px).size(34.px).clip(CircleShape).background(FsColors.PrimaryContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, contentDescription = null, tint = FsColors.OnPrimaryContainer, modifier = Modifier.size(18.px))
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(FsSpacing.Xxs)) {
+            Text(title, style = FsType.Heading.copy(fontWeight = FontWeight(700)))
             Text(text, style = inter(16, 400, FsColors.TextDim, lineHeight = 1.4f))
         }
     }

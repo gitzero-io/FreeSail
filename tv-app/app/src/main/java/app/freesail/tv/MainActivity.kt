@@ -5,66 +5,109 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.key
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.zIndex
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
 import app.freesail.tv.data.FreeSailApi
+import app.freesail.tv.data.repo.AccountRepository
+import app.freesail.tv.data.repo.CatalogRepository
+import app.freesail.tv.install.ApkFiles
 import app.freesail.tv.install.ApkInstaller
 import app.freesail.tv.install.InstallCoordinator
+import app.freesail.tv.install.Installed
+import app.freesail.tv.install.InstalledApps
+import app.freesail.tv.install.PackageChanges
 import app.freesail.tv.install.PendingInstalls
 import app.freesail.tv.install.installFailureText
 import app.freesail.tv.install.pendingInstallsStore
 import app.freesail.tv.ui.AppScreen
-import app.freesail.tv.ui.BrowseScreen
+import app.freesail.tv.ui.AppsScreen
 import app.freesail.tv.ui.EnterCodeScreen
 import app.freesail.tv.ui.FreeSailTheme
 import app.freesail.tv.ui.FsColors
+import app.freesail.tv.ui.FsMotion
+import app.freesail.tv.ui.FsSpacing
 import app.freesail.tv.ui.HomeScreen
+import app.freesail.tv.ui.LaunchOverlay
 import app.freesail.tv.ui.LeaderboardScreen
+import app.freesail.tv.ui.LocalDownTargets
+import app.freesail.tv.ui.LocalReturnFocus
+import app.freesail.tv.ui.LocalScreenKey
+import app.freesail.tv.ui.LocalTopBarFocus
+import app.freesail.tv.ui.LocalTopBarHasFocus
 import app.freesail.tv.ui.MyAppsScreen
-import app.freesail.tv.ui.TopBar
-import app.freesail.tv.ui.px
+import app.freesail.tv.ui.PostScreen
 import app.freesail.tv.ui.RouteStack
 import app.freesail.tv.ui.RouteViewModelOwner
+import app.freesail.tv.ui.SearchScreen
+import app.freesail.tv.ui.SettingsScreen
 import app.freesail.tv.ui.SetupGuideScreen
+import app.freesail.tv.ui.Sizing
 import app.freesail.tv.ui.Tab
-import app.freesail.tv.util.BackAction
-import app.freesail.tv.util.backAction
+import app.freesail.tv.ui.TopBar
+import app.freesail.tv.ui.Welcome
+import app.freesail.tv.ui.WelcomeScreen
+import app.freesail.tv.ui.px
+import app.freesail.tv.update.SelfUpdater
+import app.freesail.tv.util.Category
+import app.freesail.tv.util.Lang
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import java.io.File
 
-/** Simple service locator: one API client for the whole app. */
+/** Simple service locator: one API client and shared repositories for the whole app. */
 object Services {
     /** The network client. Screens read through the repositories below (plan §3.7). */
     lateinit var api: FreeSailApi
     /** The catalog, through a memory cache. */
-    lateinit var catalog: app.freesail.tv.data.repo.CatalogRepository
+    lateinit var catalog: CatalogRepository
     /** This TV's account: likes and its own reports. */
-    lateinit var account: app.freesail.tv.data.repo.AccountRepository
+    lateinit var account: AccountRepository
     /** What's installed, as one index rebuilt when apps change. */
-    lateinit var installed: app.freesail.tv.install.InstalledApps
-    lateinit var updates: app.freesail.tv.update.SelfUpdater
+    lateinit var installed: InstalledApps
+    lateinit var updates: SelfUpdater
     /** App installs and their results, for the whole process. */
     lateinit var installs: InstallCoordinator
     private lateinit var app: Application
@@ -79,22 +122,22 @@ class FreeSailApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         // First, before any screen is built: sizes come from the real screen (ui/Theme.kt, Sizing).
-        app.freesail.tv.ui.Sizing.update(resources.configuration)
-        app.freesail.tv.util.Lang.init(this)
+        Sizing.update(resources.configuration)
+        Lang.init(this)
         Services.init(this)
         Services.api = FreeSailApi(this)
-        Services.catalog = app.freesail.tv.data.repo.CatalogRepository(Services.api)
-        Services.account = app.freesail.tv.data.repo.AccountRepository(Services.api, Services.catalog)
-        Services.installed = app.freesail.tv.install.InstalledApps(
+        Services.catalog = CatalogRepository(Services.api)
+        Services.account = AccountRepository(Services.api, Services.catalog)
+        Services.installed = InstalledApps(
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
-            readAll = { app.freesail.tv.install.Installed.all(this) },
-            readOne = { pkg -> app.freesail.tv.install.Installed.info(this, pkg) },
+            readAll = { Installed.all(this) },
+            readOne = { pkg -> Installed.info(this, pkg) },
         ).also { it.refresh() }
-        app.freesail.tv.install.PackageChanges.watch(this) { Services.installed.refresh() }
+        PackageChanges.watch(this) { Services.installed.refresh() }
         val pending = PendingInstalls(pendingInstallsStore(this))
         // One owner of the APK download folder. Nothing is downloading yet, so leftovers go.
-        val apkFiles = app.freesail.tv.install.ApkFiles(java.io.File(cacheDir, "apks")).also { it.sweepAll() }
-        Services.updates = app.freesail.tv.update.SelfUpdater(this, Services.api.http, pending, apkFiles)
+        val apkFiles = ApkFiles(File(cacheDir, "apks")).also { it.sweepAll() }
+        Services.updates = SelfUpdater(this, Services.api.http, pending, apkFiles)
         Services.installs = InstallCoordinator(
             pending = pending,
             recorder = { appId, versionId -> Services.api.recordInstall(appId, versionId) },
@@ -113,25 +156,65 @@ class FreeSailApplication : Application() {
 /** Screens beyond the top-level tabs, pushed on a small back stack. */
 sealed interface Route {
     data class App(val id: String, val install: Boolean = false) : Route
+    data object Search : Route
+    data object Code : Route
     data object Setup : Route
     data object Post : Route
     data object Settings : Route
 }
 
+internal data class ScreenInsets(val top: Dp, val side: Dp)
+
+internal fun screenInsets(route: Route?, activeTab: Tab, topBarHeight: Dp = 60.px): ScreenInsets {
+    val isItemImmersiveHome = route == null && activeTab == Tab.Home
+    return if (isItemImmersiveHome) {
+        ScreenInsets(top = 0.px, side = 0.px)
+    } else {
+        ScreenInsets(
+            top = FsSpacing.ScreenTop + topBarHeight + FsSpacing.TopBarGap,
+            side = FsSpacing.ScreenHorizontal,
+        )
+    }
+}
+
 class MainActivity : ComponentActivity() {
+    companion object {
+        private var hasPlayedLaunchReveal = false
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         // A new screen size or density recreates the activity, so this keeps the scale current.
-        app.freesail.tv.ui.Sizing.update(resources.configuration)
-        app.freesail.tv.util.Lang.refresh() // the TV's language may have changed
+        Sizing.update(resources.configuration)
+        Lang.refresh() // the TV's language may have changed
         // Once a day at most (and only if turned on in Settings): is there a newer FreeSail?
         lifecycleScope.launch { Services.updates.checkIfDue() }
         setContent {
             FreeSailTheme {
-                var introDone by remember { mutableStateOf(app.freesail.tv.ui.Intro.played) }
-                androidx.compose.animation.Crossfade(introDone, label = "intro") { done ->
-                    if (done) MainContent()
-                    else app.freesail.tv.ui.IntroVideo(onDone = { app.freesail.tv.ui.Intro.played = true; introDone = true })
+                var showLaunch by rememberSaveable { mutableStateOf(!hasPlayedLaunchReveal) }
+                var homeReady by remember { mutableStateOf(false) }
+                val dismissLaunch = {
+                    hasPlayedLaunchReveal = true
+                    showLaunch = false
+                }
+
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(FsColors.Background)
+                        .onPreviewKeyEvent { event ->
+                            if (showLaunch && event.type == KeyEventType.KeyDown) {
+                                dismissLaunch()
+                                return@onPreviewKeyEvent true
+                            }
+                            false
+                        },
+                ) {
+                    MainContent(onHomeReady = { homeReady = true })
+                    if (showLaunch) {
+                        LaunchOverlay(ready = homeReady, onFinished = dismissLaunch)
+                    }
                 }
             }
         }
@@ -144,76 +227,254 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch { Services.api.markActive() } // the daily active count, once a day (roadmap PR 12)
     }
 
-    @androidx.compose.runtime.Composable
-    private fun MainContent() {
-        var welcomed by remember { mutableStateOf(app.freesail.tv.ui.Welcome.seen(this)) }
-        if (!welcomed) { app.freesail.tv.ui.WelcomeScreen(onDone = { welcomed = true }); return }
+    @Composable
+    private fun MainContent(onHomeReady: () -> Unit) {
+        var welcomed by remember { mutableStateOf(Welcome.seen(this)) }
+        if (!welcomed) {
+            LaunchedEffect(Unit) { onHomeReady() }
+            WelcomeScreen(onDone = { welcomed = true })
+            return
+        }
+
         var tab by rememberSaveable { mutableStateOf(Tab.Home) }
-        // A category picked on Search, for Browse to open on.
-        var category by remember { mutableStateOf<app.freesail.tv.util.Category?>(null) }
+        var category by rememberSaveable { mutableStateOf<String?>(null) }
+        var focusAppsGrid by rememberSaveable { mutableStateOf(false) }
         // App pages get their own view models, released when they leave the stack (RouteStack).
         val nav: RouteStack<Route> = viewModel { RouteStack { it is Route.App } }
         val returnFocus = remember { mutableStateOf<String?>(null) }
+        val topBarFocus = remember { FocusRequester() }
+        val downTargets = remember { mutableStateMapOf<String, FocusRequester>() }
+        val topBarHasFocus = remember { mutableStateOf(false) }
+        var homeScrolled by remember { mutableStateOf(false) }
+
         val open: (String) -> Unit = { returnFocus.value = it; nav.push(Route.App(it)) }
         val install: (String) -> Unit = { returnFocus.value = it; nav.push(Route.App(it, install = true)) }
-        val back: () -> Unit = { nav.pop() }
-        // Back: page -> content -> its tab -> Home -> out of the app (util/BackRules.kt).
-        // Registered before the screens, so a screen with its own use for Back (Search) comes first.
-        val tabFocus = remember { FocusRequester() }
-        var barFocused by remember { mutableStateOf(false) }
-        var focusTab by remember { mutableIntStateOf(0) }
-        LaunchedEffect(focusTab) { if (focusTab > 0) runCatching { tabFocus.requestFocus() } } // once the new tab is the selected one
-        val onBack = backAction(pageOpen = !nav.isEmpty, topBarFocused = barFocused, onHome = tab == Tab.Home)
-        BackHandler(enabled = onBack != BackAction.LeaveApp) {
-            when (onBack) {
-                BackAction.ClosePage -> nav.pop()
-                BackAction.FocusTab -> focusTab++
-                BackAction.GoHome -> { tab = Tab.Home; category = null; returnFocus.value = null; focusTab++ }
-                BackAction.LeaveApp -> {}
-            }
+        val back: () -> Unit = { nav.popDeferred() }
+
+        val topEntry = nav.top
+        BackHandler(enabled = !nav.isEmpty && topEntry?.route != Route.Search) { nav.popDeferred() }
+        BackHandler(enabled = (nav.isEmpty || topEntry?.route == Route.Search) && !topBarHasFocus.value) {
+            runCatching { topBarFocus.requestFocus() }
+        }
+        BackHandler(enabled = (nav.isEmpty || topEntry?.route == Route.Search) && topBarHasFocus.value && (tab != Tab.Home || topEntry?.route == Route.Search)) {
+            nav.clearDeferred()
+            tab = Tab.Home
+            category = null
+            focusAppsGrid = false
+            homeScrolled = false
+        }
+        val isImmersiveHome = topEntry == null && tab == Tab.Home
+        val screenKey = when (val top = topEntry?.route) {
+            is Route.App -> "app-${top.id}-${topEntry.key}"
+            Route.Search -> "search"
+            Route.Code -> "code"
+            Route.Setup -> "setup"
+            Route.Post -> "post"
+            Route.Settings -> "settings"
+            null -> "tab-${tab.name}"
         }
 
-        // Frame from docs/designs: 36px top, 56px sides, 26px between bar and page.
-        Column(
-            Modifier.fillMaxSize().background(FsColors.Background).padding(start = 56.px, end = 56.px, top = 36.px),
-            verticalArrangement = Arrangement.spacedBy(26.px),
+        CompositionLocalProvider(
+            LocalReturnFocus provides returnFocus,
+            LocalTopBarFocus provides topBarFocus,
+            LocalTopBarHasFocus provides topBarHasFocus,
+            LocalDownTargets provides downTargets,
+            LocalScreenKey provides screenKey,
         ) {
-            TopBar(
-                current = if (nav.isEmpty) tab else null,
-                onSelect = { tab = it; category = null; nav.clear(); returnFocus.value = null },
-                onPost = { if (nav.top?.route != Route.Post) { nav.clear(); nav.push(Route.Post) } },
-                postSelected = nav.top?.route == Route.Post,
-                onSettings = { if (nav.top?.route != Route.Settings) { nav.clear(); nav.push(Route.Settings) } },
-                settingsSelected = nav.top?.route == Route.Settings,
-                updateReady = Services.updates.highlight,
-                tabFocus = tabFocus,
-                modifier = Modifier.onFocusChanged { barFocused = it.hasFocus },
-            )
-            Box(Modifier.weight(1f)) { androidx.compose.runtime.CompositionLocalProvider(app.freesail.tv.ui.LocalReturnFocus provides returnFocus) {
-                val entry = nav.top
-                if (entry != null) key(entry.key) {
-                    when (val top = entry.route) {
-                        is Route.App -> {
-                            val owner = remember { RouteViewModelOwner(nav.storeOf(entry)!!, application) }
-                            CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
-                                AppScreen(top.id, top.install, onBack = back, needsSetup = { nav.push(Route.Setup) })
+            Box(Modifier.fillMaxSize().background(FsColors.Background)) {
+                val density = LocalDensity.current
+                val minTopBarHeight = 60.px
+                var topBarHeightPx by remember { mutableIntStateOf(0) }
+                val topBarHeight = if (topBarHeightPx > 0) with(density) { topBarHeightPx.toDp() } else minTopBarHeight
+                AnimatedContent(
+                    targetState = Triple(screenKey, topEntry, tab),
+                    modifier = Modifier.fillMaxSize(),
+                    transitionSpec = {
+                        val initialEntry = initialState.second
+                        val targetEntry = targetState.second
+                        val initialTab = initialState.third
+                        val targetTab = targetState.third
+                        val initialIdx = when {
+                            initialEntry?.route == Route.Search -> 0
+                            initialEntry == null -> initialTab.ordinal + 1
+                            else -> -1
+                        }
+                        val targetIdx = when {
+                            targetEntry?.route == Route.Search -> 0
+                            targetEntry == null -> targetTab.ordinal + 1
+                            else -> -1
+                        }
+                        if (initialIdx >= 0 && targetIdx >= 0 && initialIdx != targetIdx) {
+                            val dir = if (targetIdx > initialIdx) 1 else -1
+                            (slideInHorizontally(FsMotion.screenEnter()) { dir * it / 5 } +
+                                fadeIn(FsMotion.effects()))
+                                .togetherWith(
+                                    slideOutHorizontally(FsMotion.screenExit()) { -dir * it / 5 } +
+                                        fadeOut(FsMotion.effects()),
+                                )
+                        } else {
+                            (fadeIn(tween(240, easing = FsMotion.Emphasized)) +
+                                scaleIn(animationSpec = tween(240, easing = FsMotion.Emphasized), initialScale = 0.985f))
+                                .togetherWith(fadeOut(tween(140, easing = FsMotion.EmphasizedAccelerate)))
+                        }
+                    },
+                    contentKey = { it.first },
+                    label = "mainContent",
+                ) { (itemKey, entry, activeTab) ->
+                    val insets = screenInsets(entry?.route, activeTab, topBarHeight)
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .padding(start = insets.side, end = insets.side, top = insets.top),
+                    ) {
+                        CompositionLocalProvider(LocalScreenKey provides itemKey) {
+                            if (entry != null) {
+                                key(entry.key) {
+                                    when (val top = entry.route) {
+                                        is Route.App -> {
+                                            androidx.compose.runtime.DisposableEffect(entry.key) {
+                                                onDispose {
+                                                    nav.flushRetired(keepKeys = nav.entries.map { it.key }.toSet())
+                                                }
+                                            }
+                                            val store = nav.storeOf(entry)
+                                            if (store != null) {
+                                                val owner = remember(entry.key) { RouteViewModelOwner(store, application) }
+                                                CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
+                                                    AppScreen(top.id, top.install, onBack = back, needsSetup = { nav.push(Route.Setup) })
+                                                }
+                                            } else {
+                                                AppScreen(top.id, top.install, onBack = back, needsSetup = { nav.push(Route.Setup) })
+                                            }
+                                        }
+                                        Route.Search -> SearchScreen(
+                                            onOpenApp = open,
+                                            onCategory = { cat: Category ->
+                                                category = cat.name
+                                                focusAppsGrid = true
+                                                homeScrolled = false
+                                                nav.clear()
+                                                tab = Tab.Apps
+                                            },
+                                            onBrowseAll = {
+                                                category = null
+                                                homeScrolled = false
+                                                nav.clear()
+                                                tab = Tab.Apps
+                                            },
+                                            onEnterCode = {
+                                                homeScrolled = false
+                                                nav.clear()
+                                                nav.push(Route.Code)
+                                            },
+                                        )
+                                        Route.Code -> EnterCodeScreen(open)
+                                        Route.Setup -> SetupGuideScreen(onDone = { nav.pop() })
+                                        Route.Post -> PostScreen()
+                                        Route.Settings -> SettingsScreen()
+                                    }
+                                }
+                            } else {
+                                when (activeTab) {
+                                    Tab.Home -> HomeScreen(
+                                        onOpenApp = open,
+                                        onInstall = install,
+                                        onSeeAll = { homeScrolled = false; tab = Tab.Charts },
+                                        onChooseCategory = { category = it; focusAppsGrid = true; homeScrolled = false; tab = Tab.Apps },
+                                        onScrolledChanged = { homeScrolled = it },
+                                        topBarHeight = topBarHeight,
+                                        onReady = onHomeReady,
+                                        onMyApps = { homeScrolled = false; tab = Tab.MyApps },
+                                        onEnterCode = { homeScrolled = false; nav.clear(); nav.push(Route.Code) },
+                                        onBrowseApps = { category = null; homeScrolled = false; tab = Tab.Apps },
+                                    )
+                                    Tab.Apps -> AppsScreen(
+                                        onOpenApp = open,
+                                        chosen = category,
+                                        onChoose = { category = it },
+                                        focusFirstCard = focusAppsGrid,
+                                        onFocusedFirstCard = { focusAppsGrid = false },
+                                        onMyApps = { tab = Tab.MyApps },
+                                        onEnterCode = { nav.clear(); nav.push(Route.Code) },
+                                        onSearch = { if (nav.top?.route != Route.Search) { homeScrolled = false; nav.clear(); nav.push(Route.Search) } },
+                                    )
+                                    Tab.Charts -> LeaderboardScreen(
+                                        onOpenApp = open,
+                                        onInstall = install,
+                                        onBrowseApps = { category = null; tab = Tab.Apps },
+                                        onMyApps = { tab = Tab.MyApps },
+                                        onEnterCode = { nav.clear(); nav.push(Route.Code) },
+                                    )
+                                    Tab.MyApps -> MyAppsScreen(
+                                        onOpenApp = open,
+                                        onPopular = { tab = Tab.Charts },
+                                        onEnterCode = { nav.clear(); nav.push(Route.Code) },
+                                        onBrowseApps = { category = null; tab = Tab.Apps },
+                                    )
+                                }
                             }
                         }
-                        Route.Setup -> SetupGuideScreen(onDone = { nav.pop() })
-                        Route.Post -> app.freesail.tv.ui.PostScreen()
-                        Route.Settings -> app.freesail.tv.ui.SettingsScreen()
-                    }
-                } else {
-                    when (tab) {
-                        Tab.Search -> app.freesail.tv.ui.SearchScreen(open, onCategory = { tab = Tab.Browse; category = it })
-                        Tab.Home -> HomeScreen(open, install, onSeeAll = { tab = Tab.Leaderboard })
-                        Tab.Leaderboard -> LeaderboardScreen(open, install)
-                        Tab.Browse -> BrowseScreen(open, category, onStarted = { category = null })
-                        Tab.Code -> EnterCodeScreen(open)
-                        Tab.MyApps -> MyAppsScreen(open, onPopular = { tab = Tab.Leaderboard }, onEnterCode = { tab = Tab.Code })
                     }
                 }
-            } }
+                val scrimAlpha by animateFloatAsState(
+                    targetValue = if (isImmersiveHome && homeScrolled) 1f else 0f,
+                    animationSpec = tween(180, easing = FsMotion.Emphasized),
+                    label = "topBarScrim",
+                )
+                if (scrimAlpha > 0.01f) {
+                    val scrim = homeTopBarScrimSpec(topBarHeight)
+                    Box(
+                        Modifier
+                            .align(Alignment.TopCenter)
+                            .fillMaxWidth()
+                            .height(scrim.totalHeight)
+                            .alpha(scrimAlpha)
+                            .background(
+                                Brush.verticalGradient(
+                                    0.0f to FsColors.Background,
+                                    scrim.solidStop to FsColors.Background,
+                                    scrim.midFadeStop to FsColors.Background.copy(alpha = 0.45f),
+                                    1.0f to Color.Transparent,
+                                ),
+                            )
+                            .zIndex(1f),
+                    )
+                }
+                TopBar(
+                    current = if (nav.isEmpty) tab else null,
+                    onSelect = { tab = it; category = null; focusAppsGrid = false; homeScrolled = false; nav.clear(); returnFocus.value = null },
+                    onSearch = { if (nav.top?.route != Route.Search) { homeScrolled = false; nav.clear(); nav.push(Route.Search) } },
+                    searchSelected = nav.top?.route == Route.Search,
+                    onCode = { if (nav.top?.route != Route.Code) { homeScrolled = false; nav.clear(); nav.push(Route.Code) } },
+                    codeSelected = nav.top?.route == Route.Code,
+                    onPost = { if (nav.top?.route != Route.Post) { homeScrolled = false; nav.clear(); nav.push(Route.Post) } },
+                    postSelected = nav.top?.route == Route.Post,
+                    onSettings = { if (nav.top?.route != Route.Settings) { homeScrolled = false; nav.clear(); nav.push(Route.Settings) } },
+                    settingsSelected = nav.top?.route == Route.Settings,
+                    updateReady = Services.updates.highlight,
+                    overlay = isImmersiveHome && !homeScrolled,
+                    onTopBarFocusChanged = { topBarHasFocus.value = it },
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(start = FsSpacing.ScreenHorizontal, end = FsSpacing.ScreenHorizontal, top = FsSpacing.ScreenTop)
+                        .onSizeChanged { topBarHeightPx = it.height }
+                        .zIndex(2f),
+                )
+            }
         }
     }
 }
+
+internal data class HomeTopBarScrimSpec(
+    val solidHeight: Dp,
+    val fadeHeight: Dp,
+) {
+    val totalHeight: Dp get() = solidHeight + fadeHeight
+    val solidStop: Float get() = solidHeight / totalHeight
+    val midFadeStop: Float get() = solidStop + (1f - solidStop) * 0.5f
+}
+
+internal fun homeTopBarScrimSpec(topBarHeight: Dp = 60.px): HomeTopBarScrimSpec = HomeTopBarScrimSpec(
+    solidHeight = FsSpacing.ScreenTop + topBarHeight + FsSpacing.Sm,
+    fadeHeight = 44.px,
+)

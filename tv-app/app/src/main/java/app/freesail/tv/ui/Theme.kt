@@ -1,9 +1,27 @@
 package app.freesail.tv.ui
 
 import android.content.res.Configuration
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.foundation.shape.CornerBasedShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -14,7 +32,15 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import androidx.compose.material3.ColorScheme as M3ColorScheme
+import androidx.compose.material3.MaterialTheme as M3MaterialTheme
+import androidx.compose.material3.Shapes as M3Shapes
+import androidx.compose.material3.Typography as M3Typography
+import androidx.compose.material3.darkColorScheme as m3DarkColorScheme
+import androidx.tv.material3.ColorScheme
 import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Shapes
+import androidx.tv.material3.Typography
 import androidx.tv.material3.darkColorScheme
 import app.freesail.tv.R
 
@@ -59,37 +85,204 @@ val Int.fs: TextUnit get() = (this * Sizing.scale).sp
 val Hairline: Dp get() = (Sizing.scale / Sizing.STANDARD).dp
 val FocusBorder: Dp get() = (2 * Sizing.scale / Sizing.STANDARD).dp
 
-/** Colors from docs/designs. Green/red are ONLY for working/broken (SPEC §7). */
+/**
+ * Material 3 Expressive dark tonal surface & semantic color tokens for FreeSail TV.
+ *
+ * Hierarchy relies on opaque tonal surface containers rather than resting grey outlines.
+ * [Working] and [Broken] remain strictly reserved for app working/broken status (SPEC §7).
+ */
 object FsColors {
     val Background = Color(0xFF0B0D11)
+    val SurfaceContainerLowest = Color(0xFF07090C)
+    val SurfaceContainerLow = Color(0xFF141A24)
+    val SurfaceContainer = Color(0xFF1D2533)
+    val SurfaceContainerHigh = Color(0xFF273143)
+    val SurfaceContainerHighest = Color(0xFF323E54)
+
     val Accent = Color(0xFF3D9BFF)
     val OnAccent = Color(0xFF04172E)
+    val PrimaryContainer = Color(0xFF0F3561)
+    val OnPrimaryContainer = Color(0xFFC7E2FF)
+    val FocusRingOnAccent = Color.White
+
+    val Secondary = Color(0xFF9EC5FE)
+    val OnSecondary = Color(0xFF092442)
+    val SecondaryContainer = Color(0xFF1E2B3D)
+    val OnSecondaryContainer = Color(0xFFD7E6FA)
+
+    val Tertiary = Color(0xFF7DD3FC)
+    val OnTertiary = Color(0xFF062433)
+    val TertiaryContainer = Color(0xFF12364A)
+    val OnTertiaryContainer = Color(0xFFC9EEFF)
+
+    // Report status only (SPEC §7)
     val Working = Color(0xFF2BD67B)
+    val WorkingContainer = Color(0xFF103322)
     val Broken = Color(0xFFF2555A)
-    // The trust check, which isn't a report: no green or red.
-    val TrustClean = Color(0xFF8FD3FF)
-    val TrustWarn = Color(0xFFF5C04A)
+    val BrokenContainer = Color(0xFF3C1619)
+
+    // Trust check status (isolated from report green/red and destructive error, SPEC §7)
+    val TrustClean = Color(0xFF7DD3FC)
+    val TrustWarn = Color(0xFFF5A623)
     val TrustFlagged = Color(0xFFFF9447)
 
-    val Text = Color(0xFFE8EAED)
-    val TextDim = Color(0xFF9AA3AE)     // body copy
-    val TextNav = Color(0xFFB4BAC3)     // idle nav, secondary text
-    val TextFaint = Color(0xFF7C8592)   // captions, metadata
-    val RankDim = Color(0xFF5A616C)
+    // Fallback app tile and hero ambient swatches (cool & neutral only; excludes red/green hues, SPEC §7)
+    val TilePalette: List<Pair<Color, Color>> = listOf(
+        Color(0xFF3B82F6) to Color.White,
+        Color(0xFF6366F1) to Color.White,
+        Color(0xFF8B5CF6) to Color.White,
+        Color(0xFF0EA5E9) to Color(0xFF031A26),
+        Color(0xFF0284C7) to Color.White,
+        Color(0xFF64748B) to Color.White,
+        Color(0xFF475569) to Color.White,
+    )
 
-    val Row = Color.White.copy(alpha = 0.03f)
-    val Glass = Color.White.copy(alpha = 0.04f)
-    val GlassHero = Color.White.copy(alpha = 0.05f)
-    val Control = Color.White.copy(alpha = 0.06f)
-    val GlassFocused = Color.White.copy(alpha = 0.07f)
-    val GlassBorder = Color.White.copy(alpha = 0.08f)
-    val HeroBorder = Color.White.copy(alpha = 0.09f)
-    val ControlBorder = Color.White.copy(alpha = 0.12f)
-    val Chip = Color(0xEB161A21)        // rgba(22,26,33,0.92)
+    // System feedback (non-report warnings & destructive actions)
+    val Warning = Color(0xFFF5A623)
+    val Destructive = Color(0xFFF28B82)
+    val DestructiveContainer = Color(0xFF3E1A1D)
+    val OnDestructiveContainer = Color(0xFFFFDAD6)
+
+    // Text hierarchy
+    val Text = Color(0xFFE8EAED)
+    val TextNav = Color(0xFFC4CAD4)
+    val TextDim = Color(0xFF9AA3AE)
+    val TextFaint = Color(0xFF8F99A8)
+    val RankDim = Color(0xFF68717F)
+
+    // Outlines & overlays
+    val Outline = Color(0xFF475366)
+    val OutlineVariant = Color(0xFF232B38)
+    val Track = SurfaceContainerHighest
+    val Chip = Color(0xEB1D2533)
+    val Scrim = Color(0xCC000000)
+    val SkeletonBase = SurfaceContainerLow
+    val SkeletonHighlight = SurfaceContainerHigh
+
+    // Compatibility aliases mapping upstream glass/control tokens to M3E tonal surfaces.
+    val Glass = SurfaceContainerLow
+    val GlassFocused = SurfaceContainerHigh
+    val GlassBorder = OutlineVariant
+    val GlassHero = SurfaceContainer
+    val HeroBorder = OutlineVariant
+    val Control = SurfaceContainer
+    val ControlBorder = OutlineVariant
 }
 
-// Variable fonts: the weight axis is set per weight (Android 8+; older TVs
-// use the font's default weight).
+@Immutable
+class FsShapeTokens {
+    val pill: CornerBasedShape get() = RoundedCornerShape(50)
+    val button: CornerBasedShape get() = RoundedCornerShape(50)
+    val small: CornerBasedShape get() = RoundedCornerShape(12.px)
+    val media: CornerBasedShape get() = RoundedCornerShape(16.px)
+    val badge: CornerBasedShape get() = RoundedCornerShape(16.px)
+    val tile: CornerBasedShape get() = RoundedCornerShape(20.px)
+    val card: CornerBasedShape get() = RoundedCornerShape(24.px)
+    val hero: CornerBasedShape get() = RoundedCornerShape(28.px)
+    val dialog: CornerBasedShape get() = RoundedCornerShape(32.px)
+}
+
+object FsShapes {
+    val Pill: CornerBasedShape get() = RoundedCornerShape(50)
+    val Button: CornerBasedShape get() = RoundedCornerShape(50)
+    val Small: CornerBasedShape get() = RoundedCornerShape(12.px)
+    val Media: CornerBasedShape get() = RoundedCornerShape(16.px)
+    val Badge: CornerBasedShape get() = RoundedCornerShape(16.px)
+    val Tile: CornerBasedShape get() = RoundedCornerShape(20.px)
+    val Card: CornerBasedShape get() = RoundedCornerShape(24.px)
+    val Hero: CornerBasedShape get() = RoundedCornerShape(28.px)
+    val Dialog: CornerBasedShape get() = RoundedCornerShape(32.px)
+}
+
+@Immutable
+class FsSpacingTokens {
+    val xxs: Dp get() = 4.px
+    val xs: Dp get() = 8.px
+    val sm: Dp get() = 12.px
+    val md: Dp get() = 16.px
+    val lg: Dp get() = 24.px
+    val xl: Dp get() = 32.px
+    val xxl: Dp get() = 48.px
+    val screenHorizontal: Dp get() = 64.px
+    val screenTop: Dp get() = 36.px
+    val screenBottom: Dp get() = 36.px
+    val topBarGap: Dp get() = 24.px
+    val focusSafePadding: Dp get() = 20.px
+}
+
+object FsSpacing {
+    val Xxs: Dp get() = 4.px
+    val Xs: Dp get() = 8.px
+    val Sm: Dp get() = 12.px
+    val Md: Dp get() = 16.px
+    val Lg: Dp get() = 24.px
+    val Xl: Dp get() = 32.px
+    val Xxl: Dp get() = 48.px
+    val ScreenHorizontal: Dp get() = 64.px
+    val ScreenTop: Dp get() = 36.px
+    val ScreenBottom: Dp get() = 36.px
+    val TopBarGap: Dp get() = 24.px
+    val FocusSafePadding: Dp get() = 20.px
+}
+
+@Immutable
+class FsMotionTokens(val reduced: Boolean = false) {
+    val emphasized: Easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+    val emphasizedAccelerate: Easing = CubicBezierEasing(0.4f, 0f, 1f, 1f)
+
+    fun <T> focusSpatial(): FiniteAnimationSpec<T> =
+        if (reduced) androidx.compose.animation.core.snap() else spring(dampingRatio = 0.78f, stiffness = 450f)
+
+    fun <T> spatial(): FiniteAnimationSpec<T> =
+        if (reduced) androidx.compose.animation.core.snap() else spring(dampingRatio = 0.82f, stiffness = 360f)
+
+    fun <T> effects(): FiniteAnimationSpec<T> =
+        if (reduced) tween(durationMillis = 120) else spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 500f)
+
+    fun <T> fastEffects(): FiniteAnimationSpec<T> =
+        if (reduced) tween(durationMillis = 90) else tween(durationMillis = 160, easing = emphasized)
+
+    fun <T> screenEnter(): FiniteAnimationSpec<T> =
+        if (reduced) androidx.compose.animation.core.snap() else spring(dampingRatio = 0.82f, stiffness = 460f)
+
+    fun <T> screenExit(): FiniteAnimationSpec<T> =
+        if (reduced) androidx.compose.animation.core.snap() else spring(dampingRatio = 0.82f, stiffness = 460f)
+
+    fun pillSpring(): FiniteAnimationSpec<Dp> =
+        if (reduced) androidx.compose.animation.core.snap() else spring(dampingRatio = 0.82f, stiffness = 460f)
+
+    fun focusGlowEnter(): FiniteAnimationSpec<Float> =
+        if (reduced) androidx.compose.animation.core.snap() else tween(durationMillis = 180, easing = emphasized)
+
+    fun focusGlowExit(): FiniteAnimationSpec<Float> =
+        if (reduced) androidx.compose.animation.core.snap() else tween(durationMillis = 260, easing = emphasized)
+}
+
+object FsMotion {
+    private val standard = FsMotionTokens(reduced = false)
+    private val reducedTokens = FsMotionTokens(reduced = true)
+    @Volatile var reduced: Boolean = false
+    private val tokens: FsMotionTokens get() = if (reduced) reducedTokens else standard
+
+    val Emphasized: Easing get() = tokens.emphasized
+    val EmphasizedAccelerate: Easing get() = tokens.emphasizedAccelerate
+    fun <T> focusSpatial(): FiniteAnimationSpec<T> = tokens.focusSpatial()
+    fun <T> spatial(): FiniteAnimationSpec<T> = tokens.spatial()
+    fun <T> effects(): FiniteAnimationSpec<T> = tokens.effects()
+    fun <T> fastEffects(): FiniteAnimationSpec<T> = tokens.fastEffects()
+    fun <T> screenEnter(): FiniteAnimationSpec<T> = tokens.screenEnter()
+    fun <T> screenExit(): FiniteAnimationSpec<T> = tokens.screenExit()
+    fun pillSpring(): FiniteAnimationSpec<Dp> = tokens.pillSpring()
+    fun focusGlowEnter(): FiniteAnimationSpec<Float> = tokens.focusGlowEnter()
+    fun focusGlowExit(): FiniteAnimationSpec<Float> = tokens.focusGlowExit()
+    fun carouselEnter(): EnterTransition =
+        if (reduced) fadeIn(tween(120))
+        else fadeIn(tween(420, easing = Emphasized)) + scaleIn(animationSpec = tween(480, easing = Emphasized), initialScale = 1.03f)
+    fun carouselExit(): ExitTransition =
+        if (reduced) fadeOut(tween(120))
+        else fadeOut(tween(240, easing = EmphasizedAccelerate))
+}
+
 @OptIn(ExperimentalTextApi::class)
 private fun variable(res: Int, weight: Int) =
     Font(res, FontWeight(weight), variationSettings = FontVariation.Settings(FontVariation.weight(weight)))
@@ -99,50 +292,200 @@ val Inter = FontFamily(listOf(400, 500, 600, 700).map { variable(R.font.inter, i
 
 fun grotesk(sizePx: Int, weight: Int = 700, color: Color = FsColors.Text, tracking: Float = 0f, lineHeight: Float? = null) =
     TextStyle(
-        fontFamily = SpaceGrotesk, fontWeight = FontWeight(weight), fontSize = sizePx.fs, color = color, letterSpacing = tracking.em,
+        fontFamily = SpaceGrotesk,
+        fontWeight = FontWeight(weight),
+        fontSize = sizePx.fs,
+        color = color,
+        letterSpacing = tracking.em,
         lineHeight = lineHeight?.let { (sizePx * it * Sizing.scale).sp } ?: TextUnit.Unspecified,
         // Trim the font's built-in top/bottom padding so line-height matches the HTML.
-        platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
+        platformStyle = PlatformTextStyle(includeFontPadding = false),
     )
 
 fun inter(sizePx: Int, weight: Int = 400, color: Color = FsColors.Text, lineHeight: Float? = null) =
     TextStyle(
-        fontFamily = Inter, fontWeight = FontWeight(weight), fontSize = sizePx.fs, color = color,
+        fontFamily = Inter,
+        fontWeight = FontWeight(weight),
+        fontSize = sizePx.fs,
+        color = color,
         lineHeight = lineHeight?.let { (sizePx * it * Sizing.scale).sp } ?: TextUnit.Unspecified,
     )
 
-/**
- * Shared styles for screens without their own design file (Browse, Enter code, My apps, setup).
- * The same styles as the type scale in theme/Tokens.kt; new code uses FsTypeScale.
- */
 object FsType {
-    val Title get() = app.freesail.tv.ui.theme.FsTypeScale.Title
-    val Heading get() = app.freesail.tv.ui.theme.FsTypeScale.Heading
-    val Body get() = app.freesail.tv.ui.theme.FsTypeScale.Body
-    val Label get() = app.freesail.tv.ui.theme.FsTypeScale.Label
-    val Small get() = app.freesail.tv.ui.theme.FsTypeScale.LabelSmall
-    /** Uppercase accent line above big titles ("#1 THIS WEEK · MEDIA"). */
-    val Eyebrow get() = app.freesail.tv.ui.theme.FsTypeScale.Eyebrow
+    /** Minimum text size in design px: 16 design px = 12sp at Sizing.STANDARD (0.75f). */
+    const val MIN_SIZE_PX = 16
+
+    val DisplayLarge get() = grotesk(64, 700, tracking = -0.02f, lineHeight = 1.02f)
+    val Display get() = grotesk(52, 700, tracking = -0.02f, lineHeight = 1.05f)
+    val Headline get() = grotesk(40, 700, tracking = -0.02f, lineHeight = 1.08f)
+    val Title get() = grotesk(34, 700, tracking = -0.02f)
+    val Subhead get() = grotesk(28, 700, tracking = -0.01f)
+    val SectionTitle get() = grotesk(24, 700)
+    val Heading get() = inter(20, 600)
+    val CardTitle get() = inter(18, 600)
+    val Body get() = inter(17, color = FsColors.TextDim, lineHeight = 1.5f)
+    val Label get() = inter(17, 600)
+    val Button get() = inter(16, 600)
+    val Small get() = inter(16, color = FsColors.TextFaint, lineHeight = 1.4f)
+    val Eyebrow get() = inter(16, 600, FsColors.Accent).copy(letterSpacing = 0.08.em)
+    val Code get() = grotesk(34, 700, tracking = 0.18f)
+}
+
+internal fun tvTypography(): Typography = Typography(
+    displayLarge = FsType.DisplayLarge,
+    displayMedium = FsType.Display,
+    displaySmall = FsType.Headline,
+    headlineLarge = FsType.Title,
+    headlineMedium = FsType.Subhead,
+    headlineSmall = FsType.SectionTitle,
+    titleLarge = FsType.Heading,
+    titleMedium = FsType.CardTitle,
+    titleSmall = FsType.Label,
+    bodyLarge = FsType.Body,
+    bodyMedium = FsType.Body,
+    bodySmall = FsType.Small,
+    labelLarge = FsType.Label,
+    labelMedium = FsType.Button,
+    labelSmall = FsType.Small,
+)
+
+internal val FsTypography: Typography get() = tvTypography()
+
+internal fun m3Typography(): M3Typography = tvTypography().let { t ->
+    M3Typography(
+        displayLarge = t.displayLarge,
+        displayMedium = t.displayMedium,
+        displaySmall = t.displaySmall,
+        headlineLarge = t.headlineLarge,
+        headlineMedium = t.headlineMedium,
+        headlineSmall = t.headlineSmall,
+        titleLarge = t.titleLarge,
+        titleMedium = t.titleMedium,
+        titleSmall = t.titleSmall,
+        bodyLarge = t.bodyLarge,
+        bodyMedium = t.bodyMedium,
+        bodySmall = t.bodySmall,
+        labelLarge = t.labelLarge,
+        labelMedium = t.labelMedium,
+        labelSmall = t.labelSmall,
+    )
+}
+
+internal fun tvShapes(): Shapes = Shapes(
+    extraSmall = FsShapes.Small,
+    small = FsShapes.Media,
+    medium = FsShapes.Tile,
+    large = FsShapes.Card,
+    extraLarge = FsShapes.Hero,
+)
+
+internal fun m3Shapes(): M3Shapes = M3Shapes(
+    extraSmall = FsShapes.Small,
+    small = FsShapes.Media,
+    medium = FsShapes.Tile,
+    large = FsShapes.Card,
+    extraLarge = FsShapes.Hero,
+)
+
+internal fun m3ColorScheme(): M3ColorScheme = m3DarkColorScheme(
+    primary = FsColors.Accent,
+    onPrimary = FsColors.OnAccent,
+    primaryContainer = FsColors.PrimaryContainer,
+    onPrimaryContainer = FsColors.OnPrimaryContainer,
+    secondary = FsColors.Secondary,
+    onSecondary = FsColors.OnSecondary,
+    secondaryContainer = FsColors.SecondaryContainer,
+    onSecondaryContainer = FsColors.OnSecondaryContainer,
+    tertiary = FsColors.Tertiary,
+    onTertiary = FsColors.OnTertiary,
+    tertiaryContainer = FsColors.TertiaryContainer,
+    onTertiaryContainer = FsColors.OnTertiaryContainer,
+    background = FsColors.Background,
+    onBackground = FsColors.Text,
+    surface = FsColors.Background,
+    onSurface = FsColors.Text,
+    surfaceVariant = FsColors.SurfaceContainerHigh,
+    onSurfaceVariant = FsColors.TextDim,
+    surfaceContainerLowest = FsColors.SurfaceContainerLowest,
+    surfaceContainerLow = FsColors.SurfaceContainerLow,
+    surfaceContainer = FsColors.SurfaceContainer,
+    surfaceContainerHigh = FsColors.SurfaceContainerHigh,
+    surfaceContainerHighest = FsColors.SurfaceContainerHighest,
+    inverseSurface = FsColors.Text,
+    inverseOnSurface = FsColors.Background,
+    outline = FsColors.Outline,
+    outlineVariant = FsColors.OutlineVariant,
+    error = FsColors.Destructive,
+    onError = FsColors.Background,
+    errorContainer = FsColors.DestructiveContainer,
+    onErrorContainer = FsColors.OnDestructiveContainer,
+    scrim = FsColors.Scrim,
+)
+
+internal fun tvColorScheme(): ColorScheme = darkColorScheme(
+    primary = FsColors.Accent,
+    onPrimary = FsColors.OnAccent,
+    primaryContainer = FsColors.PrimaryContainer,
+    onPrimaryContainer = FsColors.OnPrimaryContainer,
+    secondary = FsColors.Secondary,
+    onSecondary = FsColors.OnSecondary,
+    secondaryContainer = FsColors.SecondaryContainer,
+    onSecondaryContainer = FsColors.OnSecondaryContainer,
+    tertiary = FsColors.Tertiary,
+    onTertiary = FsColors.OnTertiary,
+    tertiaryContainer = FsColors.TertiaryContainer,
+    onTertiaryContainer = FsColors.OnTertiaryContainer,
+    background = FsColors.Background,
+    onBackground = FsColors.Text,
+    surface = FsColors.Background,
+    onSurface = FsColors.Text,
+    surfaceVariant = FsColors.SurfaceContainerHigh,
+    onSurfaceVariant = FsColors.TextDim,
+    inverseSurface = FsColors.Text,
+    inverseOnSurface = FsColors.Background,
+    error = FsColors.Destructive,
+    onError = FsColors.Background,
+    errorContainer = FsColors.DestructiveContainer,
+    onErrorContainer = FsColors.OnDestructiveContainer,
+    border = FsColors.Outline,
+    borderVariant = FsColors.OutlineVariant,
+    scrim = FsColors.Scrim,
+)
+
+val LocalFsShapes = staticCompositionLocalOf { FsShapeTokens() }
+val LocalFsSpacing = staticCompositionLocalOf { FsSpacingTokens() }
+val LocalFsMotion = staticCompositionLocalOf { FsMotionTokens() }
+
+object FsTheme {
+    val shapes: FsShapeTokens
+        @Composable @ReadOnlyComposable get() = LocalFsShapes.current
+    val spacing: FsSpacingTokens
+        @Composable @ReadOnlyComposable get() = LocalFsSpacing.current
+    val motion: FsMotionTokens
+        @Composable @ReadOnlyComposable get() = LocalFsMotion.current
 }
 
 @Composable
 fun FreeSailTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        // The colour roles from theme/Tokens.kt, for tv-material3's own components.
-        colorScheme = darkColorScheme(
-            primary = app.freesail.tv.ui.theme.FsRoles.primary,
-            onPrimary = app.freesail.tv.ui.theme.FsRoles.onPrimary,
-            background = app.freesail.tv.ui.theme.FsRoles.surface,
-            surface = app.freesail.tv.ui.theme.FsRoles.surface,
-            onSurface = app.freesail.tv.ui.theme.FsRoles.onSurface,
-            onSurfaceVariant = app.freesail.tv.ui.theme.FsRoles.onSurfaceVariant,
-            border = app.freesail.tv.ui.theme.FsRoles.outline,
-        ),
+    val themeMotion = app.freesail.tv.ui.theme.rememberFsMotion()
+    FsMotion.reduced = themeMotion.reduced
+    CompositionLocalProvider(
+        LocalFsShapes provides FsShapeTokens(),
+        LocalFsSpacing provides FsSpacingTokens(),
+        LocalFsMotion provides FsMotionTokens(reduced = themeMotion.reduced),
+        app.freesail.tv.ui.theme.LocalFsMotion provides themeMotion,
     ) {
-        // Motion tokens, switched to reduced motion when the TV's animations are off.
-        androidx.compose.runtime.CompositionLocalProvider(
-            app.freesail.tv.ui.theme.LocalFsMotion provides app.freesail.tv.ui.theme.rememberFsMotion(),
-            content = content,
-        )
+        M3MaterialTheme(
+            colorScheme = m3ColorScheme(),
+            shapes = m3Shapes(),
+            typography = m3Typography(),
+        ) {
+            MaterialTheme(
+                colorScheme = tvColorScheme(),
+                shapes = tvShapes(),
+                typography = tvTypography(),
+                content = content,
+            )
+        }
     }
 }

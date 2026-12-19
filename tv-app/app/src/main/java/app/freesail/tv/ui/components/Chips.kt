@@ -9,9 +9,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.font.FontWeight
 import androidx.tv.material3.Text
+import app.freesail.tv.ui.FsType
 import app.freesail.tv.ui.glass
-import app.freesail.tv.ui.inter
 import app.freesail.tv.ui.px
 import app.freesail.tv.ui.theme.FsFocusGroup
 import app.freesail.tv.ui.theme.FsRoles
@@ -30,8 +32,13 @@ fun FsChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modif
         ),
     ) {
         Text(
-            text, style = inter(13, if (selected) 700 else 500, if (selected) FsRoles.onPrimary else FsRoles.onSurfaceMuted),
-            maxLines = 1, modifier = Modifier.padding(horizontal = 16.px, vertical = 8.px),
+            text,
+            style = FsType.Small.copy(
+                fontWeight = FontWeight(if (selected) 700 else 500),
+                color = if (selected) FsRoles.onPrimary else FsRoles.onSurfaceMuted,
+            ),
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 16.px, vertical = 8.px),
         )
     }
 }
