@@ -88,7 +88,8 @@ fun SettingsScreen() {
                 up.message?.takeIf { u != null }?.let {
                     Text(it, style = inter(15, 400, if (up.failed) FsColors.Broken else FsColors.TextNav, lineHeight = 1.4f))
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(12.px)) {
+                // "Check for updates" becomes "Update now", and "Later" goes away once pressed: focus moves to the main button.
+                Row(Modifier.keepFocus((u != null) to up.highlight, first), horizontalArrangement = Arrangement.spacedBy(12.px)) {
                     if (u != null) {
                         // While downloading, the same button cancels: press once to arm, again to confirm.
                         val downloading = up.progress != null
