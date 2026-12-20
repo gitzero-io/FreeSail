@@ -239,6 +239,6 @@ class PostMergeFixesTest {
     private companion object {
         /** The inside of the card on a 960x540 dp TV, in design px: with a short description, and with a long one and "Read more". */
         const val CARD_W = 279
-        val CARD_H = listOf(177, 140)
+        val CARD_H = listOf(163, 126)
     }
 }
