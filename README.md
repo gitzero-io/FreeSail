@@ -87,7 +87,7 @@ Installing always happens on the TV: every app has a short code to type in FreeS
   IP or hardware id; kept 90 days, then only daily totals (docs/decisions/0006-active-devices.md).
 
 **Web** (`landing/`, plain HTML/JS on GitHub Pages)
-- `/`: the install page Downloader opens. `/store/`: the web store (Home, Charts, Browse,
+- `/`: the install page Downloader opens. `/store/`: the web store (Home, Apps, Charts,
   app pages, My posts). `/post/`: post an app, connected to a TV or signed in with GitHub.
   `/a/?c=<code>`: the share page an app's QR code opens.
 

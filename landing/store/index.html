@@ -14,180 +14,236 @@
 <link rel="stylesheet" href="../css/fs.css">
 <style>
   /* Store layout. Tokens, buttons, fields, chips, states and motion: ../css/fs.css */
-  .wrap { max-width:1200px; margin:0 auto; padding:0 24px; }
+  .wrap { max-width:1360px; margin:0 auto; padding:0 40px; }
+  html { overflow-x:clip; }
 
-  /* ---- Top bar: gains a shadow once the page scrolls under it. */
-  .top { position:sticky; top:0; z-index:10; background:rgba(11,13,17,.84); -webkit-backdrop-filter:saturate(1.4) blur(14px); backdrop-filter:saturate(1.4) blur(14px);
-         border-bottom:1px solid var(--fs-outline-faint); transition:box-shadow var(--d-2) var(--ease), border-color var(--d-2) var(--ease); }
-  .top.scrolled { box-shadow:var(--e-2); border-bottom-color:var(--fs-outline); }
-  .top .wrap { display:flex; align-items:center; gap:20px; height:64px; }
-  .brand { display:flex; align-items:center; gap:10px; text-decoration:none; font:700 19px/1 var(--font-display); letter-spacing:-.01em; flex:none; border-radius:var(--r-sm); }
-  .brand img { width:30px; height:30px; border-radius:8px; background:#000; }
+  /* ---- Top bar: clear over the banner's glow, solid once the page scrolls under it. */
+  .top { position:sticky; top:0; z-index:10; transition:background-color var(--d-2) var(--ease), box-shadow var(--d-2) var(--ease); }
+  .top.scrolled { background:rgba(11,13,17,.94); box-shadow:var(--e-2); }
+  .top .wrap { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:20px; height:88px; }
+  .brand { display:flex; align-items:center; gap:12px; justify-self:start; text-decoration:none; font:600 21px/1 var(--font-body); letter-spacing:-.01em; border-radius:var(--r-sm); }
+  .brand img { width:38px; height:38px; border-radius:11px; background:#000; }
   .brand i { font-style:normal; color:var(--fs-primary); }
-  /* Navigation: one indicator glides to the current page. */
-  .top nav { position:relative; display:flex; gap:2px; flex:1; align-items:center; }
-  .top nav a { position:relative; z-index:1; display:inline-flex; align-items:center; height:38px; padding:0 14px; border-radius:var(--r-full);
-          text-decoration:none; color:var(--fs-text-2); font-weight:500; white-space:nowrap;
-          transition:color var(--d-2) var(--ease), background-color var(--d-2) var(--ease); }
-  .top nav a:hover { color:var(--fs-text); background:var(--fs-surface-1); }
+  /* Navigation: a pill, with one light indicator that glides to the current page. */
+  .top nav { position:relative; display:flex; gap:2px; align-items:center; padding:5px; border-radius:var(--r-full); background:var(--fs-surface-1); }
+  .top nav a { position:relative; z-index:1; display:inline-flex; align-items:center; height:40px; padding:0 20px; border-radius:var(--r-full);
+               color:var(--fs-text-nav); text-decoration:none; font-size:15px; font-weight:500; white-space:nowrap; transition:color var(--d-2) var(--ease), background-color var(--d-2) var(--ease); }
+  .top nav a:hover { color:var(--fs-text); background:var(--fs-surface-2); }
   .top nav a:focus-visible, .tabs a:focus-visible { outline-offset:-2px; }   /* inside: the strip scrolls, and would crop it */
-  .top nav a.on { color:var(--fs-text); font-weight:600; }
+  .top nav a.on { color:#0B0D11; font-weight:600; }
   .top nav a.on:hover { background:transparent; }
-  .top nav .ind { position:absolute; left:0; top:50%; height:38px; margin-top:-19px; width:0; border-radius:var(--r-full); background:var(--fs-surface-3);
+  .top nav .ind { position:absolute; left:0; top:5px; height:40px; width:0; border-radius:var(--r-full); background:var(--fs-text);
              opacity:0; pointer-events:none; transition:transform var(--d-3) var(--ease), width var(--d-3) var(--ease), opacity var(--d-2) var(--ease); }
-  .top nav .ind::after { content:""; position:absolute; left:50%; bottom:4px; width:16px; height:3px; margin-left:-8px; border-radius:3px; background:var(--fs-primary); }
-  .right { display:flex; gap:10px; align-items:center; flex:none; }
-  .pill { height:38px; padding:0 16px; border-radius:var(--r-full); font-size:14px; }
+  .right { display:flex; gap:10px; align-items:center; justify-self:end; }
+  .pill { height:44px; padding:0 20px; font-size:15px; }
   .pill img { width:22px; height:22px; border-radius:50%; margin-left:-6px; }
-  #me.confirm { background:var(--fs-error-container); border-color:rgba(242,85,90,.45); }
-  .tvnote { background:linear-gradient(90deg, rgba(61,155,255,.10), rgba(61,155,255,.03)); border-bottom:1px solid rgba(61,155,255,.15); font-size:13.5px; color:var(--fs-text-2); }
-  .tvnote .wrap { padding-top:10px; padding-bottom:10px; }
+  #me.confirm { background:var(--fs-error-container); }
+  .tvnote { position:relative; z-index:1; font-size:14px; color:var(--fs-text-nav); }
+  .tvnote p { display:flex; align-items:center; gap:10px; width:fit-content; margin:4px 0 0; padding:10px 18px; border-radius:var(--r-lg); background:var(--fs-surface-1); }
+  .tvnote .ic { color:var(--fs-primary); }
   .tvnote b { color:var(--fs-text); font-weight:600; }
-  .tvnote a { color:var(--fs-primary); font-weight:600; text-decoration:none; margin-left:4px; }
+  .tvnote a { color:var(--fs-primary); font-weight:600; text-decoration:none; white-space:nowrap; }
   .tvnote a:hover { text-decoration:underline; text-underline-offset:3px; }
 
-  main { padding:32px 0 72px; min-height:60vh; }
-  h1 { font-size:36px; margin:0; }
-  h2 { font-size:22px; margin:44px 0 16px; }
+  main { padding:28px 0 72px; min-height:60vh; }
+  h1 { font-size:40px; margin:0; }
+  h2 { display:flex; align-items:center; gap:10px; font:600 21px/1.3 var(--font-body); letter-spacing:-.01em; margin:0; }
+  h2 .ic, h1 .ic { color:var(--fs-primary); }
+  h1.page { display:flex; align-items:center; gap:14px; } h1.page .ic { width:34px; height:34px; }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
   .sub { color:var(--fs-text-2); margin:6px 0 0; }
   .head { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap; }
-  .section { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin:44px 0 16px; }
-  .section h2 { margin:0; }
-  .more { color:var(--fs-primary); font-weight:600; font-size:14px; text-decoration:none; border-radius:var(--r-xs); white-space:nowrap; }
+  .section { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:48px 0 18px; }
+  .more { display:inline-flex; align-items:center; gap:4px; color:var(--fs-primary); font-weight:600; font-size:14px; text-decoration:none; border-radius:var(--r-xs); white-space:nowrap; }
   .more:hover { text-decoration:underline; text-underline-offset:3px; }
 
-  /* ---- Featured app */
-  .hero { position:relative; overflow:hidden; isolation:isolate; display:flex; gap:32px; align-items:center; padding:40px; min-height:300px;
-          border-radius:var(--r-2xl); background:var(--fs-panel); border:1px solid var(--fs-outline); text-decoration:none;
-          transition:border-color var(--d-2) var(--ease), box-shadow var(--d-3) var(--ease); }
-  .hero:hover { border-color:var(--fs-outline-strong); box-shadow:var(--e-3); }
-  .hero .bg { position:absolute; inset:-8px; z-index:-2; background:center/cover no-repeat; opacity:.3; filter:blur(3px);
-              transition:transform 1.2s var(--ease), opacity var(--d-4) var(--ease); }
-  .hero:hover .bg { transform:scale(1.04); opacity:.36; }
-  .hero::after { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(90deg, var(--fs-panel) 32%, rgba(18,21,27,.35)); }
-  .hero > div { min-width:0; }
-  .hero h1 { font-size:48px; margin:10px 0; }
-  .hero p { color:var(--fs-text-2); font-size:16px; max-width:620px; margin:0; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
-  .hero .icon { width:140px; height:140px; border-radius:38px; flex:none; object-fit:cover; margin-left:auto; box-shadow:var(--e-3); }
-  .hero .cta { margin-top:22px; pointer-events:none; }
-  .hero:hover .cta { background:var(--fs-primary-hover); border-color:var(--fs-primary-hover); }
+  /* ---- Featured apps: banners that take turns, each with a glow in its own colour. */
+  .hero { position:relative; display:grid; margin-top:-12px; }
+  .slide { grid-area:1/1; position:relative; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:56px; align-items:center; min-height:440px; padding:20px 0 64px;
+           opacity:0; visibility:hidden; transition:opacity var(--d-4) var(--ease), visibility 0s var(--d-4); }
+  .slide.on { opacity:1; visibility:visible; transition:opacity var(--d-4) var(--ease); }
+  .slide::before { content:""; position:absolute; z-index:-1; left:50%; width:100vw; margin-left:-50vw; top:-190px; bottom:-40px; pointer-events:none;
+    background:linear-gradient(0deg, var(--fs-bg), transparent 34%),
+      linear-gradient(90deg, rgba(11,13,17,.82) 45%, transparent 72%),
+      radial-gradient(62vw 90% at 74% 50%, rgba(var(--amb),.40), rgba(var(--amb),.14) 55%, transparent); }
+  .eyebrow { display:flex; align-items:center; gap:7px; margin:0; color:var(--fs-primary); font-size:14px; font-weight:600; letter-spacing:.06em; }
+  .slide h2.name { display:block; font:700 clamp(38px, 5vw, 64px)/1.02 var(--font-display); letter-spacing:-.02em; margin:14px 0 16px; overflow-wrap:anywhere; }
+  .slide h2.long { font-size:clamp(32px, 3.6vw, 46px); }
+  .lead { color:var(--fs-text-nav); font-size:17px; line-height:1.5; max-width:560px; margin:0; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .acts { display:flex; align-items:center; flex-wrap:wrap; gap:12px; margin-top:26px; }
+  .stat { display:inline-flex; align-items:center; gap:8px; height:46px; padding:0 18px; border-radius:var(--r-full); background:var(--fs-surface-2); font-weight:600; }
+  .plain { display:inline-flex; align-items:center; gap:6px; padding:0 8px; color:var(--fs-text-2); font-weight:600; font-variant-numeric:tabular-nums; } .plain b { color:var(--fs-text); }
+  .slide .art-wrap { position:relative; display:block; }
+  .slide .banner-art { border-radius:var(--r-2xl); box-shadow:0 18px 60px rgba(var(--amb),.28); }
+  .slide .art-wrap > .appicon { position:absolute; left:-28px; bottom:-20px; --size:104px; box-shadow:0 0 0 5px var(--fs-bg); }
+  .dots { position:absolute; left:50%; bottom:8px; transform:translateX(-50%); display:flex; align-items:center; padding:4px 8px; border-radius:var(--r-full); background:var(--fs-surface-1); }
+  .dots button { display:grid; place-items:center; width:26px; height:28px; padding:0; border:0; background:none; border-radius:var(--r-full); color:var(--fs-text-2); }
+  .dots i { width:10px; height:10px; border-radius:50%; background:var(--fs-outline-strong); transition:background-color var(--d-2) var(--ease); }
+  .dots button:hover i { background:var(--fs-text-2); } .dots [aria-current=true] i { background:#fff; }
+  .dots .ic { width:16px; height:16px; } .dots button:hover { color:var(--fs-text); }
 
-  /* ---- App tiles */
-  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:12px; }
-  .tile { display:flex; gap:14px; align-items:center; min-width:0; padding:14px; border-radius:var(--r-lg);
-          background:var(--fs-surface-1); border:1px solid var(--fs-outline-faint); text-decoration:none; }
-  .tile .art { width:60px; height:60px; border-radius:16px; object-fit:cover; flex:none; }
-  .tile > div { min-width:0; }
-  .tile b, .rowl b, .post b { display:block; font-size:15.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .tile .dev { font-size:13px; color:var(--fs-text-3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .meta { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-top:4px; font-size:13px; font-weight:600; }
-  .likes { color:var(--fs-primary); } .good { color:var(--fs-success); } .bad { color:var(--fs-error); } .quiet { color:var(--fs-text-3); font-weight:400; }
+  /* ---- App artwork: a 16:9 banner, or the icon on a tint when an app has none. */
+  .banner-art { position:relative; display:block; aspect-ratio:16/9; overflow:hidden; border-radius:var(--r-xl); background:var(--fs-surface-1); }
+  .banner-art > .art { width:100%; height:100%; object-fit:cover; display:block; background:none; }
+  .banner-art.none { display:grid; place-items:center; background:linear-gradient(135deg, rgba(var(--tint),.28), transparent), var(--fs-surface-1); }
+  .banner-art .appicon { --size:34%; }
+  .appicon { position:relative; display:grid; place-items:center; width:var(--size); aspect-ratio:1; flex:none; overflow:hidden; container-type:inline-size;
+             border-radius:29%; background:rgb(var(--tint)); color:#fff; }
+  .appicon span { font:700 45cqw/1 var(--font-display); }
+  .appicon .art { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:none; }
+  .banner-art .appicon { width:auto; height:56%; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:28px 22px; }
+  .card { display:block; min-width:0; text-decoration:none; border-radius:var(--r-xl); }
+  .card .banner-art { transition:transform var(--d-3) var(--ease), box-shadow var(--d-3) var(--ease); }
+  .card:hover .banner-art { transform:scale(1.03); box-shadow:0 0 0 3px var(--fs-primary), 0 12px 40px rgba(61,155,255,.22); }
+  .card:active .banner-art { transform:scale(.98); transition-duration:var(--d-1); }
+  .card:focus-visible { outline-offset:6px; }
+  @media (hover:none) { .card:hover .banner-art { transform:none; box-shadow:none; } }
+  .card .text { padding:12px 4px 0; }
+  .card b, .rowl b, .post b { display:block; font-size:16px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .card .line { display:flex; justify-content:space-between; gap:10px; margin-top:2px; font-size:14px; }
+  .dev { color:var(--fs-text-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .likes { display:inline-flex; align-items:center; gap:5px; color:var(--fs-primary); font-weight:600; font-variant-numeric:tabular-nums; }
+  .good { color:var(--fs-success); } .bad { color:var(--fs-error); } .quiet { color:var(--fs-text-3); font-weight:400; }
+  .works { display:inline-flex; align-items:center; gap:6px; height:32px; padding:0 13px; border-radius:var(--r-full); font-size:14px; font-weight:600; white-space:nowrap; background:var(--fs-success-container); color:var(--fs-success); }
+  .works.bad { background:var(--fs-error-container); color:var(--fs-error); }
+  .banner-art .works { position:absolute; top:10px; right:10px; height:27px; padding:0 10px; font-size:13px; font-weight:700; }
+  .slide .works { margin-top:16px; }
+  .cats { display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:16px 22px; }
+  .cat { display:flex; flex-direction:column; justify-content:space-between; gap:20px; min-height:124px; padding:18px; border-radius:var(--r-xl); background:var(--fs-surface-1); text-decoration:none; }
+  .round { display:grid; place-items:center; width:40px; height:40px; border-radius:50%; background:var(--fs-primary-container); color:var(--fs-on-primary-container); }
+  .cat b { display:block; font-weight:600; font-size:16px; } .cat span.n { font-size:13.5px; color:var(--fs-text-2); }
 
   /* ---- Charts */
-  .tabs { display:flex; gap:2px; padding:4px; border-radius:var(--r-full); background:var(--fs-surface-1); border:1px solid var(--fs-outline-faint); }
-  .tabs a { display:inline-flex; align-items:center; height:34px; padding:0 16px; border-radius:var(--r-full); white-space:nowrap;
-            text-decoration:none; color:var(--fs-text-2); font-weight:600; font-size:14px;
+  .tabs { display:flex; gap:2px; padding:5px; border-radius:var(--r-full); background:var(--fs-surface-1); }
+  .tabs a { display:inline-flex; align-items:center; height:36px; padding:0 18px; border-radius:var(--r-full); white-space:nowrap;
+            text-decoration:none; color:var(--fs-text-nav); font-weight:500; font-size:14px;
             transition:color var(--d-2) var(--ease), background-color var(--d-2) var(--ease); }
   .tabs a:hover { color:var(--fs-text); background:var(--fs-surface-2); }
-  .tabs a.on { background:var(--fs-primary-container); color:var(--fs-on-primary-container); }
-  .rows { display:flex; flex-direction:column; gap:8px; margin-top:24px; }
-  .rowl { display:grid; grid-template-columns:44px 56px minmax(0,1fr) auto; gap:16px; align-items:center; padding:12px 18px; border-radius:var(--r-lg);
-          background:var(--fs-surface-1); border:1px solid var(--fs-outline-faint); text-decoration:none; }
-  .rowl .rank { font:700 22px/1 var(--font-display); color:var(--fs-text-3); text-align:center; font-variant-numeric:tabular-nums; }
-  .rowl:nth-child(-n+3) .rank { color:var(--fs-primary); }
-  .rowl .art, .post .art { width:56px; height:56px; border-radius:15px; object-fit:cover; }
-  .rowl .num { text-align:right; font-weight:700; color:var(--fs-primary); font-variant-numeric:tabular-nums; }
-  .rowl .num span { display:block; font-size:12px; color:var(--fs-text-3); font-weight:400; }
+  .tabs a.on { background:var(--fs-primary-container); color:var(--fs-on-primary-container); font-weight:600; }
+  .charts { display:grid; grid-template-columns:minmax(0,1fr) 380px; gap:32px; align-items:start; margin-top:28px; }
+  .rows { display:flex; flex-direction:column; gap:8px; margin-top:24px; } .charts .rows { margin-top:0; }
+  .rowl { display:grid; grid-template-columns:52px 50px minmax(0,1fr) auto 84px; gap:16px; align-items:center; padding:15px 22px; border-radius:var(--r-lg); background:var(--fs-surface-1); text-decoration:none; }
+  .rowl .appicon, .post .appicon { --size:50px; }
+  .rowl .rank { font:700 36px/1 var(--font-display); color:#68717F; font-variant-numeric:tabular-nums; transition:color var(--d-2) var(--ease); }
+  .rowl.sel { background:var(--fs-surface-2); } .rowl.sel .rank, .rowl:hover .rank { color:var(--fs-text); }
+  .rowl .dev { font-size:14px; }
+  .rowl .num { display:flex; align-items:center; justify-content:flex-end; gap:6px; font:700 22px/1 var(--font-display); font-variant-numeric:tabular-nums; }
+  .rowl .num .ic { width:16px; height:16px; color:var(--fs-text-2); } .rowl:hover .num, .rowl:hover .num .ic { color:var(--fs-primary); }
+  .panel { position:sticky; top:104px; padding:28px; border-radius:var(--r-2xl); background:var(--fs-surface-2); }
+  .panel .who { display:flex; gap:14px; align-items:center; } .panel .appicon { --size:60px; } .panel .who > div:last-child { min-width:0; }
+  .panel h2 { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .panel .who p { margin:0; color:var(--fs-text-2); font-size:14px; }
+  .panel .total { font:700 64px/1 var(--font-display); letter-spacing:-.03em; margin:26px 0 6px; }
+  .panel .up { display:flex; align-items:center; gap:7px; font-size:14px; color:var(--fs-text-2); } .panel .up .ic, .panel .up b { color:var(--fs-primary); } .panel .up b { font-weight:600; }
+  .split { display:flex; justify-content:space-between; margin-top:20px; font-size:14px; font-weight:600; }
+  .panel .code-line { display:flex; align-items:center; justify-content:space-between; margin:22px 0; padding-top:18px; border-top:1px solid var(--fs-surface-4); color:var(--fs-text-2); font-size:14px; }
+  .panel .code-line span { display:flex; align-items:center; gap:6px; } .panel .code-line b { font:700 28px/1 var(--font-display); letter-spacing:.06em; color:var(--fs-text); }
+  .panel .btn { width:100%; margin-top:10px; } .panel .btn.ghost:hover { background:var(--fs-surface-3); }
 
   /* ---- Browse */
-  .search { margin-top:24px; }
+  .search { margin-top:24px; max-width:680px; }
   .search input { height:52px; border-radius:var(--r-full); padding-left:50px;
-    background:var(--fs-surface-1) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%237C8592' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='9' cy='9' r='6'/%3E%3Cpath d='m14 14 4 4'/%3E%3C/svg%3E") 20px center no-repeat; }
+    background:var(--fs-surface-1) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%239AA3AE' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='9' cy='9' r='6'/%3E%3Cpath d='m14 14 4 4'/%3E%3C/svg%3E") 20px center no-repeat; }
   .search input:focus { background-color:var(--fs-surface-2); }
-  .chips { display:flex; gap:8px; flex-wrap:wrap; margin:16px 0 12px; }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; margin:20px 0 16px; }
+  .chips .chip { height:44px; padding:0 18px; gap:10px; font-size:15px; } .chips .chip::before { content:none; } .chips .ic { width:18px; height:18px; }
   .count { color:var(--fs-text-3); font-size:13px; margin:0 0 14px; min-height:20px; }
 
   /* ---- App page */
-  .app { display:grid; grid-template-columns:minmax(0,1fr) 360px; gap:32px; align-items:start; }
-  .back { display:inline-flex; align-items:center; gap:6px; height:32px; padding:0 12px 0 8px; margin:0 0 16px -8px; border-radius:var(--r-full);
-          color:var(--fs-text-2); text-decoration:none; font-size:14px; font-weight:500; transition:background-color var(--d-2) var(--ease), color var(--d-2) var(--ease); }
-  .back:hover { background:var(--fs-surface-2); color:var(--fs-text); }
-  .cover { width:100%; aspect-ratio:16/9; object-fit:cover; border-radius:var(--r-xl); border:1px solid var(--fs-outline-faint); display:block; }
-  .apphead { display:flex; gap:20px; align-items:center; margin-top:24px; }
-  .apphead .art { width:88px; height:88px; border-radius:24px; object-fit:cover; flex:none; box-shadow:var(--e-2); }
-  .apphead h1 { font-size:34px; word-break:break-word; }
-  .tags { display:flex; gap:6px; flex-wrap:wrap; margin-top:14px; }
-  .desc { color:var(--fs-text-2); font-size:15.5px; line-height:1.65; max-width:72ch; white-space:pre-wrap; word-break:break-word; margin:20px 0 0; }
-  .shots { display:flex; gap:12px; padding-bottom:6px; scroll-snap-type:x mandatory; }
-  .shots a { flex:none; display:block; overflow:hidden; border-radius:var(--r-lg); scroll-snap-align:start; }
-  .shots img { height:180px; aspect-ratio:16/9; object-fit:cover; display:block; border-radius:var(--r-lg); border:1px solid var(--fs-outline-faint); }
-  .shots a:hover img { transform:scale(1.03); }
-  aside { position:sticky; top:88px; }
-  .box { padding:22px; border-radius:var(--r-xl); background:var(--fs-surface-1); border:1px solid var(--fs-outline-faint); margin-bottom:16px; }
-  .box h3 { margin:0 0 10px; font:700 12px/1.3 var(--font-body); letter-spacing:.12em; text-transform:uppercase; color:var(--fs-primary); }
-  .box p { margin:8px 0 0; color:var(--fs-text-2); font-size:14px; }
+  .apphero { position:relative; overflow:hidden; isolation:isolate; padding:32px 44px 44px; border-radius:var(--r-2xl); background:linear-gradient(90deg, #161D28, #171F2C); }
+  .apphero > .copy { max-width:62%; }
+  .apphero > .appicon { --size:400px; position:absolute; z-index:-1; right:-50px; top:50%; transform:translateY(-50%) rotate(-9deg); }
+  .back { display:inline-flex; align-items:center; gap:8px; height:38px; padding:0 18px 0 14px; border-radius:var(--r-full); background:var(--fs-surface-2);
+          color:var(--fs-text-nav); text-decoration:none; font-size:14px; font-weight:600; transition:background-color var(--d-2) var(--ease), color var(--d-2) var(--ease); }
+  .back:hover { background:var(--fs-surface-3); color:var(--fs-text); }
+  .tags { display:flex; gap:4px 8px; flex-wrap:wrap; margin-top:22px; font-size:14px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--fs-primary); }
+  .tags a { color:inherit; text-decoration:none; border-radius:var(--r-xs); } .tags a:hover { text-decoration:underline; text-underline-offset:4px; }
+  .apphero h1 { font-size:clamp(34px, 4.6vw, 58px); line-height:1.04; margin:12px 0 6px; overflow-wrap:anywhere; }
+  .apphero .by { color:var(--fs-text-2); }
+  .apphero .lead { margin-top:16px; max-width:720px; color:var(--fs-text-2); -webkit-line-clamp:3; }
+  .cards { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:20px; margin-top:20px; }
+  .box { min-width:0; padding:26px; border-radius:var(--r-2xl); background:var(--fs-surface-1); }
+  .box.wide { margin-top:20px; }
+  .box > h2 { font-size:18px; margin-bottom:14px; }
+  .box > h2 .end { margin-left:auto; font-size:15px; }
+  .box p { margin:8px 0 0; color:var(--fs-text-2); font-size:14.5px; }
   .box p b { color:var(--fs-text); font-weight:600; }
-  .code { display:inline-flex; align-items:center; gap:10px; margin:8px 0 2px -8px; padding:2px 8px; border:0; border-radius:var(--r-md); background:transparent;
-          font:700 44px/1.1 var(--font-display); letter-spacing:.06em; font-variant-numeric:tabular-nums; color:var(--fs-text);
+  .box .desc { margin:0; font-size:15.5px; line-height:1.65; max-width:80ch; white-space:pre-wrap; word-break:break-word; }
+  .code { display:inline-flex; align-items:center; gap:12px; margin:8px 0 4px -10px; padding:4px 10px; border:0; border-radius:var(--r-md); background:transparent;
+          font:700 46px/1.1 var(--font-display); letter-spacing:.06em; font-variant-numeric:tabular-nums; color:var(--fs-text);
           transition:background-color var(--d-2) var(--ease); }
-  .code::after { content:"Copy"; font:600 12px/1 var(--font-body); letter-spacing:0; color:var(--fs-text-3); opacity:0; transition:opacity var(--d-2) var(--ease); }
-  .code:hover { background:var(--fs-surface-2); } .code:hover::after, .code:focus-visible::after { opacity:1; }
-  .box .btn { margin-top:16px; }
-  .box dl { display:grid; grid-template-columns:auto 1fr; gap:8px 16px; margin:4px 0 0; font-size:14px; }
+  .code::after { content:"Copy"; font:600 12px/1 var(--font-body); letter-spacing:0; color:var(--fs-text-2); }
+  .code:hover { background:var(--fs-surface-2); }
+  .box dl { display:grid; grid-template-columns:auto 1fr; gap:10px 18px; margin:0; font-size:14.5px; }
   .box dt { color:var(--fs-text-3); } .box dd { margin:0; word-break:break-all; }
-  .bar { height:8px; border-radius:var(--r-full); background:var(--fs-surface-2); overflow:hidden; margin-top:12px; max-width:520px; }
-  .bar i { display:block; height:100%; width:0; border-radius:inherit; background:var(--fs-success); transition:width 700ms var(--ease-in); }
-  .bar.low i { background:var(--fs-error); }
-  .reports { display:flex; flex-direction:column; gap:10px; margin-top:16px; }
-  .report { padding:14px 16px; border-radius:var(--r-lg); background:var(--fs-surface-1); border:1px solid var(--fs-outline-faint); font-size:14px; }
-  .report .kind { display:inline-flex; align-items:center; height:22px; padding:0 9px; margin-right:10px; border-radius:var(--r-full); font-size:12px; font-weight:700; }
-  .report .kind.good { background:var(--fs-success-container); } .report .kind.bad { background:var(--fs-error-container); }
-  .report span { color:var(--fs-text-3); font-size:13px; }
-  .report p { margin:8px 0 0; color:var(--fs-text-2); white-space:pre-wrap; word-break:break-word; }
+  .bar { display:flex; height:9px; border-radius:var(--r-full); background:var(--fs-surface-4); overflow:hidden; margin-top:10px; }
+  .bar i { display:block; height:100%; width:0; background:var(--fs-success); transition:width 700ms var(--ease-in); }
+  .bar::after { content:""; flex:1; background:var(--fs-error); }
+  .report { display:grid; grid-template-columns:20px minmax(0,1fr) auto; gap:2px 10px; margin-top:14px; font-size:14.5px; }
+  .report .ic { width:20px; height:20px; margin-top:1px; }
+  .report .when, .report .on { color:var(--fs-text-3); font-size:13px; } .report .on, .report p { grid-column:2 / -1; }
+  .report p { margin:2px 0 0; white-space:pre-wrap; word-break:break-word; }
+  .btn.all { height:38px; margin-top:18px; font-size:14px; }
+  .shots { display:flex; gap:14px; padding-bottom:4px; scroll-snap-type:x mandatory; }
+  .shots a { flex:none; display:block; overflow:hidden; border-radius:var(--r-lg); scroll-snap-align:start; }
+  .shots img { height:220px; aspect-ratio:16/9; object-fit:cover; display:block; }
+  .shots a:hover img { transform:scale(1.03); }
 
   /* ---- My posts */
-  .post { display:grid; grid-template-columns:56px minmax(0,1fr) auto; gap:14px; align-items:center; padding:14px 18px; border-radius:var(--r-lg);
-          background:var(--fs-surface-1); border:1px solid var(--fs-outline-faint); text-decoration:none; }
+  .post { display:grid; grid-template-columns:50px minmax(0,1fr) auto; gap:16px; align-items:center; padding:16px 22px; border-radius:var(--r-lg); background:var(--fs-surface-1); text-decoration:none; }
   .post .why { font-size:13px; color:var(--fs-text-2); margin-top:2px; }
-  .status { display:inline-flex; align-items:center; height:26px; padding:0 10px; border-radius:var(--r-full); font-size:12.5px; font-weight:700; white-space:nowrap; }
+  .status { display:inline-flex; align-items:center; height:32px; padding:0 13px; border-radius:var(--r-full); font-size:12.5px; font-weight:700; white-space:nowrap; }
   .s-live { background:var(--fs-success-container); color:var(--fs-success); } .s-review { background:var(--fs-warning-container); color:var(--fs-warning); }
   .s-rejected, .s-removed { background:var(--fs-error-container); color:var(--fs-error); }
 
   /* ---- Placeholders while a page loads: the shape of what's coming. */
-  .sk-hero { height:300px; border-radius:var(--r-2xl); }
-  .sk-card { display:flex; gap:14px; align-items:center; padding:14px; border-radius:var(--r-lg); background:var(--fs-surface-1); border:1px solid var(--fs-outline-faint); }
-  .sk-card .sk-art { width:60px; height:60px; border-radius:16px; flex:none; }
-  .sk-card .sk-lines { flex:1; }
-  .sk-line { height:12px; border-radius:6px; margin:7px 0; }
-  .sk-title { height:30px; width:220px; border-radius:8px; }
+  .sk-hero { height:400px; border-radius:var(--r-2xl); }
+  .sk-row { height:80px; border-radius:var(--r-lg); }
+  .sk-art { aspect-ratio:16/9; border-radius:var(--r-xl); }
+  .sk-line { height:12px; border-radius:6px; margin:12px 4px 0; }
+  .sk-title { height:34px; width:240px; border-radius:12px; }
 
-  footer { border-top:1px solid var(--fs-outline-faint); color:var(--fs-text-3); font-size:13px; line-height:1.6; padding:28px 0 48px; }
+  footer { border-top:1px solid var(--fs-outline); color:var(--fs-text-3); font-size:13px; line-height:1.6; padding:28px 0 48px; }
   footer a { color:var(--fs-text-2); text-underline-offset:3px; } footer a:hover { color:var(--fs-text); }
 
   /* ---- Tablet */
-  @media (max-width: 1024px) { .app { grid-template-columns:minmax(0,1fr) 320px; } .hero h1 { font-size:42px; } }
-  @media (max-width: 900px) {
-    .app { grid-template-columns:1fr; } aside { position:static; }
-    .top .wrap { flex-wrap:wrap; height:auto; padding-top:10px; padding-bottom:6px; gap:6px 12px; }
-    .top nav { order:3; flex-basis:100%; margin:0 -8px; padding:0 8px; }
-    .right { margin-left:auto; }
-    .hero { flex-direction:column-reverse; align-items:flex-start; padding:24px; gap:20px; min-height:0; }
-    .hero::after { background:linear-gradient(0deg, var(--fs-panel) 45%, rgba(18,21,27,.5)); }
-    .hero h1 { font-size:34px; } .hero .icon { width:88px; height:88px; border-radius:24px; margin-left:0; }
-    .sk-hero { height:340px; }
+  @media (max-width: 1100px) {
+    .charts { grid-template-columns:minmax(0,1fr); } .panel { display:none; }
+    .cards { grid-template-columns:repeat(2, minmax(0,1fr)); } .cards .box:first-child { grid-column:1 / -1; }
+    .slide { gap:44px; min-height:380px; } .apphero > .appicon { --size:320px; }
   }
-  /* ---- Phone: one column, larger touch targets, nothing squeezed. */
+  @media (max-width: 900px) {
+    .wrap { padding:0 24px; }
+    .top .wrap { grid-template-columns:1fr auto; height:auto; padding-top:14px; padding-bottom:10px; gap:12px; }
+    .top nav { order:3; grid-column:1 / -1; justify-self:start; max-width:100%; }
+    .slide { grid-template-columns:minmax(0,1fr); gap:34px; align-content:end; padding:8px 0 60px; min-height:0; }
+    .slide .art-wrap { order:-1; } .slide .art-wrap > .appicon { --size:76px; left:16px; bottom:-18px; }
+    .slide::before { background:linear-gradient(0deg, var(--fs-bg), transparent 60%), radial-gradient(120vw 60% at 50% 32%, rgba(var(--amb),.36), transparent); }
+    .apphero > .copy { max-width:none; } .apphero > .appicon { --size:200px; top:0; right:-40px; transform:translateY(-22%) rotate(-9deg); }
+    .apphero h1 { margin-top:26px; }
+  }
+  /* ---- Phone: larger touch targets, nothing squeezed. */
   @media (max-width: 560px) {
     .wrap { padding:0 16px; }
-    main { padding-top:24px; }
-    h1 { font-size:30px; } h2, .section h2 { font-size:20px; } .section, h2 { margin-top:36px; }
-    .right .post-btn { width:38px; padding:0; } .right .post-btn span { display:none; }
-    .grid { grid-template-columns:1fr; gap:8px; }
-    .rowl { grid-template-columns:28px 48px minmax(0,1fr) auto; gap:12px; padding:10px 12px; } .rowl .art { width:48px; height:48px; border-radius:13px; }
+    main { padding-top:20px; }
+    h1 { font-size:32px; } .section { margin-top:36px; }
+    .brand { font-size:19px; } .brand img { width:34px; height:34px; }
+    .top nav { justify-self:stretch; } .top nav a { flex:1; justify-content:center; padding:0 10px; font-size:14px; }
+    .right .post-btn { width:44px; padding:0; } .right .post-btn span { display:none; }
+    .tvnote p { width:auto; flex-wrap:wrap; gap:2px 8px; } .tvnote .ic { display:none; }
+    .grid { grid-template-columns:repeat(2, minmax(0,1fr)); gap:20px 12px; } .card .banner-art { border-radius:18px; } .card b { font-size:14.5px; } .card .line { font-size:13px; }
+    .banner-art .works { top:7px; right:7px; height:23px; padding:0 8px; font-size:12px; }
+    .cats { grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; } .cat { min-height:112px; padding:14px; } .cat b { font-size:15px; }
+    .slide .lead { font-size:16px; } .acts { margin-top:20px; gap:10px; }
+    .chips { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; margin-left:-16px; margin-right:-16px; padding:2px 16px; } .chips::-webkit-scrollbar { display:none; } .chips .chip { flex:none; }
+    .rowl { grid-template-columns:34px 46px minmax(0,1fr) auto; gap:12px; padding:12px 14px; } .rowl .appicon { --size:46px; } .rowl .rank { font-size:24px; }
+    .rowl .state-cell { grid-column:3; grid-row:2; margin-top:-8px; } .rowl .state-cell .works { height:24px; padding:0 9px; font-size:12px; } .rowl .state-cell.empty { display:none; }
     .head { align-items:stretch; } .tabs { width:100%; } .tabs a { flex:1; justify-content:center; padding:0 10px; }
-    .apphead h1 { font-size:28px; } .apphead .art { width:72px; height:72px; border-radius:20px; }
-    .shots img { height:150px; }
-    .code { font-size:38px; }
+    .apphero { padding:18px 20px 24px; } .apphero > .appicon { --size:150px; right:-30px; }
+    .cards { grid-template-columns:minmax(0,1fr); gap:14px; } .box { padding:20px; } .box.wide { margin-top:14px; }
+    .shots img { height:160px; }
+    .code { font-size:40px; }
+    .post { padding:14px; gap:12px; }
   }
 </style>
 </head>
@@ -199,21 +255,19 @@
     <nav id="nav" class="scroll-x" aria-label="Store">
       <span class="ind" aria-hidden="true"></span>
       <a href="#/" data-r="home">Home</a>
+      <a href="#/browse" data-r="browse">Apps</a>
       <a href="#/top/week" data-r="top">Charts</a>
-      <a href="#/browse" data-r="browse">Browse</a>
       <a href="#/mine" data-r="mine">My posts</a>
     </nav>
     <div class="right">
-      <a class="btn blue pill post-btn" href="../post/" aria-label="Post an app">+<span> Post an app</span></a>
+      <a class="btn blue pill post-btn" href="../post/" aria-label="Post an app">+<span>Post</span></a>
       <button class="btn pill" id="signin" type="button" hidden>Sign in</button>
       <button class="btn pill" id="me" type="button" hidden title="Sign out"></button>
     </div>
   </div>
 </header>
-<div class="tvnote"><div class="wrap">
-  Find apps here, install them on your TV. <b>New to FreeSail?</b> In the Downloader app on your TV, enter <b>4644450</b>.
-  <a href="../">How to install</a>
-</div></div>
+<div class="tvnote"><div class="wrap"><p><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h5v2h8v-2h5c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 14H3V5h18z"/></svg>
+  <span><b>New to FreeSail?</b> In the Downloader app on your TV, enter <b>4644450</b>.</span> <a href="../">How to install</a></p></div></div>
 
 <main><div class="wrap" id="view" aria-live="polite" aria-busy="true"></div></main>
 
@@ -241,15 +295,15 @@ FS.init(API, KEY);
 // Same categories as the TV app (tv-app/.../util/Categories.kt): each gathers
 // tags that mean the same thing, compared without case, spaces or dashes.
 var CATS = [
-  ["Video & players", ["media", "video", "player", "players", "movies", "media center"]],
-  ["Music & audio", ["music", "audio", "radio", "podcasts"]],
-  ["Games", ["games", "game", "emulator", "emulators", "remote play", "retro"]],
-  ["Live TV & sports", ["live tv", "sports", "news"]],
-  ["Browsers", ["browser", "browsers", "web"]],
-  ["VPN & network", ["vpn", "network", "networking", "remote access"]],
-  ["Launchers & keyboards", ["launcher", "launchers", "keyboard", "home screen"]],
-  ["Tools & utilities", ["tools", "tool", "utilities", "utility", "files"]],
-  ["Kids", ["kids", "children", "family"]]
+  ["Video & players", ["media", "video", "player", "players", "movies", "media center"], "movie"],
+  ["Music & audio", ["music", "audio", "radio", "podcasts"], "music"],
+  ["Games", ["games", "game", "emulator", "emulators", "remote play", "retro"], "game"],
+  ["Live TV & sports", ["live tv", "sports", "news"], "livetv"],
+  ["Browsers", ["browser", "browsers", "web"], "globe"],
+  ["VPN & network", ["vpn", "network", "networking", "remote access"], "shield"],
+  ["Launchers & keyboards", ["launcher", "launchers", "keyboard", "home screen"], "home"],
+  ["Tools & utilities", ["tools", "tool", "utilities", "utility", "files"], "tools"],
+  ["Kids", ["kids", "children", "family"], "kids"]
 ];
 function tagKey(t) { return String(t).toLowerCase().replace(/[^a-z0-9]/g, ""); }
 function inCat(a, label) {
@@ -286,7 +340,36 @@ function img(u) {
   if (i >= 0) return API + u.slice(i);
   return /^https:\/\//.test(u) ? u : "";
 }
-function icon(u) { return img(u) || "../sails.png"; }
+var ic = FSUI.icon;
+// The TV app's tile colours, picked from the name the same way (ui/Components.kt, tileColors).
+var TINTS = ["59,130,246", "99,102,241", "139,92,246", "14,165,233", "2,132,199", "100,116,139", "71,85,105"];
+function tint(name) {
+  var n = 0, t = String(name || "").toLowerCase();
+  for (var i = 0; i < t.length; i++) n = (Math.imul(31, n) + t.charCodeAt(i)) | 0;
+  return TINTS[Math.abs(n % TINTS.length)];
+}
+// An app's icon, or the first letter of its name on its colour.
+function appIcon(url, name, eager) {
+  var letter = h("span", { "aria-hidden": "true", text: String(name || "?").charAt(0).toUpperCase() });
+  var box = h("span", { class: "appicon", style: "--tint:" + tint(name) }, letter);
+  if (img(url)) {
+    var pic = art(img(url), null, eager);
+    pic.onload = function () { letter.remove(); };
+    pic.onerror = function () { pic.remove(); };
+    box.appendChild(pic);
+  }
+  return box;
+}
+// A 16:9 banner, or the icon on a tint for apps without one (or when it doesn't load).
+function bannerArt(a, eager) {
+  var box = h("span", { class: "banner-art", style: "--tint:" + tint(a.name) });
+  function plain() { box.classList.add("none"); box.insertBefore(appIcon(a.icon_url, a.name, eager), box.firstChild); }
+  if (!img(a.cover_url)) { plain(); return box; }
+  var pic = art(img(a.cover_url), null, eager);
+  pic.onerror = function () { pic.remove(); plain(); };
+  box.appendChild(pic);
+  return box;
+}
 // App artwork: fades in once loaded (ui.js), lazy below the fold.
 function art(src, cls, eager) { return h("img", { class: "art" + (cls ? " " + cls : ""), src: src, alt: "", loading: eager ? null : "lazy", decoding: "async" }); }
 function count(n) { n = n || 0; return n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e5 ? Math.round(n / 1e3) + "k" : n.toLocaleString("en-US"); }
@@ -311,10 +394,26 @@ function permissionSummary(perms) {
   if (!s.length) return lead + "No access to your files, microphone, camera or location.";
   return lead + "Can " + (s.length === 1 ? s[0] : s.slice(0, -1).join(", ") + " and " + s[s.length - 1]) + ".";
 }
-function working(pct) {
-  if (pct == null) return h("span", { class: "quiet", text: "Not enough reports" });
-  var p = Math.round(pct);
-  return h("span", { class: p >= 70 ? "good" : "bad", text: "● " + p + "% working" });
+// Green means it works for most people, red that it doesn't: the same line as the TV app.
+function works(pct) { return pct >= 50; }
+function worksChip(pct, short) {
+  if (pct == null) return null;
+  return h("span", { class: "works" + (works(pct) ? "" : " bad") }, ic(works(pct) ? "check" : "broken"), Math.floor(pct) + (short ? "%" : "% working"));
+}
+function likes(n, delta) { return h("span", { class: "likes" }, ic("heart"), h("span", { class: "n", "aria-label": count(n) + (n === 1 ? " like" : " likes"), text: (delta ? "+" : "") + count(n) })); }
+function shareButton(a, cls) {
+  var url = new URL("../a/?c=" + a.short_code, location.href).href;
+  return h("button", { class: "btn " + cls, type: "button", onclick: function () {
+    if (navigator.share) navigator.share({ title: a.name, text: a.name + " on FreeSail: type code " + a.short_code + " on your TV.", url: url }).catch(function () {});
+    else if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { FSUI.toast("Link copied"); });
+  } }, ic("share"), "Share");
+}
+function copyCode(a) { if (navigator.clipboard) navigator.clipboard.writeText(a.short_code).then(function () { FSUI.toast("Code copied"); }); }
+// Fills a working/broken bar once it's on screen.
+function splitBar(pct) {
+  var fill = h("i");
+  requestAnimationFrame(function () { requestAnimationFrame(function () { fill.style.width = pct + "%"; }); });
+  return h("div", { class: "bar", role: "img", "aria-label": Math.floor(pct) + "% of reports say it works" }, fill);
 }
 
 // ---- Requests. Signed in, they carry the GitHub session; otherwise the public key.
@@ -334,13 +433,17 @@ function loadAll() {
 }
 
 // ---- Shared pieces
-function tile(a) {
-  return h("a", { class: "tile lift", href: "#/app/" + a.short_code },
-    art(icon(a.icon_url)),
-    h("div", null, h("b", { text: a.name }), h("div", { class: "dev", text: a.developer_name || "" }),
-      h("div", { class: "meta" }, h("span", { class: "likes", text: "♥ " + count(a.like_count) }), working(a.working_pct))));
+function tile(a, week) {
+  var b = bannerArt(a), chip = worksChip(a.working_pct, true);
+  if (chip) b.appendChild(chip);
+  return h("a", { class: "card", href: "#/app/" + a.short_code }, b,
+    h("div", { class: "text" }, h("b", { text: a.name }),
+      h("div", { class: "line" }, h("span", { class: "dev", text: a.developer_name || "" }), likes(week ? a.period_likes : a.like_count, week))));
 }
-function grid(list) { return h("div", { class: "grid" }, list.map(tile)); }
+function grid(list, week) { return h("div", { class: "grid" }, list.map(function (a) { return tile(a, week); })); }
+function section(icon, title, href, more) {
+  return h("div", { class: "section" }, h("h2", null, ic(icon), title), href ? h("a", { class: "more", href: href }, more, ic("forward")) : null);
+}
 // Empty, error and "not found" pages share one shape: icon, title, a line, actions.
 function state(icon, title, text, actions, kind) {
   return h("div", { class: "state" + (kind ? " " + kind : "") },
@@ -352,16 +455,15 @@ function failed(retry) {
   return state("!", "Couldn't reach FreeSail", "Check your connection and try again.", [b], "error");
 }
 // Placeholders in the shape of what's loading.
-function skCard() { return h("div", { class: "sk-card", "aria-hidden": "true" }, h("div", { class: "skeleton sk-art" }),
-  h("div", { class: "sk-lines" }, h("div", { class: "skeleton sk-line", style: "width:62%" }), h("div", { class: "skeleton sk-line", style: "width:38%" }))); }
+function skCard() { return h("div", { "aria-hidden": "true" }, h("div", { class: "skeleton sk-art" }),
+  h("div", { class: "skeleton sk-line", style: "width:62%" }), h("div", { class: "skeleton sk-line", style: "width:38%" })); }
 function skGrid(n) { var a = []; for (var i = 0; i < n; i++) a.push(skCard()); return h("div", { class: "grid" }, a); }
-function skRows(n) { var a = []; for (var i = 0; i < n; i++) a.push(skCard()); return h("div", { class: "rows" }, a); }
+function skRows(n) { var a = []; for (var i = 0; i < n; i++) a.push(h("div", { class: "skeleton sk-row", "aria-hidden": "true" })); return h("div", { class: "rows" }, a); }
 function skeleton(r) {
   if (r === "home") return h("div", null, h("div", { class: "skeleton sk-hero" }), h("div", { class: "section" }, h("div", { class: "skeleton sk-title" })), skGrid(8));
   if (r === "top" || r === "mine") return h("div", null, h("div", { class: "skeleton sk-title" }), skRows(6));
-  if (r === "app") return h("div", { class: "app" }, h("div", null, h("div", { class: "skeleton", style: "aspect-ratio:16/9;border-radius:20px" }),
-    h("div", { class: "skeleton sk-title", style: "margin-top:24px;width:280px" }), h("div", { class: "skeleton sk-line", style: "width:90%;margin-top:20px" }),
-    h("div", { class: "skeleton sk-line", style: "width:75%" })), h("div", { class: "skeleton", style: "height:260px;border-radius:20px" }));
+  if (r === "app") return h("div", null, h("div", { class: "skeleton sk-hero" }), h("div", { class: "cards" },
+    [0, 1, 2].map(function () { return h("div", { class: "skeleton", style: "height:260px;border-radius:28px" }); })));
   return skGrid(8);
 }
 var view = document.getElementById("view");
@@ -372,6 +474,79 @@ function put(n, el) {
 }
 
 // ---- Pages
+// The glow behind a banner takes the artwork's main colour, as on the TV. Greys, red and green
+// are skipped (red and green mean broken and working), and then the app's own tint stays.
+function ambient(src, done) {
+  if (!src) return;
+  var im = new Image(); im.crossOrigin = "anonymous";
+  im.onload = function () {
+    try {
+      var c = document.createElement("canvas"), x = c.getContext("2d"), s = [0, 0, 0], w = 0; c.width = c.height = 12;
+      x.drawImage(im, 0, 0, 12, 12);
+      for (var d = x.getImageData(0, 0, 12, 12).data, i = 0; i < d.length; i += 4) {
+        var hi = Math.max(d[i], d[i + 1], d[i + 2]), lo = Math.min(d[i], d[i + 1], d[i + 2]);
+        if (hi < 36 || hi > 245) continue;
+        var k = Math.pow((hi - lo) / hi, 2) + 0.08; w += k;
+        for (var j = 0; j < 3; j++) s[j] += d[i + j] * k;
+      }
+      if (w <= 0.1) return;
+      s = s.map(function (v) { return Math.round(v / w); });
+      var max = Math.max.apply(null, s), range = max - Math.min.apply(null, s);
+      if (range < 20) return;
+      var hue = 60 * (max === s[0] ? ((s[1] - s[2]) / range + 6) % 6 : max === s[1] ? (s[2] - s[0]) / range + 2 : (s[0] - s[1]) / range + 4);
+      if (hue < 28 || hue > 332 || (hue >= 80 && hue <= 172)) return;
+      done(s.join(","));
+    } catch (e) {}   // a picture from a site that doesn't share its pixels
+  };
+  im.src = src;
+}
+// The top apps take turns. It waits while you point at it, tab into it or look at another tab,
+// has a pause button, and doesn't move by itself for people who asked for less motion.
+function carousel(list, week) {
+  var at = 0, paused = matchMedia("(prefers-reduced-motion: reduce)").matches, busy = false, timer;
+  var slides = list.map(function (a, i) {
+    var el = h("div", { class: "slide", role: "group", "aria-label": (i + 1) + " of " + list.length, style: "--amb:" + tint(a.name) },
+      h("div", null,
+        h("p", { class: "eyebrow" }, ic("star"), "#" + a.rank + (week ? " this week" : " all time")),
+        h("h2", { class: "name" + (a.name.length > 18 ? " long" : ""), text: a.name }),
+        h("p", { class: "lead", text: a.description || a.developer_name || "" }),
+        worksChip(a.working_pct),
+        h("div", { class: "acts" },
+          h("a", { class: "btn primary", href: "#/app/" + a.short_code, "aria-label": "See " + a.name }, ic("info"), "See the app"),
+          h("span", { class: "stat" }, ic("heart"), h("span", { "aria-label": count(a.like_count) + " likes", text: count(a.like_count) })),
+          h("span", { class: "plain" }, ic("code"), h("b", { "aria-label": "Code " + a.short_code, text: a.short_code })))),
+      h("a", { class: "art-wrap", href: "#/app/" + a.short_code, tabindex: "-1", "aria-hidden": "true" }, bannerArt(a, i === 0), img(a.cover_url) ? appIcon(a.icon_url, a.name, i === 0) : null));
+    ambient(img(a.cover_url) || img(a.icon_url), function (rgb) { el.style.setProperty("--amb", rgb); });
+    return el;
+  });
+  var dots = list.map(function (a, i) { return h("button", { type: "button", "aria-label": a.name, onclick: function () { show(i); } }, h("i")); });
+  var stop = h("button", { type: "button", onclick: function () { paused = !paused; label(); wait(); } });
+  function label() { stop.textContent = ""; stop.appendChild(ic(paused ? "play" : "pause")); stop.setAttribute("aria-label", paused ? "Play" : "Pause"); }
+  function show(i) {
+    at = (i + list.length) % list.length;
+    slides.forEach(function (el, k) { el.classList.toggle("on", k === at); el.inert = k !== at; });
+    dots.forEach(function (el, k) { el.setAttribute("aria-current", String(k === at)); });
+    wait();
+  }
+  function wait() {
+    clearTimeout(timer);
+    if (paused || list.length < 2) return;
+    timer = setTimeout(function () { if (!root.isConnected) return; if (busy || document.hidden) wait(); else show(at + 1); }, 7500);
+  }
+  var root = h("section", { class: "hero", "aria-label": "Top apps", "aria-roledescription": "carousel", "aria-live": "off",
+    onmouseenter: function () { busy = true; }, onmouseleave: function () { busy = root.contains(document.activeElement) && document.activeElement.matches(":focus-visible"); wait(); } },
+    slides, list.length > 1 ? h("div", { class: "dots" }, dots, stop) : null);
+  root.addEventListener("focusin", function () { busy = true; });
+  root.addEventListener("focusout", function () { busy = root.matches(":hover"); wait(); });
+  var x0 = null;
+  root.addEventListener("touchstart", function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+  root.addEventListener("touchend", function (e) {
+    var d = x0 == null ? 0 : e.changedTouches[0].clientX - x0; x0 = null; busy = false;
+    if (Math.abs(d) > 50) show(at + (d < 0 ? 1 : -1));
+  }, { passive: true });
+  label(); show(0);
+  return root;
+}
 function home(n) {
   Promise.all([
     rest("/rest/v1/rpc/leaderboard", { p_period: "week", p_limit: 8 }),
@@ -379,26 +554,23 @@ function home(n) {
     loadAll(),
   ]).then(function (r) {
     var week = r[0].filter(function (x) { return x.period_likes > 0; });
-    var top = week.length ? week : r[1];
+    var top = week.length ? week : r[1], timed = !!week.length;
     var fresh = r[2].slice().sort(function (a, b) { return Date.parse(b.listed_at || 0) - Date.parse(a.listed_at || 0); }).slice(0, 8);
-    var first = top[0];
-    var full = first && r[2].filter(function (a) { return a.short_code === first.short_code; })[0];
-    if (!first) { put(n, state("⛵", "No apps yet", "Be the first to post one.", [h("a", { class: "btn primary", href: "../post/", text: "Post an app" })])); return; }
-    put(n, h("div", null,
-      h("a", { class: "hero", href: "#/app/" + first.short_code, "aria-label": first.name + ": see the app" },
-        h("div", { class: "bg", style: img(first.cover_url) ? 'background-image:url("' + img(first.cover_url).replace(/"/g, "%22") + '")' : null }),
-        h("div", null,
-          h("div", { class: "overline", text: week.length ? "#1 this week" : "Most liked" }),
-          h("h1", { text: first.name }),
-          h("p", { text: (full && full.description) || first.developer_name || "" }),
-          h("div", { class: "meta", style: "margin-top:14px;font-size:15px" },
-            h("span", { class: "likes", text: "♥ " + count(first.like_count) + " likes" }), working(first.working_pct),
-            h("span", { class: "quiet", text: "Code " + first.short_code })),
-          h("span", { class: "btn blue cta", "aria-hidden": "true", text: "See the app" })),
-        art(icon(first.icon_url), "icon", true)),
-      h("div", { class: "section" }, h("h2", { text: week.length ? "Top this week" : "Most liked" }), h("a", { class: "more", href: "#/top/" + (week.length ? "week" : "all"), text: "Charts →" })),
-      grid(top.slice(0, 8)),
-      h("div", { class: "section" }, h("h2", { text: "Just added" }), h("a", { class: "more", href: "#/browse", text: "All " + r[2].length + " apps →" })),
+    if (!top[0]) { put(n, state("⛵", "No apps yet", "Be the first to post one.", [h("a", { class: "btn primary", href: "../post/", text: "Post an app" })])); return; }
+    var featured = top.slice(0, 5).map(function (x) {
+      var full = r[2].filter(function (a) { return a.short_code === x.short_code; })[0];
+      return Object.assign({}, x, { description: full && full.description });
+    });
+    var cats = CATS.map(function (c) { return [c, r[2].filter(function (a) { return inCat(a, c[0]); }).length]; }).filter(function (c) { return c[1]; });
+    put(n, h("div", null, h("h1", { class: "sr", text: "FreeSail store" }),
+      carousel(featured, timed),
+      section("trend", timed ? "Most liked this week" : "Most liked", "#/top/" + (timed ? "week" : "all"), "Charts"),
+      grid(top.slice(0, 8), timed),
+      section("category", "Categories"),
+      h("div", { class: "cats" }, cats.map(function (c) {
+        return h("a", { class: "cat lift", href: "#/browse?" + new URLSearchParams({ cat: c[0][0] }) }, h("span", { class: "round" }, ic(c[0][2])),
+          h("div", null, h("b", { text: c[0][0] }), h("span", { class: "n", text: c[1] === 1 ? "1 app" : c[1] + " apps" }))); })),
+      section("clock", "Just added", "#/browse", "All " + r[2].length + " apps"),
       grid(fresh)));
   }).catch(function () { put(n, failed(route)); });
 }
@@ -407,19 +579,39 @@ var PERIODS = [["week", "This week"], ["month", "This month"], ["all", "All time
 function leaderboard(n, period) {
   if (!PERIODS.some(function (p) { return p[0] === period; })) period = "week";
   var head = h("div", { class: "head" },
-    h("div", null, h("h1", { text: "Charts" }), h("p", { class: "sub", text: period === "rising" ? "New apps people are liking fast" : "Ranked by likes" })),
+    h("div", null, h("h1", { class: "page" }, ic("chart"), "Charts"), h("p", { class: "sub", text: period === "rising" ? "New apps people are liking fast" : "Ranked by likes" })),
     h("nav", { class: "tabs scroll-x", "aria-label": "Period" }, PERIODS.map(function (p) {
       return h("a", { href: "#/top/" + p[0], class: p[0] === period ? "on" : "", "aria-current": p[0] === period ? "page" : null, text: p[1] }); })));
   put(n, h("div", null, head, skRows(8)));
   rest("/rest/v1/rpc/leaderboard", { p_period: period, p_limit: 50 }).then(function (rows) {
     var timed = period === "week" || period === "month";
     if (timed) rows = rows.filter(function (x) { return x.period_likes > 0; });
-    var body = rows.length ? h("div", { class: "rows" }, rows.map(function (x) {
-      return h("a", { class: "rowl lift", href: "#/app/" + x.short_code },
-        h("div", { class: "rank", text: String(x.rank) }), art(icon(x.icon_url)),
-        h("div", { style: "min-width:0" }, h("b", { text: x.name }), h("div", { class: "meta" }, h("span", { class: "quiet", text: x.developer_name || "" }), working(x.working_pct))),
-        h("div", { class: "num", text: "♥ " + count(timed ? x.period_likes : x.like_count) }, h("span", { text: timed ? "this " + period : "likes" })));
-    })) : state("♡", timed ? "No likes this " + period + " yet" : "Nothing here yet", "Like apps on your TV and they'll show up here.",
+    var name = PERIODS.filter(function (p) { return p[0] === period; })[0][1].toLowerCase();
+    // Beside the list (wide screens): the app you point at or tab to, starting with the first.
+    var panel = h("aside", { class: "panel", "aria-label": "Selected app" }), sel;
+    function pick(x, el) {
+      if (sel === el) return;
+      if (sel) sel.classList.remove("sel");
+      sel = el; el.classList.add("sel");
+      var pct = x.working_pct;
+      panel.textContent = "";
+      [h("div", { class: "who" }, appIcon(x.icon_url, x.name, true), h("div", null, h("h2", { text: x.name }), h("p", { text: period === "rising" ? "#" + x.rank + " rising" : "#" + x.rank + " " + name }))),
+        h("div", { class: "total", text: count(x.like_count) }),
+        h("div", { class: "up" }, ic("heart"), h("span", null, x.like_count === 1 ? "like" : "likes", timed ? " · " : null, timed ? h("b", { text: "+" + count(x.period_likes) + " " + name }) : null)),
+        pct == null ? h("p", { class: "quiet", text: "Not enough reports yet" }) : [h("div", { class: "split" }, h("span", { class: "good", text: "Working " + Math.floor(pct) + "%" }), h("span", { class: "bad", text: "Broken " + (100 - Math.floor(pct)) + "%" })), splitBar(pct)],
+        h("div", { class: "code-line" }, h("span", null, ic("code"), "Short code"), h("b", { text: x.short_code })),
+        h("a", { class: "btn primary", href: "#/app/" + x.short_code }, ic("info"), "See the app"), shareButton(x, "ghost")
+      ].forEach(function (c) { (Array.isArray(c) ? c : [c]).forEach(function (e) { panel.appendChild(e); }); });
+    }
+    var first, body = rows.length ? h("div", { class: "charts" }, h("div", { class: "rows" }, rows.map(function (x) {
+      var el = h("a", { class: "rowl lift", href: "#/app/" + x.short_code, onmouseenter: function () { pick(x, el); }, onfocus: function () { pick(x, el); } },
+        h("div", { class: "rank", text: (x.rank < 10 ? "0" : "") + x.rank }), appIcon(x.icon_url, x.name),
+        h("div", { style: "min-width:0" }, h("b", { text: x.name }), h("div", { class: "dev", text: x.developer_name || "" })),
+        h("div", { class: "state-cell" + (x.working_pct == null ? " empty" : "") }, worksChip(x.working_pct) || h("span", { class: "quiet", style: "font-size:14px", text: "No reports" })),
+        h("div", { class: "num" }, ic("heart"), h("span", { "aria-label": count(timed ? x.period_likes : x.like_count) + " likes", text: (timed ? "+" : "") + count(timed ? x.period_likes : x.like_count) })));
+      if (!first) { first = el; pick(x, el); }
+      return el;
+    })), panel) : state("♡", timed ? "No likes this " + period + " yet" : "Nothing here yet", "Like apps on your TV and they'll show up here.",
       timed ? [h("a", { class: "btn", href: "#/top/all", text: "See all-time" })] : null);
     put(n, h("div", null, head, body));
   }).catch(function () { put(n, h("div", null, head, failed(route))); });
@@ -428,10 +620,15 @@ function leaderboard(n, period) {
 function browse(n, params) {
   var q = params.get("q") || "", tag = params.get("tag") || "", cat = params.get("cat") || "";
   var input = h("input", { type: "search", placeholder: "Search apps", value: q, "aria-label": "Search apps", autocomplete: "off" });
-  var chips = h("div", { class: "chips" }, CATS.map(function (c) {
-    var t = c[0];
-    return h("button", { type: "button", class: "chip" + (t === cat ? " on" : ""), "aria-pressed": String(t === cat), text: t, onclick: function () {
-      cat = cat === t ? "" : t; tag = ""; go(); } });
+  var chips = h("div", { class: "chips" }, [["", null, "apps"]].concat(CATS).map(function (c) {
+    var t = c[0], label = h("span", { text: t || "All" });
+    if (t) loadAll().then(function (apps) {
+      var many = apps.filter(function (a) { return inCat(a, t); }).length;
+      label.textContent = t + " · " + many; chip.hidden = !many && t !== cat;
+    }).catch(function () {});
+    var chip = h("button", { type: "button", class: "chip", "aria-pressed": String(t === cat && (!!t || !tag)), onclick: function () {
+      cat = cat === t ? "" : t; tag = ""; go(); } }, ic(c[2]), label);
+    return chip;
   }));
   var results = h("div", null, skGrid(8));
   var counter = h("p", { class: "count", "aria-live": "polite" });
@@ -450,11 +647,14 @@ function browse(n, params) {
       results.textContent = "";
       counter.textContent = !list.length ? "" : list.length === 1 ? "1 app" : list.length + " apps";
       var filtered = q || tag || cat;
+      // On phones the filters are one scrolling row: bring the chosen one into it.
+      var on = cat && chips.querySelector("[aria-pressed=true]");
+      if (on) chips.scrollLeft += on.getBoundingClientRect().left - chips.getBoundingClientRect().left - 16;
       results.appendChild(list.length ? grid(list) : state("⌕", "No apps match", (q ? "Nothing for “" + q + "”" : "Nothing") + (tag ? " tagged " + tag : "") + (cat ? " in " + cat : "") + ".",
         filtered ? [h("a", { class: "btn", href: "#/browse", text: "Clear search" })] : null));
     }).catch(function () { results.textContent = ""; results.appendChild(failed(draw)); });
   }
-  put(n, h("div", null, h("h1", { text: "Browse" }), h("p", { class: "sub", text: "Every app on FreeSail. Search by name, developer or code." }),
+  put(n, h("div", null, h("h1", { class: "page" }, ic("apps"), "Apps"), h("p", { class: "sub", text: "Every app on FreeSail. Search by name, developer or code." }),
     h("div", { class: "search" }, input), chips, counter, results));
   draw();
   if (!matchMedia("(pointer:coarse)").matches) input.focus();
@@ -473,55 +673,49 @@ function appPage(n, code) {
     var a = r[0][0], v = a.latest || {}, reports = r[1];
     document.title = a.name + " · FreeSail";
     var shots = (a.preview_urls || []).map(img).filter(Boolean);
-    var shareUrl = new URL("../a/?c=" + a.short_code, location.href).href;
-    var shareBtn = h("button", { class: "btn block", type: "button", text: "Share", onclick: function () {
-      if (navigator.share) navigator.share({ title: a.name, text: a.name + " on FreeSail: type code " + a.short_code + " on your TV.", url: shareUrl }).catch(function () {});
-      else if (navigator.clipboard) navigator.clipboard.writeText(shareUrl).then(function () { FSUI.toast("Link copied"); });
-    } });
-    var codeBtn = h("button", { class: "code", type: "button", title: "Copy code", "aria-label": "Code " + a.short_code + ". Copy", text: a.short_code, onclick: function () {
-      if (navigator.clipboard) navigator.clipboard.writeText(a.short_code).then(function () { FSUI.toast("Code copied"); });
-    } });
-    var pct = a.working_pct == null ? null : Math.round(a.working_pct);
-    var fill = pct == null ? null : h("i");
-    put(n, h("div", { class: "app" },
-      h("div", null,
-        h("a", { class: "back", href: "#/browse", text: "← All apps" }),
-        img(a.cover_url) ? art(img(a.cover_url), "cover", true) : null,
-        h("div", { class: "apphead" }, art(icon(a.icon_url), null, true),
-          h("div", null, h("h1", { text: a.name }), h("div", { class: "quiet", text: a.developer_name ? "By " + a.developer_name : "" }),
-            h("div", { class: "meta", style: "font-size:14px;margin-top:6px" }, h("span", { class: "likes", text: "♥ " + count(a.like_count) + " likes" }), working(a.working_pct)))),
-        (a.tags || []).length ? h("div", { class: "tags" }, a.tags.map(function (t) { return h("a", { class: "tag", href: "#/browse?tag=" + encodeURIComponent(t), text: t }); })) : null,
-        h("p", { class: "desc", text: a.description || "" }),
-        shots.length ? [h("h2", { text: "Screenshots" }), h("div", { class: "shots scroll-x" }, shots.map(function (u, i) {
-          return h("a", { href: u, target: "_blank", rel: "noopener", "aria-label": "Screenshot " + (i + 1) + " (opens full size)" }, art(u)); }))] : null,
-        h("h2", { text: "Is it working?" }),
-        pct == null ? h("p", { class: "quiet", text: "Not enough reports yet. Reports come from people who installed it on their TV." })
-          : h("div", null, h("div", { class: "meta", style: "font-size:15px" }, working(a.working_pct)),
-              h("div", { class: "bar" + (pct < 70 ? " low" : ""), role: "img", "aria-label": pct + "% of reports say it works" }, fill)),
-        reports.length ? h("div", { class: "reports" }, reports.map(function (x) {
-          return h("div", { class: "report" },
-            h("b", { class: "kind " + (x.kind === "working" ? "good" : "bad"), text: x.kind === "working" ? "Works" : "Broken" }),
-            h("span", { text: [x.device_model, x.android_sdk ? "Android " + (ANDROID[x.android_sdk] || x.android_sdk) : "", x.version_name ? "v" + x.version_name : "", ago(x.created_at)].filter(Boolean).join(" · ") }),
-            x.note ? h("p", { text: x.note }) : null);
-        })) : null),
-      h("aside", null,
+    var pct = a.working_pct, long = (a.description || "").length > 200;
+    if (img(a.cover_url)) shots.unshift(img(a.cover_url));
+    put(n, h("div", null,
+      h("div", { class: "apphero" }, appIcon(a.icon_url, a.name, true),
+        h("div", { class: "copy" },
+          h("a", { class: "back", href: "#/browse" }, ic("back"), "All apps"),
+          (a.tags || []).length ? h("div", { class: "tags" }, a.tags.map(function (t, i) { return [i ? h("span", { "aria-hidden": "true", text: "·" }) : null, h("a", { href: "#/browse?tag=" + encodeURIComponent(t), text: t })]; }).reduce(function (x, y) { return x.concat(y); }, [])) : null,
+          h("h1", { text: a.name }), a.developer_name ? h("div", { class: "by", text: "By " + a.developer_name }) : null,
+          h("p", { class: "lead", text: a.description || "" }),
+          h("div", { class: "acts" },
+            h("button", { class: "btn primary", type: "button", title: "Copy code", "aria-label": "Copy code " + a.short_code, onclick: function () { copyCode(a); } }, ic("code"), "Code " + a.short_code),
+            h("span", { class: "stat" }, ic("heart"), count(a.like_count) + (a.like_count === 1 ? " like" : " likes")),
+            shareButton(a, "ghost")))),
+      h("div", { class: "cards" },
         h("div", { class: "box" },
-          h("h3", { text: "Install on your TV" }),
+          h("h2", null, ic("tv"), "Install on your TV"),
           h("p", null, "Open FreeSail on your TV, choose ", h("b", { text: "Enter code" }), " and type"),
-          codeBtn,
-          h("p", null, "No FreeSail yet? In the ", h("b", { text: "Downloader" }), " app on your TV, enter ", h("b", { text: DOWNLOADER }), " to get it first."),
-          shareBtn),
+          h("button", { class: "code", type: "button", title: "Copy code", "aria-label": "Code " + a.short_code + ". Copy", text: a.short_code, onclick: function () { copyCode(a); } }),
+          h("p", null, "No FreeSail yet? In the ", h("b", { text: "Downloader" }), " app on your TV, enter ", h("b", { text: DOWNLOADER }), " to get it first.")),
         h("div", { class: "box" },
-          h("h3", { text: "Details" }),
+          h("h2", null, ic("verified"), "Is it working?", pct == null ? null : h("span", { class: "end " + (works(pct) ? "good" : "bad"), text: Math.floor(pct) + "% working" })),
+          pct == null ? h("p", { text: "Not enough reports yet. Reports come from people who installed it on their TV." }) : splitBar(pct),
+          reports.map(function (x, i) {
+            var ok = x.kind === "working";
+            return h("div", { class: "report", hidden: i > 2 ? "" : null }, h("span", { class: ok ? "good" : "bad" }, ic(ok ? "check" : "broken")),
+              h("span", { text: (ok ? "Working" : "Broken") + (x.device_model ? " on " + x.device_model : "") }), h("span", { class: "when", text: ago(x.created_at) }),
+              h("span", { class: "on", text: [x.android_sdk ? "Android " + (ANDROID[x.android_sdk] || x.android_sdk) : "", x.version_name ? "v" + x.version_name : ""].filter(Boolean).join(" · ") }),
+              x.note ? h("p", { text: x.note }) : null);
+          }),
+          reports.length > 3 ? h("button", { class: "btn all", type: "button", text: "Show all " + reports.length + " reports", onclick: function () {
+            var box = this.parentNode; Array.prototype.forEach.call(box.querySelectorAll(".report[hidden]"), function (e) { e.hidden = false; }); this.remove(); } }) : null),
+        h("div", { class: "box" },
+          h("h2", null, ic("info"), "Details"),
           h("dl", null,
             v.version_name ? [h("dt", { text: "Version" }), h("dd", { text: v.version_name })] : null,
             v.min_sdk ? [h("dt", { text: "Needs" }), h("dd", { text: "Android " + (ANDROID[v.min_sdk] || "API " + v.min_sdk) + " or newer" })] : null,
             v.file_size ? [h("dt", { text: "Size" }), h("dd", { text: mb(v.file_size) })] : null,
             v.created_at ? [h("dt", { text: "Updated" }), h("dd", { text: ago(v.created_at) })] : null,
             [h("dt", { text: "Package" }), h("dd", { text: a.package_name || "" })],
-            a.cert_sha256 ? [h("dt", { text: "Signer" }), h("dd", { text: a.cert_sha256.slice(0, 8).toUpperCase() })] : null)))));
-    // The working bar fills in once it's on screen.
-    if (fill) requestAnimationFrame(function () { requestAnimationFrame(function () { fill.style.width = pct + "%"; }); });
+            a.cert_sha256 ? [h("dt", { text: "Signer" }), h("dd", { text: a.cert_sha256.slice(0, 8).toUpperCase() })] : null))),
+      long ? h("div", { class: "box wide" }, h("h2", null, ic("apps"), "About"), h("p", { class: "desc", text: a.description })) : null,
+      shots.length ? h("div", { class: "box wide" }, h("h2", null, ic("photos"), "Screenshots"), h("div", { class: "shots scroll-x" }, shots.map(function (u, i) {
+        return h("a", { href: u, target: "_blank", rel: "noopener", "aria-label": "Picture " + (i + 1) + " of " + shots.length + " (opens full size)" }, art(u)); }))) : null));
   }).catch(function () { put(n, failed(route)); });
 }
 function missing() {
@@ -548,8 +742,8 @@ function mine(n) {
       h("p", { class: "quiet", style: "text-align:center;margin-top:-40px;font-size:13px", text: "Apps posted from a TV show up on that TV, under My apps." })));
     return;
   }
-  var head = h("div", { class: "head" }, h("div", null, h("h1", { text: "My posts" }), h("p", { class: "sub", text: "Apps you posted while signed in as " + FS.user().name + "." })),
-    h("a", { class: "btn blue pill", href: "../post/", text: "+ Post an app" }));
+  var head = h("div", { class: "head" }, h("div", null, h("h1", { class: "page", text: "My posts" }), h("p", { class: "sub", text: "Apps you posted while signed in as " + FS.user().name + "." })),
+    h("a", { class: "btn primary", href: "../post/", text: "+ Post an app" }));
   put(n, h("div", null, head, skRows(4)));
   var sel = "id,status,kind,review_reasons,rejection_reasons,created_at,app:apps(name,short_code,icon_url,status)";
   rest("/rest/v1/posts?select=" + encodeURIComponent(sel) + "&status=neq.draft&order=created_at.desc&limit=100", null, true).then(function (rows) {
@@ -557,7 +751,7 @@ function mine(n) {
       var a = p.app || {}, st = p.status === "live" && a.status === "removed" ? "removed" : p.status;
       var why = st === "review" ? (p.review_reasons || []).map(function (r) { return REASONS[r]; }).filter(Boolean)[0] || "A person checks new posts before they go live."
         : st === "rejected" ? rejectionText(p.rejection_reasons) : st === "live" ? "Code " + a.short_code : "";
-      var inner = [art(icon(a.icon_url)),
+      var inner = [appIcon(a.icon_url, a.name || "An app"),
         h("div", { style: "min-width:0" }, h("b", { text: (a.name || "An app") + (p.kind === "update" ? " (update)" : "") }),
           h("div", { class: "why", text: [why, ago(p.created_at)].filter(Boolean).join(" · ") })),
         h("span", { class: "status s-" + st, text: STATUS[st] || st })];
