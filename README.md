@@ -155,6 +155,10 @@ Screen designs are in [`docs/designs`](docs/designs) and brand assets in [`docs/
    TVs check it once a day and offer the update in Settings. The app installs it only if the
    SHA-256 matches and it's signed with the same key.
 
+## Design Acknowledgments
+
+Special thanks to @XDanfr for the original design concepts and creative direction behind the FreeSail Material 3 redesign. His ideas helped shape the visual direction and user experience carried forward into the project.
+
 ## Licence
 
 MIT, see [`LICENSE`](LICENSE). The fonts and the seed apps' icons keep their own licences; see
