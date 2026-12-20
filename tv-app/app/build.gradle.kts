@@ -15,10 +15,12 @@ val localProps = Properties().apply {
     rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
 val RELEASE_POST_PAGE = "https://gitzero-io.github.io/FreeSail/post/"
-// Self-update: the version file on the website, and where update APKs may come from.
 val RELEASE_SHARE_PAGE = "https://gitzero-io.github.io/FreeSail/a/"
 val RELEASE_NOTE_PAGE = "https://gitzero-io.github.io/FreeSail/note/"
-val RELEASE_VERSION_URL = "https://gitzero-io.github.io/FreeSail/version.json"
+// Self-update: the version file on the website, and where update APKs may come from.
+// 0.8.4 and older read version.json and offer whatever it lists, even to a TV that can't install it,
+// so that file stays on 0.8.5, the bridge. Newer ones read this file, which says which Android a version is for.
+val RELEASE_VERSION_URL = "https://gitzero-io.github.io/FreeSail/updates.json"
 val RELEASE_UPDATE_PREFIX = "https://github.com/gitzero-io/FreeSail/releases/download/"
 fun prop(key: String, default: String) = (localProps.getProperty(key) ?: default).replace("\"", "")
 
@@ -47,8 +49,8 @@ android {
         minSdk = 24 // Required by Material 3 1.5.0 and Play automatic protection
         targetSdk = 37
         // -Pfreesail.versionCode=N overrides, only for testing self-updates locally.
-        versionCode = (findProperty("freesail.versionCode") as String?)?.toInt() ?: 12
-        versionName = "0.8.4"
+        versionCode = (findProperty("freesail.versionCode") as String?)?.toInt() ?: 14
+        versionName = "0.9.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "SUPABASE_URL", "\"${prop("freesail.supabaseUrl", "http://10.0.2.2:54321")}\"")

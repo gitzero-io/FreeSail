@@ -1,8 +1,9 @@
 {
-  "version_code": 12,
-  "version_name": "0.8.4",
-  "url": "https://github.com/gitzero-io/FreeSail/releases/download/v0.8.4/FreeSail.apk",
-  "sha256": "ea40b6031c3f9a74d2ce7a8924a8111c4e352be2d9360ee5c9b828739db00042",
-  "size": 8884599,
-  "notes": "A new wavy download progress bar, and you can now cancel a download: press OK twice."
+  "version_code": 13,
+  "version_name": "0.8.5",
+  "url": "https://github.com/gitzero-io/FreeSail/releases/download/v0.8.5/FreeSail.apk",
+  "sha256": "efb6c7992dbd99d3c8fb761ca12ef027729793a13b817b63d79b5acee60cb666",
+  "size": 2853550,
+  "notes": "Search and browse every app, faster screens, and a smaller download. Needed before newer versions.",
+  "min_sdk": 23
 }
