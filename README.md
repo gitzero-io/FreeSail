@@ -17,8 +17,9 @@ FreeSail lists and installs apps. It never hosts, streams or links to media cont
 
 <img src="docs/qr-landing.svg" alt="QR code for gitzero-io.github.io/FreeSail" width="150" align="right">
 
-**[Download FreeSail 0.8.4](https://github.com/gitzero-io/FreeSail/releases/latest/download/FreeSail.apk)**
-(8.9 MB, Android TV / Google TV, Android 6.0 or newer)
+**[Download FreeSail 0.9.0](https://github.com/gitzero-io/FreeSail/releases/latest/download/FreeSail.apk)**
+(2.9 MB, Android TV / Google TV, Android 7.0 or newer). On Android 6, use
+[FreeSail 0.8.4](https://github.com/gitzero-io/FreeSail/releases/download/v0.8.4/FreeSail.apk), the last version for it.
 
 With the **Downloader** app on your TV, enter the code **4644450** (or open
 `https://gitzero-io.github.io/FreeSail/`). The download starts by itself; then choose **Install**. If your TV asks, allow Downloader to install
@@ -148,12 +149,15 @@ Screen designs are in [`docs/designs`](docs/designs) and brand assets in [`docs/
 1. Raise `versionCode` and `versionName` in `tv-app/app/build.gradle.kts`, then build with
    `./gradlew :app:assembleRelease` (signed with the key in `~/freesail-keystore.properties`).
 2. Create the GitHub release `v<versionName>` with the APK attached as `FreeSail.apk`.
-3. Only then write the update file and publish the website:
+3. Only then write the update files and publish the website:
    `python3 tv-app/scripts/make_version_json.py <FreeSail.apk> "<one-line notes>"`, commit
-   `landing/version.json`, and `git subtree push --prefix landing origin gh-pages`.
-   The script refuses an APK that Android 6 can't install: FreeSail 0.8.4 and older would offer it there anyway.
+   `landing/updates.json`, and `git subtree push --prefix landing origin gh-pages`.
    TVs check it once a day and offer the update in Settings. The app installs it only if the
    SHA-256 matches and it's signed with the same key.
+
+   FreeSail 0.8.4 and older read `landing/version.json` instead, and don't check the Android version:
+   they would offer an Android 7 version on Android 6 too, where it can't be installed. For 0.9.0 both
+   files list the same version. `--bridge` writes both, only for an APK that still runs on Android 6.
 
 ## Design & Development Acknowledgments
 

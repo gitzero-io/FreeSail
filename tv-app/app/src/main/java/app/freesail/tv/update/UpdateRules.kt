@@ -7,7 +7,7 @@ import app.freesail.tv.install.verifyApk
 import kotlinx.serialization.Serializable
 
 /**
- * What version.json on the website says (written by scripts/make_version_json.py
+ * What updates.json on the website says (written by scripts/make_version_json.py
  * from the signed APK, so the hash can't be mistyped).
  */
 @Serializable
@@ -27,16 +27,19 @@ object UpdateRules {
     const val CHECK_INTERVAL_MS = 24L * 60 * 60 * 1000
 
     /**
-     * What an update needs when its version file doesn't say: FreeSail needs Android 7 (API 24) now.
+     * What an update needs when its version file doesn't say: FreeSail after 0.8.5 needs Android 7 (API 24).
      * So without the field, Android 6 is offered nothing rather than something it can't install.
      */
     const val ASSUMED_MIN_SDK = 24
 
     private val HEX64 = Regex("^[0-9a-f]{64}$")
 
-    /** Automatic checks run at most once a day (and again if the clock jumped backwards). */
-    fun shouldCheck(lastCheckMs: Long, nowMs: Long): Boolean =
-        lastCheckMs <= 0 || nowMs < lastCheckMs || nowMs - lastCheckMs >= CHECK_INTERVAL_MS
+    /**
+     * Automatic checks run at most once a day, and again if the clock jumped backwards or the last check
+     * was made by another version ([checkedBy]; 0 = a version that didn't say).
+     */
+    fun shouldCheck(lastCheckMs: Long, nowMs: Long, installedCode: Long, checkedBy: Long): Boolean =
+        checkedBy != installedCode || lastCheckMs <= 0 || nowMs < lastCheckMs || nowMs - lastCheckMs >= CHECK_INTERVAL_MS
 
     /**
      * A version file is only trusted if the APK comes from our own release
