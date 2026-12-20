@@ -155,9 +155,9 @@ Screen designs are in [`docs/designs`](docs/designs) and brand assets in [`docs/
    TVs check it once a day and offer the update in Settings. The app installs it only if the
    SHA-256 matches and it's signed with the same key.
 
-## Design Acknowledgments
+## Design & Development Acknowledgments
 
-Special thanks to @XDanfr for the original design concepts and creative direction behind the FreeSail Material 3 redesign. His ideas helped shape the visual direction and user experience carried forward into the project.
+Special thanks to @XDanfr for his contributions to the FreeSail Material 3 redesign, including original design concepts, creative direction, and implementation work. His contributions helped shape the application's visual identity and user experience.
 
 ## Licence
 
