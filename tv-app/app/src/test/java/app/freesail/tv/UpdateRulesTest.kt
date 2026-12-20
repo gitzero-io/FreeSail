@@ -19,10 +19,12 @@ class UpdateRulesTest {
 
     @Test fun checksAtMostOnceADay() {
         val day = UpdateRules.CHECK_INTERVAL_MS
-        assertTrue("never checked", UpdateRules.shouldCheck(0, 1_000))
-        assertFalse(UpdateRules.shouldCheck(10_000, 10_000 + day - 1))
-        assertTrue(UpdateRules.shouldCheck(10_000, 10_000 + day))
-        assertTrue("clock moved back", UpdateRules.shouldCheck(10_000, 5_000))
+        assertTrue("never checked", UpdateRules.shouldCheck(0, 1_000, 13, 13))
+        assertFalse(UpdateRules.shouldCheck(10_000, 10_000 + day - 1, 13, 13))
+        assertTrue(UpdateRules.shouldCheck(10_000, 10_000 + day, 13, 13))
+        assertTrue("clock moved back", UpdateRules.shouldCheck(10_000, 5_000, 13, 13))
+        assertTrue("just updated from 0.8.4, which didn't say", UpdateRules.shouldCheck(10_000, 10_001, 13, 0))
+        assertTrue("just updated from 0.8.5", UpdateRules.shouldCheck(10_000, 10_001, 14, 13))
     }
 
     @Test fun offersOnlyNewerVersions() {

@@ -78,9 +78,12 @@ class SelfUpdater(
     /** For the top bar: an update the user hasn't said "Later" to. */
     val highlight: Boolean get() = UpdateRules.highlight(available, dismissedCode)
 
-    /** On launch: check if automatic checks are on and the last one was over a day ago. */
+    /**
+     * On launch: check if automatic checks are on and the last one was over a day ago, or was made by
+     * another version (so a TV that just updated hears at once about the next one).
+     */
     suspend fun checkIfDue() {
-        if (autoCheck && UpdateRules.shouldCheck(prefs.getLong("last_check", 0), System.currentTimeMillis())) check()
+        if (autoCheck && UpdateRules.shouldCheck(prefs.getLong("last_check", 0), System.currentTimeMillis(), installedCode, prefs.getLong("checked_by", 0))) check()
     }
 
     /** Fetches updates.json. Failures are quiet on launch; Settings shows [message]. */
@@ -95,7 +98,7 @@ class SelfUpdater(
                     json.decodeFromString<UpdateInfo>(res.body!!.string())
                 }
             }
-            prefs.edit().putLong("last_check", System.currentTimeMillis()).apply()
+            prefs.edit().putLong("last_check", System.currentTimeMillis()).putLong("checked_by", installedCode).apply()
             available = UpdateRules.available(installedCode, info, BuildConfig.UPDATE_APK_PREFIX, sdkInt)
             val tooNew = UpdateRules.tooNew(installedCode, info, BuildConfig.UPDATE_APK_PREFIX, sdkInt)
             message = when {

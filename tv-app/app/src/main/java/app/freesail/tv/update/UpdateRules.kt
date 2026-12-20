@@ -34,9 +34,12 @@ object UpdateRules {
 
     private val HEX64 = Regex("^[0-9a-f]{64}$")
 
-    /** Automatic checks run at most once a day (and again if the clock jumped backwards). */
-    fun shouldCheck(lastCheckMs: Long, nowMs: Long): Boolean =
-        lastCheckMs <= 0 || nowMs < lastCheckMs || nowMs - lastCheckMs >= CHECK_INTERVAL_MS
+    /**
+     * Automatic checks run at most once a day, and again if the clock jumped backwards or the last check
+     * was made by another version ([checkedBy]; 0 = a version that didn't say).
+     */
+    fun shouldCheck(lastCheckMs: Long, nowMs: Long, installedCode: Long, checkedBy: Long): Boolean =
+        checkedBy != installedCode || lastCheckMs <= 0 || nowMs < lastCheckMs || nowMs - lastCheckMs >= CHECK_INTERVAL_MS
 
     /**
      * A version file is only trusted if the APK comes from our own release
