@@ -1,0 +1,9 @@
+{
+  "version_code": 13,
+  "version_name": "0.8.5",
+  "url": "https://github.com/gitzero-io/FreeSail/releases/download/v0.8.5/FreeSail.apk",
+  "sha256": "efb6c7992dbd99d3c8fb761ca12ef027729793a13b817b63d79b5acee60cb666",
+  "size": 2853550,
+  "notes": "Search and browse every app, faster screens, and a smaller download. Needed before newer versions.",
+  "min_sdk": 23
+}
