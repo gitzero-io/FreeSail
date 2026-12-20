@@ -77,6 +77,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
@@ -135,6 +136,7 @@ import app.freesail.tv.util.LoadState
 import app.freesail.tv.util.Loader
 import app.freesail.tv.util.byCategory
 import app.freesail.tv.util.formatCount
+import app.freesail.tv.util.formatLikesLabel
 import app.freesail.tv.util.resolveStorageUrl
 import app.freesail.tv.util.t
 import app.freesail.tv.util.tn
@@ -337,6 +339,7 @@ fun HomeScreen(
     onSeeAll: () -> Unit,
     onChooseCategory: (String) -> Unit,
     onScrolledChanged: (Boolean) -> Unit = {},
+    topBarHeight: Dp = 60.px,
     onReady: () -> Unit = {},
     onMyApps: () -> Unit = {},
     onEnterCode: () -> Unit = {},
@@ -386,6 +389,7 @@ fun HomeScreen(
             onSeeAll = onSeeAll,
             onChooseCategory = onChooseCategory,
             onScrolledChanged = onScrolledChanged,
+            topBarHeight = topBarHeight,
             categoriesLoading = vm.categories.loading,
             categoriesFailed = vm.categories.failed,
             onRetryCategories = vm::retryCategories,
@@ -408,6 +412,7 @@ internal fun HomeContent(
     onSeeAll: () -> Unit,
     onChooseCategory: (String) -> Unit,
     onScrolledChanged: (Boolean) -> Unit = {},
+    topBarHeight: Dp = 60.px,
     categoriesLoading: Boolean = false,
     categoriesFailed: Boolean = false,
     onRetryCategories: () -> Unit = {},
@@ -464,8 +469,8 @@ internal fun HomeContent(
 
     val defaultSpec = LocalBringIntoViewSpec.current
     val density = androidx.compose.ui.platform.LocalDensity.current
-    val topClearancePx = remember(density, Sizing.scale) {
-        with(density) { (FsSpacing.ScreenTop + 72.px + FsSpacing.Sm + 44.px).toPx() }
+    val topClearancePx = remember(density, Sizing.scale, topBarHeight) {
+        with(density) { (FsSpacing.ScreenTop + topBarHeight + FsSpacing.Sm + 44.px).toPx() }
     }
     val heroAwareSpec = remember(defaultSpec, listState, topClearancePx) {
         object : BringIntoViewSpec {
@@ -545,12 +550,10 @@ internal fun HomeContent(
                     },
                 ) { index ->
                     val app = featured[index]
-                    val row = rows.firstOrNull { it.appId == app.id }
                     val isLiked = app.id in likedIds
                     val slideFocus = slideFocusRequesters[index]
                     ImmersiveHeroSlide(
                         app = app,
-                        row = row,
                         rank = index + 1,
                         weekly = weekly,
                         liked = isLiked,
@@ -600,6 +603,7 @@ internal fun HomeContent(
                                     likes = if (weekly) r.periodLikes.toInt() else r.likeCount,
                                     pct = r.workingPct,
                                     modifier = Modifier.width(236.px).returnFocusTarget(r.appId).testTag("popular-card-${r.appId}"),
+                                    isPeriodLikes = weekly,
                                     onClick = { onOpenApp(r.appId) },
                                 )
                             }
@@ -683,6 +687,7 @@ internal fun HomeContent(
                                         likes = if (weekly) r.periodLikes.toInt() else r.likeCount,
                                         pct = r.workingPct,
                                         modifier = Modifier.width(236.px).returnFocusTarget(r.appId),
+                                        isPeriodLikes = weekly,
                                         onClick = { onOpenApp(r.appId) },
                                     )
                                 }
@@ -814,7 +819,7 @@ private fun HomeCategoryCard(category: Category, count: Int, onClick: () -> Unit
 
 /**
  * Extracts a saturated dominant color from a banner bitmap for the ambient hero glow.
- * Returns null if the bitmap is mostly neutral grayscale/black/white.
+ * Returns null if the bitmap is mostly neutral grayscale/black/white, or red or green.
  */
 private fun sampleAmbientColor(bitmap: Bitmap): Color? {
     val scaled = Bitmap.createScaledBitmap(bitmap, 12, 12, true)
@@ -849,7 +854,20 @@ private fun sampleAmbientColor(bitmap: Bitmap): Color? {
     val peak = max(rAvg, max(gAvg, bAvg))
     val floor = min(rAvg, min(gAvg, bAvg))
     if (peak - floor < 0.08f) return null
-    return Color(rAvg.coerceIn(0f, 1f), gAvg.coerceIn(0f, 1f), bAvg.coerceIn(0f, 1f))
+    return Color(rAvg.coerceIn(0f, 1f), gAvg.coerceIn(0f, 1f), bAvg.coerceIn(0f, 1f)).takeUnless(::isReportHue)
+}
+
+/** Red or green: kept for working/broken reports (SPEC §7), so a banner of that colour doesn't tint the page. */
+internal fun isReportHue(c: Color): Boolean {
+    val peak = maxOf(c.red, c.green, c.blue)
+    val range = peak - minOf(c.red, c.green, c.blue)
+    if (range == 0f) return false
+    val hue = 60f * when (peak) {
+        c.red -> ((c.green - c.blue) / range).mod(6f)
+        c.green -> (c.blue - c.red) / range + 2f
+        else -> (c.red - c.green) / range + 4f
+    }
+    return hue < 28f || hue > 332f || hue in 80f..172f
 }
 
 internal const val HERO_AMBIENT_EXPANDED_BLEND = 0.44f
@@ -859,7 +877,6 @@ internal const val HERO_LEFT_SCRIM_ALPHA = 0.82f
 @Composable
 private fun ImmersiveHeroSlide(
     app: AppDetail,
-    row: LeaderRow?,
     rank: Int,
     weekly: Boolean,
     liked: Boolean,
@@ -1388,6 +1405,7 @@ fun LeaderboardScreen(
                 onOpen = onOpenApp,
                 onInstall = onInstall,
                 onLike = vm::toggleLike,
+                refreshing = vm.isRefreshingRows,
             )
         }
     }
@@ -1406,11 +1424,13 @@ internal fun LeaderboardContent(
     onOpen: (String) -> Unit,
     onInstall: (String) -> Unit,
     onLike: () -> Unit,
+    /** Another period is on its way: these rows are dimmed until it's here. */
+    refreshing: Boolean = false,
 ) {
     val panelFocus = remember { FocusRequester() }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(28.px)) {
         LazyColumn(
-            Modifier.weight(1f).focusRestorer().topBarDownTarget(),
+            Modifier.weight(1f).alpha(if (refreshing) 0.5f else 1f).testTag("chart-rows").focusRestorer().topBarDownTarget(),
             verticalArrangement = Arrangement.spacedBy(FsSpacing.Xs),
             contentPadding = PaddingValues(start = 4.px, top = 4.px, end = 4.px, bottom = FsSpacing.ScreenBottom),
         ) {
@@ -1500,16 +1520,18 @@ private fun LeaderRowItem(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.px)) {
                 WorkingChip(row.workingPct)
                 Row(
-                    Modifier.width(78.px),
+                    Modifier.width(116.px),
                     horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(Icons.Rounded.Favorite, contentDescription = null, tint = if (focused) FsColors.Accent else FsColors.TextDim, modifier = Modifier.size(14.px))
                     Spacer(Modifier.width(5.px))
                     Text(
-                        formatCount(if (period == Period.All) row.likeCount else row.periodLikes.toInt()),
+                        formatLikesLabel(if (period == Period.All) row.likeCount else row.periodLikes.toInt(), isDelta = period != Period.All),
                         style = grotesk(22, color = countColor),
                         textAlign = TextAlign.End,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }

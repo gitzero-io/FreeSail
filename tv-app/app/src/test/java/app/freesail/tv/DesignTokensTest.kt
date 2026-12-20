@@ -21,6 +21,7 @@ import app.freesail.tv.ui.FsType
 import app.freesail.tv.ui.FsTypography
 import app.freesail.tv.ui.Sizing
 import app.freesail.tv.ui.Tab
+import app.freesail.tv.ui.isReportHue
 import app.freesail.tv.ui.m3ColorScheme
 import app.freesail.tv.ui.m3Shapes
 import app.freesail.tv.ui.m3Typography
@@ -128,6 +129,17 @@ class DesignTokensTest {
         assertEquals(Icons.Rounded.WarningAmber, toneIcon(Tone.Warn))
         assertEquals(Icons.Rounded.GppBad, toneIcon(Tone.Bad))
         assertNull(toneIcon(Tone.Neutral))
+    }
+
+    @Test fun aFlaggedAppIsOrangeNotTheColourOfDestructiveButtons() {
+        assertNotEquals(FsColors.Destructive, FsColors.TrustFlagged)
+        assertTrue(hueDegrees(FsColors.TrustFlagged) in 15f..35f)
+        assertTrue(kotlin.math.abs(hueDegrees(FsColors.TrustFlagged) - hueDegrees(FsColors.Broken)) >= 20f)
+    }
+
+    @Test fun redAndGreenBannersDontTintHome() {
+        for (c in listOf(Color.Red, Color.Green, FsColors.Working, FsColors.Broken, Color(0xFF8B1A1A))) assertTrue("$c", isReportHue(c))
+        for (c in listOf(Color.Blue, Color.Yellow, Color.Cyan, Color.Gray, FsColors.Accent) + FsColors.TilePalette.map { it.first }) assertFalse("$c", isReportHue(c))
     }
 
     @Test fun tilePaletteExcludesReportColoursAndRedGreenHues() {
@@ -376,6 +388,7 @@ class DesignTokensTest {
             assertTrue(UiFsMotion.pillSpring() is SnapSpec<*>)
             // Fades stay, short, so a change is still seen as a change.
             assertEquals(FsMotion.SHORT_MS, (UiFsMotion.effects<Float>() as TweenSpec<*>).durationMillis)
+            assertEquals(90, (UiFsMotion.fastEffects<Float>() as TweenSpec<*>).durationMillis)
         } finally {
             SystemMotion.follow(1f)
         }

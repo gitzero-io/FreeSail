@@ -123,10 +123,10 @@ object FsColors {
     val Broken = Color(0xFFF2555A)
     val BrokenContainer = Color(0xFF3C1619)
 
-    // Trust check status (isolated from report green/red, SPEC §7)
+    // Trust check status (isolated from report green/red and the destructive red, SPEC §7)
     val TrustClean = Color(0xFF7DD3FC)
     val TrustWarn = Color(0xFFF5A623)
-    val TrustFlagged = Color(0xFFF28B82)
+    val TrustFlagged = Color(0xFFFF9447)
 
     // Fallback app tile and hero ambient swatches (cool & neutral only; excludes red/green hues, SPEC §7)
     val TilePalette: List<Pair<Color, Color>> = listOf(
@@ -250,7 +250,7 @@ class FsMotionTokens {
         stiffness = 500f,
     )
 
-    fun <T> fastEffects(): FiniteAnimationSpec<T> = tween(
+    fun <T> fastEffects(): FiniteAnimationSpec<T> = if (reduced) tween(REDUCED_FAST_FADE_MS) else tween(
         durationMillis = 160,
         easing = emphasized,
     )
@@ -286,6 +286,7 @@ class FsMotionTokens {
 
     private companion object {
         const val REDUCED_FADE_MS = app.freesail.tv.ui.theme.FsMotion.SHORT_MS
+        const val REDUCED_FAST_FADE_MS = 90
     }
 }
 

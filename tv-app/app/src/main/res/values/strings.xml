@@ -185,7 +185,6 @@
     <string name="it_works">It works</string>
     <string name="its_broken">It\'s broken</string>
     <string name="install_to_report">Install it to report whether it works on your TV.</string>
-    <string name="browse_all">All</string>
     <string name="browse_sort">Sort</string>
     <string name="sort_popular">Popular</string>
     <string name="sort_new">New</string>
@@ -265,13 +264,11 @@
     <string name="trust_updated">updated %1$s ago</string>
     <string name="trust_updated_now">updated just now</string>
     <string name="read_more">Read more</string>
-    <string name="trust_more_details">+%1$d more · Details</string>
     <string name="recovery_offline_title">Can\'t reach FreeSail</string>
     <string name="recovery_try_instead">Try instead</string>
     <string name="recovery_clear_search">Clear search</string>
     <string name="recovery_search_empty_body">Try a shorter name or pick a popular search.</string>
     <string name="recovery_browse_all">Browse all apps</string>
-    <string name="recovery_home_empty_body">Check back soon or explore your installed apps and short codes.</string>
     <string name="recovery_apps_empty_body">No apps are listed right now. Try refreshing or enter a short code.</string>
     <string name="recovery_charts_empty_body">Try a wider time window or browse all apps.</string>
     <plurals name="count_likes">

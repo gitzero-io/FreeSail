@@ -4,9 +4,9 @@ package app.freesail.tv.util
 enum class BackAction {
     /** Leave the page opened on top of the tabs (an app, Post, Settings, the setup guide). */
     ClosePage,
-    /** From the screen's content to its tab in the top bar. */
+    /** From the screen's content to its tab in the top bar. Search is a tab too. */
     FocusTab,
-    /** From another tab's place in the top bar to Home. */
+    /** From another tab's place in the top bar (Search's too) to Home. */
     GoHome,
     /** Nothing left to go back to: Android leaves the app. */
     LeaveApp,

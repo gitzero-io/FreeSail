@@ -279,12 +279,7 @@ fun SettingsScreen() {
 
             // ---- Installing apps
             Section(t(R.string.installing_apps), Icons.Rounded.Security) {
-                FsStatusBadge(
-                    text = if (allowed) t(R.string.allowed_yes) else t(R.string.allowed_no),
-                    containerColor = if (allowed) FsColors.PrimaryContainer else FsColors.SurfaceContainerHigh,
-                    contentColor = if (allowed) FsColors.OnPrimaryContainer else FsColors.TextDim,
-                    icon = if (allowed) Icons.Rounded.CheckCircle else Icons.Rounded.WarningAmber,
-                )
+                InstallPermission(allowed)
                 FsButton(
                     text = if (allowed) t(R.string.open_android_settings) else t(R.string.allow_android_settings),
                     onClick = { UnknownSources.openSettings(context) },
@@ -407,4 +402,17 @@ private fun Section(title: String, icon: ImageVector, content: @Composable () ->
 
 private fun resetAppData(context: Context) {
     (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).clearApplicationUserData()
+}
+
+/** Whether FreeSail may install apps. "Not yet" is a whole sentence, so it wraps instead of sitting in a badge. */
+@Composable
+internal fun InstallPermission(allowed: Boolean) {
+    if (allowed) {
+        FsStatusBadge(t(R.string.allowed_yes), FsColors.PrimaryContainer, FsColors.OnPrimaryContainer, icon = Icons.Rounded.CheckCircle)
+    } else {
+        Row(horizontalArrangement = Arrangement.spacedBy(FsSpacing.Sm), verticalAlignment = Alignment.Top) {
+            Icon(Icons.Rounded.WarningAmber, contentDescription = null, tint = FsColors.Warning, modifier = Modifier.padding(top = 2.px).size(20.px))
+            Text(t(R.string.allowed_no), style = FsType.Body)
+        }
+    }
 }

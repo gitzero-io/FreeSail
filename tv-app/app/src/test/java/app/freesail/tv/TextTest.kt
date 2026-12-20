@@ -45,6 +45,14 @@ class DesignTextTest {
         org.junit.Assert.assertEquals("99,999", app.freesail.tv.util.formatCount(99_999))
         org.junit.Assert.assertEquals("123k", app.freesail.tv.util.formatCount(123_456))
         org.junit.Assert.assertEquals("2.0M", app.freesail.tv.util.formatCount(2_000_000))
+        org.junit.Assert.assertEquals("+12", app.freesail.tv.util.formatLikesLabel(12, isDelta = true))
+        org.junit.Assert.assertEquals("+1,500", app.freesail.tv.util.formatLikesLabel(1500, isDelta = true))
+        org.junit.Assert.assertEquals("0", app.freesail.tv.util.formatLikesLabel(0, isDelta = true))
+        org.junit.Assert.assertEquals("12", app.freesail.tv.util.formatLikesLabel(12, isDelta = false))
+    }
+
+    @Test fun tagsReadAsWords() {
+        org.junit.Assert.assertEquals(listOf("Screensaver", "Video player", "Tools", ""), listOf("screensaver", " video player ", "TOOLS", " ").map { app.freesail.tv.ui.tagLabel(it) })
     }
 
     @Test fun ages() {

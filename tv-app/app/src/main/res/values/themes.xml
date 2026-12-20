@@ -5,7 +5,7 @@
     </style>
 
     <style name="Theme.FreeSail.Splash" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">@color/fs_background</item>
+        <item name="windowSplashScreenBackground">@color/fs_icon_background</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/fs_sails</item>
         <item name="postSplashScreenTheme">@style/Theme.FreeSail</item>
     </style>

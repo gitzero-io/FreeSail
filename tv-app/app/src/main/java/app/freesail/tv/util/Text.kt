@@ -15,6 +15,10 @@ data class CodeEntry(val digits: String = "") {
     }
 }
 
+/** A like count; likes gained in a period ([isDelta]) get a plus: "+12". */
+fun formatLikesLabel(count: Int, isDelta: Boolean = false): String =
+    if (isDelta && count > 0) "+${formatCount(count)}" else formatCount(count)
+
 /** Design style: "4,812" up to 99,999, then "123k", "1.2M". */
 fun formatCount(n: Int): String = when {
     n >= 1_000_000 -> String.format(Lang.locale, "%.1fM", n / 1_000_000.0)

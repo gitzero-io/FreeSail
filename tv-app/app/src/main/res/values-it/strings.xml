@@ -184,7 +184,6 @@
     <string name="it_works">Funziona</string>
     <string name="its_broken">Non funziona</string>
     <string name="install_to_report">Installala per dire se funziona sulla tua TV.</string>
-    <string name="browse_all">Tutte</string>
     <string name="browse_sort">Ordina</string>
     <string name="sort_popular">Popolari</string>
     <string name="sort_new">Nuove</string>
@@ -264,13 +263,11 @@
     <string name="trust_updated">aggiornata %1$s fa</string>
     <string name="trust_updated_now">aggiornata proprio ora</string>
     <string name="read_more">Leggi di più</string>
-    <string name="trust_more_details">+%1$d altri · Dettagli</string>
     <string name="recovery_offline_title">Impossibile raggiungere FreeSail</string>
     <string name="recovery_try_instead">Prova invece</string>
     <string name="recovery_clear_search">Cancella ricerca</string>
     <string name="recovery_search_empty_body">Prova un nome più corto o scegli una ricerca popolare.</string>
     <string name="recovery_browse_all">Sfoglia tutte le app</string>
-    <string name="recovery_home_empty_body">Torna presto o esplora le tue app installate e i codici brevi.</string>
     <string name="recovery_apps_empty_body">Nessuna app elencata al momento. Riprova o inserisci un codice breve.</string>
     <string name="recovery_charts_empty_body">Prova un intervallo più ampio o sfoglia tutte le app.</string>
     <plurals name="count_likes">

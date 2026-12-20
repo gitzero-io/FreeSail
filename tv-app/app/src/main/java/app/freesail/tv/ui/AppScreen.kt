@@ -67,6 +67,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -329,6 +330,24 @@ private fun AppScreenLoadingSkeleton(onBack: () -> Unit) {
     }
 }
 
+/** What the app is, above its name: a modified version of another app, and its first two tags. */
+@Composable
+internal fun HeroBadges(modified: String?, tags: List<String>) {
+    val labels = tags.take(2).map(::tagLabel).filter { it.isNotEmpty() }
+    if (modified == null && labels.isEmpty()) return
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(FsSpacing.Xs),
+        verticalArrangement = Arrangement.spacedBy(FsSpacing.Xs),
+    ) {
+        if (modified != null) FsStatusBadge(modified, FsColors.PrimaryContainer, FsColors.OnPrimaryContainer)
+        labels.forEach { FsStatusBadge(it, FsColors.SurfaceContainerHigh, FsColors.TextNav) }
+    }
+}
+
+/** "screensaver" as "Screensaver". */
+internal fun tagLabel(tag: String): String =
+    tag.trim().lowercase(Lang.locale).replaceFirstChar { it.titlecase(Lang.locale) }
+
 @Composable
 private fun Hero(vm: AppVm, d: AppDetail, focus: FocusRequester, onBack: () -> Unit, onInstall: () -> Unit) {
     val descriptionText = d.description.trim().ifBlank { t(R.string.no_description) }
@@ -364,8 +383,7 @@ private fun Hero(vm: AppVm, d: AppDetail, focus: FocusRequester, onBack: () -> U
                     Text(t(R.string.back_link), style = FsType.Button.copy(color = FsColors.TextNav))
                 }
             }
-            val eyebrow = listOfNotNull(d.modifiedOf?.let { t(R.string.modified_version, it.name) }) + d.tags.take(2)
-            if (eyebrow.isNotEmpty()) Text(eyebrow.joinToString(" · ").uppercase(Lang.locale), style = FsType.Eyebrow, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            HeroBadges(d.modifiedOf?.let { t(R.string.modified_version, it.name) }, d.tags)
             val titlePx = when {
                 d.name.length > 30 -> 36
                 d.name.length > 20 -> 44
@@ -849,10 +867,15 @@ private fun TrustDetailsDialog(
             }
             Text(appName, style = grotesk(36, 700, tracking = -0.02f), maxLines = 2, overflow = TextOverflow.Ellipsis)
             DialogBody(Arrangement.spacedBy(12.px)) {
-                Text(
-                    scanAndSigner(scan, signer, FsColors.TextNav),
-                    style = inter(16, lineHeight = 1.45f),
-                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.px), verticalAlignment = Alignment.Top) {
+                    toneIcon(scan.tone)?.let {
+                        Icon(it, contentDescription = null, tint = toneColor(scan.tone), modifier = Modifier.padding(top = 2.px).size(18.px).testTag("trust-details-icon"))
+                    }
+                    Text(
+                        scanAndSigner(scan, signer, FsColors.TextNav),
+                        style = inter(16, lineHeight = 1.45f),
+                    )
+                }
                 Text(permissions, style = FsType.Small.copy(color = FsColors.TextNav))
                 Text(source, style = FsType.Small.copy(color = FsColors.TextDim))
                 if (version.isNotBlank()) {

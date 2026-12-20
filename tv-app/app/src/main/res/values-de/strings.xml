@@ -184,7 +184,6 @@
     <string name="it_works">Läuft</string>
     <string name="its_broken">Läuft nicht</string>
     <string name="install_to_report">Installiere sie, um zu berichten, ob sie läuft.</string>
-    <string name="browse_all">Alle</string>
     <string name="browse_sort">Sortieren</string>
     <string name="sort_popular">Beliebt</string>
     <string name="sort_new">Neu</string>
@@ -264,13 +263,11 @@
     <string name="trust_updated">vor %1$s aktualisiert</string>
     <string name="trust_updated_now">gerade aktualisiert</string>
     <string name="read_more">Mehr lesen</string>
-    <string name="trust_more_details">+%1$d mehr · Details</string>
     <string name="recovery_offline_title">FreeSail nicht erreichbar</string>
     <string name="recovery_try_instead">Stattdessen versuchen</string>
     <string name="recovery_clear_search">Suche löschen</string>
     <string name="recovery_search_empty_body">Versuche einen kürzeren Namen oder wähle eine beliebte Suche.</string>
     <string name="recovery_browse_all">Alle Apps durchsuchen</string>
-    <string name="recovery_home_empty_body">Schau bald wieder vorbei oder öffne deine installierten Apps und Kurzcodes.</string>
     <string name="recovery_apps_empty_body">Derzeit sind keine Apps gelistet. Versuche es erneut oder gib einen Kurzcode ein.</string>
     <string name="recovery_charts_empty_body">Wähle einen längeren Zeitraum oder durchsuche alle Apps.</string>
     <plurals name="count_likes">

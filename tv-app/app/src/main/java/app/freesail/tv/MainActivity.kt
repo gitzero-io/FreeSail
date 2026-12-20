@@ -32,6 +32,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -88,6 +89,9 @@ import app.freesail.tv.ui.WelcomeScreen
 import app.freesail.tv.ui.launchScreenKeys
 import app.freesail.tv.ui.px
 import app.freesail.tv.update.SelfUpdater
+import app.freesail.tv.ui.requestWhenReady
+import app.freesail.tv.util.BackAction
+import app.freesail.tv.util.backAction
 import app.freesail.tv.util.Category
 import app.freesail.tv.util.Lang
 import kotlinx.coroutines.CoroutineScope
@@ -249,18 +253,38 @@ class MainActivity : ComponentActivity() {
         val install: (String) -> Unit = { returnFocus.value = it; nav.push(Route.App(it, install = true)) }
         val back: () -> Unit = { nav.pop() }
 
-        BackHandler(enabled = !nav.isEmpty) { nav.pop() }
-        BackHandler(enabled = nav.isEmpty && !topBarHasFocus.value) {
-            runCatching { topBarFocus.requestFocus() }
+        val topEntry = nav.top
+        val onSearch = topEntry?.route == Route.Search
+        val backAction = backAction(
+            pageOpen = topEntry != null && !onSearch, // Search is on the stack, but it's a tab
+            topBarFocused = topBarHasFocus.value,
+            onHome = topEntry == null && tab == Tab.Home,
+        )
+        // Back to Home ends on Home's tab. With a screen reader on, the banners ask for focus
+        // as they appear, so this waits for them.
+        var wentHome by remember { mutableIntStateOf(0) }
+        LaunchedEffect(wentHome) {
+            if (wentHome == 0) return@LaunchedEffect
+            repeat(3) { withFrameNanos { } }
+            topBarFocus.requestWhenReady()
         }
-        BackHandler(enabled = nav.isEmpty && topBarHasFocus.value && tab != Tab.Home) {
-            tab = Tab.Home
-            category = null
-            focusAppsGrid = false
-            homeScrolled = false
+        BackHandler(enabled = backAction != BackAction.LeaveApp) {
+            when (backAction) {
+                BackAction.ClosePage -> nav.pop()
+                BackAction.FocusTab -> runCatching { topBarFocus.requestFocus() }
+                BackAction.GoHome -> {
+                    returnFocus.value = null
+                    nav.clear()
+                    tab = Tab.Home
+                    category = null
+                    focusAppsGrid = false
+                    homeScrolled = false
+                    wentHome++
+                }
+                BackAction.LeaveApp -> {}
+            }
         }
 
-        val topEntry = nav.top
         val isImmersiveHome = topEntry == null && tab == Tab.Home
         val screenKey = when (val top = topEntry?.route) {
             is Route.App -> "app-${top.id}-${topEntry.key}"
@@ -369,6 +393,7 @@ class MainActivity : ComponentActivity() {
                                         onSeeAll = { homeScrolled = false; tab = Tab.Charts },
                                         onChooseCategory = { category = it; focusAppsGrid = true; homeScrolled = false; tab = Tab.Apps },
                                         onScrolledChanged = { homeScrolled = it },
+                                        topBarHeight = topBarHeight,
                                         onReady = onHomeReady,
                                         onMyApps = { homeScrolled = false; tab = Tab.MyApps },
                                         onEnterCode = { homeScrolled = false; nav.clear(); nav.push(Route.Code) },

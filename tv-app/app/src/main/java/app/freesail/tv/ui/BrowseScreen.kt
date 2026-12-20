@@ -188,7 +188,17 @@ internal fun AppsContent(
                     )
                     is BrowseState.Loaded -> when {
                         state.apps.isNotEmpty() -> AppsGrid(state, grid, firstCard, onOpenApp, onEnd)
-                        category != null -> Message(t(R.string.browse_empty))
+                        category != null -> FsRecoverySurface(
+                            RecoveryConfig(
+                                icon = categoryIcon(category),
+                                title = t(R.string.browse_empty),
+                                body = "",
+                                primaryAction = RecoveryAction(t(R.string.recovery_browse_all), Icons.Rounded.Apps) { onCategory(null) },
+                                autoFocusPrimary = false,
+                                registerTopBarDownTarget = false,
+                                upToTopBar = false,
+                            ),
+                        )
                         else -> FsRecoverySurface(
                             RecoveryConfig(
                                 icon = Icons.Rounded.Apps,
@@ -220,7 +230,8 @@ private fun CategoryChips(category: Category?, counts: Map<Category, Int>, chose
     val canScrollForward by remember { derivedStateOf { rowState.canScrollForward } }
     val chipFadeAlpha by animateFloatAsState(if (canScrollForward) 1f else 0f, FsMotion.fastEffects(), label = "chipFadeAlpha")
     // Opened on a category further along the row: bring its chip into view.
-    LaunchedEffect(category) { category?.let { rowState.scrollToItem(Category.entries.indexOf(it)) } }
+    // All comes first, and has to be on screen to get the focus an empty category leaves behind.
+    LaunchedEffect(category) { rowState.scrollToItem(if (category == null) 0 else Category.entries.indexOf(category)) }
     Box(Modifier.fillMaxWidth()) {
         LazyRow(
             state = rowState,

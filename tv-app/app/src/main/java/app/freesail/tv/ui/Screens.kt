@@ -613,6 +613,9 @@ fun EnterCodeScreen(onOpenApp: (String) -> Unit) {
                             primary && busy -> FsContainedLoadingIndicator(
                                 modifier = Modifier.align(Alignment.Center),
                                 size = 32.px,
+                                // On the blue Go key.
+                                containerColor = FsColors.OnAccent.copy(alpha = 0.2f),
+                                indicatorColor = FsColors.OnAccent,
                             )
                             primary -> Row(
                                 Modifier.align(Alignment.Center),

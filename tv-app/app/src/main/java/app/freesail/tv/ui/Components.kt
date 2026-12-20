@@ -144,6 +144,7 @@ import androidx.tv.material3.Text
 import app.freesail.tv.BuildConfig
 import app.freesail.tv.R
 import app.freesail.tv.util.formatCount
+import app.freesail.tv.util.formatLikesLabel
 import app.freesail.tv.util.resolveStorageUrl
 import app.freesail.tv.util.t
 import app.freesail.tv.util.tn
@@ -221,11 +222,13 @@ fun FsWavyBar(
 fun FsContainedLoadingIndicator(
     modifier: Modifier = Modifier,
     size: Dp = 64.px,
+    containerColor: Color = FsColors.PrimaryContainer,
+    indicatorColor: Color = FsColors.OnPrimaryContainer,
 ) {
     ContainedLoadingIndicator(
         modifier = modifier.size(size),
-        containerColor = FsColors.PrimaryContainer,
-        indicatorColor = FsColors.OnPrimaryContainer,
+        containerColor = containerColor,
+        indicatorColor = indicatorColor,
     )
 }
 
@@ -376,6 +379,7 @@ fun FsButton(
             }
         },
         modifier = sizedModifier,
+        enabled = enabled, // a TV button keeps its focus while disabled; screen readers say it is
         interactionSource = interactionSource,
         shape = ButtonDefaults.shape(FsShapes.Button),
         colors = ButtonDefaults.colors(
@@ -383,10 +387,14 @@ fun FsButton(
             contentColor = content,
             focusedContainerColor = focusedContainer,
             focusedContentColor = focusedContent,
+            disabledContainerColor = container,
+            disabledContentColor = content,
         ),
         border = ButtonDefaults.border(
             border = Border.None,
             focusedBorder = Border.None,
+            disabledBorder = Border.None,
+            focusedDisabledBorder = Border(BorderStroke(FocusBorder, FsColors.Outline), shape = FsShapes.Button),
         ),
         scale = ButtonDefaults.scale(focusedScale = if (enabled) 1.06f else 1.0f, pressedScale = 0.95f),
         contentPadding = contentPad,
@@ -456,6 +464,7 @@ private fun AnimatedDownloadIcon(size: Dp, isPressed: Boolean, clickPulse: Int) 
         }
     }
     val tint = androidx.tv.material3.LocalContentColor.current
+    val arrow = remember { androidx.compose.ui.graphics.Path() }
     androidx.compose.foundation.Canvas(modifier = Modifier.size(size)) {
         val w = this.size.width
         val h = this.size.height
@@ -479,13 +488,14 @@ private fun AnimatedDownloadIcon(size: Dp, isPressed: Boolean, clickPulse: Int) 
             cap = StrokeCap.Round,
         )
         // Arrow chevron
-        val path = androidx.compose.ui.graphics.Path().apply {
+        arrow.apply {
+            reset()
             moveTo(w * 0.27f, h * 0.44f + offsetY)
             lineTo(w * 0.50f, h * 0.66f + offsetY)
             lineTo(w * 0.73f, h * 0.44f + offsetY)
         }
         drawPath(
-            path = path,
+            path = arrow,
             color = tint,
             style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round),
         )
@@ -506,6 +516,7 @@ private fun AnimatedInfoIcon(size: Dp, isFocused: Boolean, isPressed: Boolean, c
         }
     }
     val tint = androidx.tv.material3.LocalContentColor.current
+    val ring = remember { androidx.compose.ui.graphics.Path() }
     androidx.compose.foundation.Canvas(modifier = Modifier.size(size)) {
         val w = this.size.width
         val h = this.size.height
@@ -516,7 +527,7 @@ private fun AnimatedInfoIcon(size: Dp, isFocused: Boolean, isPressed: Boolean, c
 
         // Outer ring morphing smoothly between a circle (morph=0) and an 8-lobed M3E badge (morph=1)
         val steps = 64
-        val ring = androidx.compose.ui.graphics.Path()
+        ring.reset()
         val rotRad = Math.toRadians(spin.value.toDouble())
         for (i in 0..steps) {
             val theta = (2.0 * PI * i) / steps
@@ -755,6 +766,8 @@ fun AppBannerCard(
     likes: Int,
     pct: Double?,
     modifier: Modifier = Modifier,
+    /** [likes] are this week's only, shown as "+12". */
+    isPeriodLikes: Boolean = false,
     onClick: () -> Unit,
 ) {
     var isFocused by remember { mutableStateOf(false) }
@@ -861,7 +874,7 @@ fun AppBannerCard(
                 )
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.px)) {
                     Icon(Icons.Rounded.Favorite, contentDescription = null, tint = FsColors.Accent, modifier = Modifier.size(15.px))
-                    Text(formatCount(likes), style = FsType.Small.copy(fontWeight = FontWeight(600), color = FsColors.Accent), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(formatLikesLabel(likes, isPeriodLikes), style = FsType.Small.copy(fontWeight = FontWeight(600), color = FsColors.Accent), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -1323,7 +1336,7 @@ fun FsRecoverySurface(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Text(
+                    if (config.body.isNotEmpty()) Text(
                         config.body,
                         style = inter(17, 400, FsColors.TextDim, lineHeight = 1.45f),
                         maxLines = 3,
@@ -1373,7 +1386,7 @@ fun FsRecoverySurface(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Text(
+                    if (config.body.isNotEmpty()) Text(
                         config.body,
                         style = inter(17, 400, FsColors.TextDim, lineHeight = 1.45f),
                         maxLines = 3,
