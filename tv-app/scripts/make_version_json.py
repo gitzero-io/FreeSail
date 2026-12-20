@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write the website's update files for FreeSail's self-updater, from the signed APK.
 
-Usage: python3 tv-app/scripts/make_version_json.py <FreeSail.apk> "<one-line notes>" [--bridge]
+Usage: python3 tv-app/scripts/make_version_json.py <FreeSail.apk> "<one-line notes>" [--bridge] [--min-sdk=29]
 
   landing/updates.json   read by FreeSail 0.8.5 and newer, which offer a version only to TVs
                          that can install it (min_sdk). Always written.
@@ -9,6 +9,9 @@ Usage: python3 tv-app/scripts/make_version_json.py <FreeSail.apk> "<one-line not
                          can't install it. Written only with --bridge, and only for an APK that
                          still runs on Android 6. Otherwise it is left as it is: never delete it,
                          and never point it at a version that needs Android 7.
+
+--min-sdk=N offers the version only from that Android on, when that is later than what the APK
+itself needs. It can only raise the limit, and can't be used with --bridge: 0.8.4 and older ignore it.
 
 The version, minimum Android version, size and SHA-256 are read from the file itself (via
 aapt2 from the Android SDK), so nothing is typed by hand. The download URL
@@ -23,8 +26,12 @@ OLDEST_SDK = 23  # Android 6: what the releases that read version.json run on
 LANDING = os.path.join(os.path.dirname(__file__), "..", "..", "landing")
 
 def main():
-    args = [a for a in sys.argv[1:] if a != "--bridge"]
-    bridge = len(args) < len(sys.argv) - 1
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    flags = [a for a in sys.argv[1:] if a.startswith("--")]
+    bridge = "--bridge" in flags
+    raised = [int(m.group(1)) for m in (re.fullmatch(r"--min-sdk=(\d+)", f) for f in flags) if m]
+    if len(raised) + bridge != len(flags) or len(raised) > 1 or (raised and bridge):
+        sys.exit(__doc__)
     if len(args) != 2:
         sys.exit(__doc__)
     apk, notes = args[0], args[1].strip()
@@ -41,6 +48,9 @@ def main():
     if not sdk:
         sys.exit("the APK doesn't say which Android version it needs")
     min_sdk = int(sdk.group(1))
+    if raised and raised[0] < min_sdk:
+        sys.exit(f"The APK needs API {min_sdk}; --min-sdk can only raise that.")
+    min_sdk = max([min_sdk] + raised)
     if bridge and min_sdk > OLDEST_SDK:
         sys.exit(f"This APK needs API {min_sdk}, but FreeSail 0.8.4 and older would offer it to Android 6 (API {OLDEST_SDK}) TVs, "
                  "which can't install it. Nothing was written. Leave out --bridge to write updates.json only.")

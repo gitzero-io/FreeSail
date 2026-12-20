@@ -19,7 +19,7 @@ val RELEASE_SHARE_PAGE = "https://gitzero-io.github.io/FreeSail/a/"
 val RELEASE_NOTE_PAGE = "https://gitzero-io.github.io/FreeSail/note/"
 // Self-update: the version file on the website, and where update APKs may come from.
 // 0.8.4 and older read version.json and offer whatever it lists, even to a TV that can't install it,
-// so a later version for Android 6 can be listed there alone. Newer ones read this file.
+// so that file stays on 0.8.5, the bridge. Newer ones read this file, which says which Android a version is for.
 val RELEASE_VERSION_URL = "https://gitzero-io.github.io/FreeSail/updates.json"
 val RELEASE_UPDATE_PREFIX = "https://github.com/gitzero-io/FreeSail/releases/download/"
 fun prop(key: String, default: String) = (localProps.getProperty(key) ?: default).replace("\"", "")

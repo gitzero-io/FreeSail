@@ -18,8 +18,8 @@ FreeSail lists and installs apps. It never hosts, streams or links to media cont
 <img src="docs/qr-landing.svg" alt="QR code for gitzero-io.github.io/FreeSail" width="150" align="right">
 
 **[Download FreeSail 0.9.0](https://github.com/gitzero-io/FreeSail/releases/latest/download/FreeSail.apk)**
-(2.9 MB, Android TV / Google TV, Android 7.0 or newer). On Android 6, use
-[FreeSail 0.8.4](https://github.com/gitzero-io/FreeSail/releases/download/v0.8.4/FreeSail.apk), the last version for it.
+(2.9 MB, Android TV / Google TV, Android 10 or newer). On Android 6 to 9, use
+[FreeSail 0.8.5](https://github.com/gitzero-io/FreeSail/releases/download/v0.8.5/FreeSail.apk).
 
 With the **Downloader** app on your TV, enter the code **4644450** (or open
 `https://gitzero-io.github.io/FreeSail/`). The download starts by itself; then choose **Install**. If your TV asks, allow Downloader to install
@@ -155,9 +155,10 @@ Screen designs are in [`docs/designs`](docs/designs) and brand assets in [`docs/
    TVs check it once a day and offer the update in Settings. The app installs it only if the
    SHA-256 matches and it's signed with the same key.
 
-   FreeSail 0.8.4 and older read `landing/version.json` instead, and don't check the Android version:
-   they would offer an Android 7 version on Android 6 too, where it can't be installed. For 0.9.0 both
-   files list the same version. `--bridge` writes both, only for an APK that still runs on Android 6.
+   **Keep `landing/version.json` on 0.8.5.** FreeSail 0.8.4 and older read it, and offer whatever it
+   lists on any Android version. 0.8.5 is the bridge to `updates.json`: those TVs update to 0.8.5 first,
+   then to the newest version offered for their Android. `--min-sdk=29` offers a version from Android 10
+   on, as for 0.9.0. Only a release that still runs on Android 6 may replace 0.8.5 (`--bridge`).
 
 ## Design & Development Acknowledgments
 
