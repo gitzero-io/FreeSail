@@ -66,6 +66,7 @@
     <string name="enter_code_title">Inserir código</string>
     <string name="code_length">5–7 dígitos</string>
     <string name="code_clear">Limpar</string>
+    <string name="code_delete">Apagar o último dígito</string>
     <string name="go">Ir</string>
     <string name="setup_title">Permita que o FreeSail instale apps</string>
     <string name="setup_text">A Android TV só instala apps pela Play Store, a menos que você permita outro app. Só é preciso fazer isso uma vez.</string>
@@ -152,6 +153,7 @@
     <string name="share_text">Escaneie com o celular para enviar a alguém. A página mostra como obter o FreeSail e este app.</string>
     <string name="tell_code">Ou diga o código</string>
     <string name="app_unavailable">Este app não está disponível.</string>
+    <string name="app_unavailable_body">Talvez tenha sido removido do FreeSail.</string>
     <string name="download_failed">Falha no download.</string>
     <string name="download_failed_http">Falha no download (HTTP %1$s).</string>
     <string name="hash_mismatch">O arquivo baixado não confere com o publicado, então foi apagado e não instalado.</string>

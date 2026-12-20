@@ -13,8 +13,12 @@ import kotlinx.coroutines.launch
 sealed interface LoadState<out T> {
     data object Loading : LoadState<Nothing>
     data class Loaded<T>(val value: T) : LoadState<T>
-    data class Failed(val message: String) : LoadState<Nothing>
+    /** [gone]: there is nothing to load any more ([GoneException]), so trying again won't help. */
+    data class Failed(val message: String, val gone: Boolean = false) : LoadState<Nothing>
 }
+
+/** What was asked for doesn't exist (removed, hidden, or never did): a different failure from not reaching the server. */
+class GoneException : Exception()
 
 /**
  * Loads a screen's data with [fetch] and keeps it in [state] (Compose state).
@@ -73,7 +77,7 @@ class Loader<T>(
                 throw e
             } catch (e: Throwable) {
                 ensureActive()
-                if (replaceOnFailure || state !is LoadState.Loaded) state = LoadState.Failed(describe(e))
+                if (replaceOnFailure || state !is LoadState.Loaded) state = LoadState.Failed(describe(e), gone = e is GoneException)
             } finally {
                 if (fetchToken == token) isFetching = false
             }

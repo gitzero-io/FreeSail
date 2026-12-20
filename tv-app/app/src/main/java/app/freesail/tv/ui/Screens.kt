@@ -606,7 +606,7 @@ fun EnterCodeScreen(onOpenApp: (String) -> Unit) {
                         when {
                             k == "⌫" -> Icon(
                                 Icons.AutoMirrored.Rounded.Backspace,
-                                contentDescription = null,
+                                contentDescription = t(R.string.code_delete),
                                 tint = FsColors.TextNav,
                                 modifier = Modifier.align(Alignment.Center).size(24.px),
                             )

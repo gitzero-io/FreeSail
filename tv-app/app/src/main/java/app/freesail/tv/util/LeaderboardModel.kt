@@ -48,6 +48,11 @@ class LeaderboardModel(
 
     private var debounceJob: Job? = null
 
+    /** Asking whether [focused] is liked; only the answer for the app still in the panel counts. */
+    private var likedJob: Job? = null
+    /** Apps whose like is being saved: another press waits for the answer. */
+    private val savingLikes = mutableSetOf<String>()
+
     /** The chart for [requestedPeriod]; a refresh keeps the focused app's panel if it's still listed. */
     val rows = Loader(
         scope = scope,
@@ -133,18 +138,31 @@ class LeaderboardModel(
         if (row == null || row.appId == focused?.appId) return
         focused = row
         liked = false
-        scope.launch { liked = fetchIsLiked(row.appId) ?: false }
+        likedJob?.cancel()
+        likedJob = scope.launch {
+            val answer = fetchIsLiked(row.appId) ?: false
+            if (focused?.appId == row.appId) liked = answer
+        }
     }
 
     fun toggleLike() {
-        val f = focused ?: return
+        val id = focused?.appId ?: return
+        val wasLiked = liked
+        if (!savingLikes.add(id)) return
         scope.launch {
-            if (toggleLikeRemote(f.appId, liked)) {
-                liked = !liked
-                val d = if (liked) 1 else -1
-                val updated = f.copy(likeCount = f.likeCount + d, periodLikes = f.periodLikes + d)
-                focused = updated
-                rows.update { list -> list.map { if (it.appId == f.appId) updated else it } }
+            try {
+                if (!toggleLikeRemote(id, wasLiked)) return@launch
+                // By now the panel may show another app, and the chart may have other rows.
+                val d = if (wasLiked) -1 else 1
+                fun LeaderRow.changed() = if (appId == id) copy(likeCount = likeCount + d, periodLikes = periodLikes + d) else this
+                focused = focused?.changed()
+                rows.update { list -> list.map { it.changed() } }
+                if (focused?.appId == id) {
+                    likedJob?.cancel() // it was asked before this change
+                    liked = !wasLiked
+                }
+            } finally {
+                savingLikes -= id
             }
         }
     }

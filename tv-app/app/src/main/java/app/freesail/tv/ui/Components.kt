@@ -1,5 +1,17 @@
 package app.freesail.tv.ui
 
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.annotation.StringRes
@@ -1725,4 +1737,101 @@ fun Modifier.returnFocusTarget(key: String): Modifier {
         }
     }
     return this.focusRequester(requester)
+}
+
+/**
+ * The text part of a dialog. When it is too long to fit it scrolls with Up and Down while it has
+ * focus, and at its end Down goes on to the button below. The edges fade where there is more.
+ */
+@Composable
+internal fun DialogBody(
+    verticalArrangement: Arrangement.Vertical = Arrangement.Top,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val scroll = rememberScrollState()
+    val scope = rememberCoroutineScope()
+    val scrolls = scroll.maxValue in 1 until Int.MAX_VALUE // MAX_VALUE: not measured yet
+    var focused by remember { mutableStateOf(false) }
+    var heading by remember { mutableIntStateOf(0) } // where the last press is scrolling to, so quick presses add up
+    val step = with(LocalDensity.current) { 110.px.roundToPx() }
+    fun move(by: Int): Boolean {
+        val from = if (scroll.isScrollInProgress) heading else scroll.value
+        val to = (from + by).coerceIn(0, scroll.maxValue)
+        if (to == from) return false
+        heading = to
+        scope.launch { scroll.animateScrollTo(to, FsMotion.spatial()) }
+        return true
+    }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .drawBehind {
+                if (!focused) return@drawBehind
+                val out = 8.px.toPx() // around the text, which keeps its place
+                drawRoundRect(
+                    FsColors.Accent, Offset(-out, -out), Size(size.width + 2 * out, size.height + 2 * out),
+                    CornerRadius(12.px.toPx()), style = Stroke(FocusBorder.toPx()),
+                )
+            }
+            .heightIn(max = 320.px)
+            .onFocusChanged { focused = it.isFocused }
+            .onPreviewKeyEvent { e ->
+                if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                when (e.key) {
+                    Key.DirectionDown -> move(step)
+                    Key.DirectionUp -> move(-step)
+                    else -> false
+                }
+            }
+            .focusable(enabled = scrolls)
+            .drawWithContent {
+                drawContent()
+                val fade = 32.px.toPx()
+                val solid = FsColors.SurfaceContainer // the dialog's own color
+                if (scroll.canScrollForward) drawRect(Brush.verticalGradient(listOf(solid.copy(alpha = 0f), solid), size.height - fade, size.height), Offset(0f, size.height - fade))
+                if (scroll.canScrollBackward) drawRect(Brush.verticalGradient(listOf(solid, solid.copy(alpha = 0f)), 0f, fade), size = Size(size.width, fade))
+            }
+            .verticalScroll(scroll),
+        verticalArrangement = verticalArrangement,
+        content = content,
+    )
+}
+
+/** A column that shows its items from the top while they fit whole, and leaves out the rest. */
+@Composable
+internal fun WholeItems(gap: Dp, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Layout(content, modifier) { measurables, constraints ->
+        val items = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0, maxHeight = Constraints.Infinity)) }
+        var y = 0
+        val tops = items.map { item -> y.also { y += item.height + gap.roundToPx() } }
+        val height = if (constraints.hasBoundedHeight) constraints.maxHeight else (y - gap.roundToPx()).coerceAtLeast(0)
+        layout(constraints.maxWidth, height) {
+            items.zip(tops).takeWhile { (item, top) -> top + item.height <= height }.forEach { (item, top) -> item.placeRelative(0, top) }
+        }
+    }
+}
+
+/**
+ * [top], [flexible] and [bottom] under each other, with [bottom] always whole. When there is too
+ * little height, [flexible] (one item) gets what is left, and then the items of [top] go, last one first.
+ */
+@Composable
+internal fun KeepLast(modifier: Modifier, gap: Dp, flexible: @Composable () -> Unit, top: @Composable () -> Unit, bottom: @Composable () -> Unit) {
+    Layout(listOf(top, flexible, bottom), modifier.fillMaxWidth()) { (tops, flexibles, bottoms), constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0, maxHeight = Constraints.Infinity)
+        val space = gap.roundToPx()
+        val last = bottoms.map { it.measure(loose) }
+        val lastHeight = last.sumOf { it.height }
+        val height = constraints.maxHeight
+        var y = 0
+        val first = tops.map { it.measure(loose) }.takeWhile { p -> (y + p.height + space + lastHeight <= height).also { fits -> if (fits) y += p.height + space } }
+        val middle = flexibles.single().measure(loose.copy(maxHeight = (height - y - space - lastHeight).coerceAtLeast(0)))
+        layout(constraints.maxWidth, height) {
+            var at = 0
+            first.forEach { it.placeRelative(0, at); at += it.height + space }
+            middle.placeRelative(0, at)
+            at = height - lastHeight
+            last.forEach { it.placeRelative(0, at); at += it.height }
+        }
+    }
 }

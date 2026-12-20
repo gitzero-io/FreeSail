@@ -27,6 +27,9 @@ class LeaderboardTest {
     private val appAnswers = mutableListOf<CompletableDeferred<List<AppSummary>>>()
     private val cachedBoards = mutableMapOf<Period, List<LeaderRow>>()
 
+    private val likedAnswers = mutableListOf<Pair<String, CompletableDeferred<Boolean?>>>()
+    private val saves = mutableListOf<Triple<String, Boolean, CompletableDeferred<Boolean>>>()
+
     private val model = LeaderboardModel(
         scope = scope,
         describe = { "offline: ${it.message}" },
@@ -41,6 +44,8 @@ class LeaderboardTest {
         fetchApps = {
             CompletableDeferred<List<AppSummary>>().also { appAnswers += it }.await()
         },
+        fetchIsLiked = { id -> CompletableDeferred<Boolean?>().also { likedAnswers += id to it }.await() },
+        toggleLikeRemote = { id, was -> CompletableDeferred<Boolean>().also { saves += Triple(id, was, it) }.await() },
     )
 
     private fun row(id: String, rank: Long = 1L) = LeaderRow(rank = rank, appId = id, name = "App $id")
@@ -187,5 +192,88 @@ class LeaderboardTest {
         assertEquals(listOf(Period.Week, Period.Month, Period.Week), boardCalls)
         answerBoard("a1")
         assertTrue(model.rows.state is LoadState.Loaded)
+    }
+
+    // ---- Likes: an answer only counts for the app it is about
+
+    private fun rowOf(id: String) = model.rows.value!!.first { it.appId == id }
+    private fun twoApps() { model.load(); answerBoard("a", "b"); answerApps("a", "b") }
+    private fun answerLiked(index: Int, liked: Boolean?) = likedAnswers[index].second.complete(liked)
+    private fun answerSave(index: Int, ok: Boolean = true) = saves[index].third.complete(ok)
+
+    @Test fun aLateLikedAnswerDoesNotReachTheNextApp() {
+        twoApps()
+        model.focus(rowOf("b"))
+        answerLiked(1, false)
+        answerLiked(0, true) // about a, which has left the panel
+        assertEquals("b", model.focused?.appId)
+        assertFalse(model.liked)
+    }
+
+    @Test fun theLikedAnswerForTheAppInThePanelCounts() {
+        twoApps()
+        model.focus(rowOf("b"))
+        answerLiked(1, true)
+        answerLiked(0, false)
+        assertTrue(model.liked)
+    }
+
+    @Test fun aLikeSavedAfterMovingOnChangesOnlyItsOwnApp() {
+        twoApps()
+        answerLiked(0, false)
+        model.toggleLike()
+        model.focus(rowOf("b")); answerLiked(1, false)
+        answerSave(0)
+        assertEquals("b", model.focused?.appId)
+        assertFalse("b was never liked", model.liked)
+        assertEquals(1, rowOf("a").likeCount); assertEquals(1L, rowOf("a").periodLikes)
+        assertEquals(0, rowOf("b").likeCount)
+        assertEquals(0, model.focused?.likeCount)
+    }
+
+    @Test fun anAnswerAskedBeforeTheLikeDoesNotUndoIt() {
+        twoApps()
+        model.toggleLike()
+        answerSave(0)
+        assertTrue(model.liked)
+        answerLiked(0, false) // asked before the press
+        assertTrue(model.liked)
+        assertEquals(1, model.focused?.likeCount)
+    }
+
+    @Test fun pressingAgainWhileSavingCountsOnce() {
+        twoApps()
+        answerLiked(0, false)
+        model.toggleLike(); model.toggleLike()
+        assertEquals(1, saves.size)
+        answerSave(0)
+        assertEquals(1, rowOf("a").likeCount)
+        model.toggleLike() // saved: the next press unlikes
+        assertEquals("a" to true, saves[1].first to saves[1].second)
+        answerSave(1)
+        assertFalse(model.liked)
+        assertEquals(0, rowOf("a").likeCount)
+    }
+
+    @Test fun aLikeThatFailsChangesNothingAndCanBeTriedAgain() {
+        twoApps()
+        answerLiked(0, false)
+        model.toggleLike(); answerSave(0, ok = false)
+        assertFalse(model.liked)
+        assertEquals(0, rowOf("a").likeCount)
+        model.toggleLike()
+        assertEquals(2, saves.size)
+    }
+
+    @Test fun aLikeSavedAfterThePeriodChangedKeepsTheNewRows() {
+        twoApps()
+        answerLiked(0, false)
+        model.toggleLike()
+        model.select(Period.Month)
+        boardAnswers.last().complete(listOf(row("a").copy(likeCount = 40, periodLikes = 7), row("b", 2)))
+        answerSave(0)
+        assertEquals(41, rowOf("a").likeCount); assertEquals(8L, rowOf("a").periodLikes)
+        assertEquals(rowOf("a"), model.focused)
+        assertTrue(model.liked)
     }
 }

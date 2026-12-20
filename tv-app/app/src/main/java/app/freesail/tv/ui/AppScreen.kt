@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -32,10 +33,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
@@ -109,6 +108,7 @@ import app.freesail.tv.install.UnknownSources
 import app.freesail.tv.install.UserException
 import app.freesail.tv.install.installState
 import app.freesail.tv.install.listingCert
+import app.freesail.tv.util.GoneException
 import app.freesail.tv.util.Loader
 import app.freesail.tv.util.Tone
 import app.freesail.tv.util.TrustLine
@@ -128,18 +128,15 @@ import coil3.compose.AsyncImage
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** The app is gone (removed, hidden, or never existed): not worth a Try again. */
-private class AppUnavailable : Exception()
-
 class AppVm(app: Application) : AndroidViewModel(app) {
     private var appId: String? = null
     /** The page's data (roadmap PR 10): skeleton, error with Try again, refresh on resume. */
     val page = Loader(
-        viewModelScope, { if (it is AppUnavailable) t(R.string.app_unavailable) else OFFLINE },
+        viewModelScope, { if (it is GoneException) t(R.string.app_unavailable) else OFFLINE },
         cached = { appId?.let { Services.catalog.cachedApp(it) }?.also { refreshInstalled(it) } },
     ) {
         val id = appId!!
-        val d = Services.catalog.app(id) ?: throw AppUnavailable()
+        val d = Services.catalog.app(id) ?: throw GoneException()
         refreshInstalled(d)
         Services.installs.restoreFailure(d.packageName)
         // The rest fills in after the page shows (each has its own fallback).
@@ -238,10 +235,18 @@ fun AppScreen(appId: String, autoInstall: Boolean, onBack: () -> Unit, needsSetu
 
     val primaryFocus = remember { FocusRequester() }
     // The skeleton's Back button has focus while the page loads; it moves on to Install.
-    Loaded(vm.page, { AppScreenLoadingSkeleton(onBack) }, contentFocus = primaryFocus) { d ->
+    Loaded(vm.page, { AppScreenLoadingSkeleton(onBack) }, contentFocus = primaryFocus, goneRecovery = { appGone(onBack) }) { d ->
         AppPage(vm, d, primaryFocus, autoInstall, onBack, needsSetup)
     }
 }
+
+/** The app was removed or hidden: says so, and offers Back instead of Try again. */
+internal fun appGone(onBack: () -> Unit) = RecoveryConfig(
+    icon = Icons.Rounded.Block,
+    title = t(R.string.app_unavailable),
+    body = t(R.string.app_unavailable_body),
+    primaryAction = RecoveryAction(t(R.string.back_link), onClick = onBack),
+)
 
 @Composable
 private fun AppPage(vm: AppVm, d: AppDetail, primaryFocus: FocusRequester, autoInstall: Boolean, onBack: () -> Unit, needsSetup: () -> Unit) {
@@ -464,7 +469,7 @@ private fun Hero(vm: AppVm, d: AppDetail, focus: FocusRequester, onBack: () -> U
 }
 
 @Composable
-private fun DescriptionDialog(
+internal fun DescriptionDialog(
     appName: String,
     iconUrl: String?,
     developerName: String,
@@ -490,12 +495,7 @@ private fun DescriptionDialog(
             if (developerName.isNotEmpty()) {
                 Text(t(R.string.by_developer, developerName), style = FsType.Button.copy(color = FsColors.TextNav))
             }
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 320.px)
-                    .verticalScroll(rememberScrollState()),
-            ) {
+            DialogBody {
                 Text(description, style = FsType.Body)
             }
             FsButton(t(R.string.close), onClose, Modifier.padding(top = 6.px).focusRequester(close), icon = Icons.Rounded.Close)
@@ -628,21 +628,36 @@ private fun ColumnScope.Screenshots(d: AppDetail) {
     viewing?.let { ScreenshotViewer(shots, it, onClose = { viewing = null }) }
 }
 
-@OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun ColumnScope.Working(vm: AppVm, d: AppDetail) {
-    val pct = d.workingPct
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        CardTitle(t(R.string.is_it_working), Icons.Rounded.CheckCircle)
-        if (pct != null) Text(t(R.string.pct_working, pct.toInt()), style = FsType.Small.copy(fontWeight = FontWeight(700), color = workingColor(pct)))
-        else Text(t(R.string.not_enough_reports), style = FsType.Small)
-    }
-    SplitBar(pct, 6)
     val canReport = vm.state == InstallState.UpToDate || vm.state == InstallState.UpdateAvailable
     var noting by rememberSaveable { mutableStateOf(false) }
-    val shown = vm.reports.take(if (canReport) 2 else 3)
-    if (shown.isEmpty()) Text(t(R.string.no_reports), style = FsType.Small)
-    Column(verticalArrangement = Arrangement.spacedBy(10.px)) {
+    val mine = vm.mine
+    WorkingCard(d.workingPct, vm.reports, canReport, mine, vm.reported, onReport = vm::report, onNote = { noting = true }, Modifier.weight(1f))
+    val v = d.latest
+    if (canReport && noting && mine != null && v != null) {
+        NoteDialog(d.name, v.id, mine.id, mine.note, onSaved = vm::noteSaved, onClose = { noting = false })
+    }
+}
+
+/**
+ * "Is it working?". The buttons always get their full size, on a second line if they need it.
+ * The rest shares what is left: whole reports only, and then without the bar and the title.
+ */
+@Composable
+internal fun WorkingCard(
+    pct: Double?,
+    reports: List<Report>,
+    canReport: Boolean,
+    mine: MyReport?,
+    problem: String?,
+    onReport: (Boolean) -> Unit,
+    onNote: () -> Unit,
+    modifier: Modifier = Modifier,
+) = KeepLast(modifier, gap = FsSpacing.Sm, flexible = {
+    val shown = reports.take(if (canReport) 2 else 3)
+    WholeItems(gap = 10.px) {
+        if (shown.isEmpty()) Text(t(R.string.no_reports), style = FsType.Small)
         shown.forEach { r ->
             val ok = r.kind == "working"
             Row(horizontalArrangement = Arrangement.spacedBy(8.px), verticalAlignment = Alignment.CenterVertically) {
@@ -672,17 +687,27 @@ private fun ColumnScope.Working(vm: AppVm, d: AppDetail) {
             }
         }
     }
-    Spacer(Modifier.weight(1f))
+}, top = {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        CardTitle(t(R.string.is_it_working), Icons.Rounded.CheckCircle)
+        if (pct != null) Text(t(R.string.pct_working, pct.toInt()), style = FsType.Small.copy(fontWeight = FontWeight(700), color = workingColor(pct)))
+        else Text(t(R.string.not_enough_reports), style = FsType.Small)
+    }
+    SplitBar(pct, 6)
+}) {
     if (canReport) {
-        Row(horizontalArrangement = Arrangement.spacedBy(FsSpacing.Xs), verticalAlignment = Alignment.CenterVertically) {
-            val mine = vm.mine
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(FsSpacing.Xs),
+            verticalArrangement = Arrangement.spacedBy(6.px),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
             ReportFilterChip(
                 text = t(R.string.it_works),
                 selected = mine?.kind == "working",
                 accent = FsColors.Working,
                 containerTint = FsColors.WorkingContainer,
                 icon = Icons.Rounded.ThumbUp,
-                onClick = { vm.report(true) },
+                onClick = { onReport(true) },
             )
             ReportFilterChip(
                 text = t(R.string.its_broken),
@@ -690,23 +715,18 @@ private fun ColumnScope.Working(vm: AppVm, d: AppDetail) {
                 accent = FsColors.Broken,
                 containerTint = FsColors.BrokenContainer,
                 icon = Icons.Rounded.ThumbDown,
-                onClick = { vm.report(false) },
+                onClick = { onReport(false) },
             )
             if (mine != null) {
                 FsButton(
                     text = if (mine.note == null) t(R.string.add_note) else t(R.string.edit_note),
-                    onClick = { noting = true },
+                    onClick = onNote,
                     icon = Icons.Rounded.EditNote,
                     compact = true,
                     padH = 14,
                 )
             }
-            vm.reported?.let { Text(it, style = FsType.Small.copy(color = FsColors.Warning)) }
-        }
-        val mine = vm.mine
-        val v = d.latest
-        if (noting && mine != null && v != null) {
-            NoteDialog(d.name, v.id, mine.id, mine.note, onSaved = vm::noteSaved, onClose = { noting = false })
+            problem?.let { Text(it, style = FsType.Small.copy(color = FsColors.Warning)) }
         }
     } else Text(t(R.string.install_to_report), style = FsType.Small)
 }
@@ -744,7 +764,7 @@ private fun ReportFilterChip(
         ),
         scale = FilterChipDefaults.scale(focusedScale = 1.04f),
     ) {
-        Text(text, style = FsType.Button.copy(fontWeight = FontWeight(if (selected) 700 else 600), color = Color.Unspecified))
+        Text(text, style = FsType.Button.copy(fontWeight = FontWeight(if (selected) 700 else 600), color = Color.Unspecified), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -828,13 +848,7 @@ private fun TrustDetailsDialog(
                 Text(t(R.string.trust_check), style = FsType.Eyebrow)
             }
             Text(appName, style = grotesk(36, 700, tracking = -0.02f), maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 320.px)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.px),
-            ) {
+            DialogBody(Arrangement.spacedBy(12.px)) {
                 Text(
                     scanAndSigner(scan, signer, FsColors.TextNav),
                     style = inter(16, lineHeight = 1.45f),

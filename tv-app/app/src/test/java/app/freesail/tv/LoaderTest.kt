@@ -166,4 +166,13 @@ class LoaderTest {
         assertEquals(LoadState.Loaded("rising"), loader.state)
         org.junit.Assert.assertFalse(loader.isFetching)
     }
+
+    @Test fun somethingThatIsGoneIsNotAnUnreachableServer() {
+        val gone = Loader<String>(CoroutineScope(Dispatchers.Unconfined), { "m" }) { throw app.freesail.tv.util.GoneException() }
+        gone.load()
+        assertEquals(LoadState.Failed("m", gone = true), gone.state)
+        val offline = Loader<String>(CoroutineScope(Dispatchers.Unconfined), { "m" }) { throw java.io.IOException() }
+        offline.load()
+        assertEquals(LoadState.Failed("m", gone = false), offline.state)
+    }
 }

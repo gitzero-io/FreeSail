@@ -59,6 +59,8 @@ fun <T> Loaded(
     errorShortcuts: List<RecoveryAction> = emptyList(),
     errorChips: List<RecoveryAction> = emptyList(),
     errorAlternativesTitle: String? = null,
+    /** Shown instead of the error when there is nothing to load any more ([LoadState.Failed.gone]). */
+    goneRecovery: (() -> RecoveryConfig)? = null,
     upToTopBar: Boolean = true,
     /** Whether the error and empty screens may take focus when they appear. Focus that was in the page stays in it either way. */
     autoFocusPrimary: Boolean = true,
@@ -81,7 +83,7 @@ fun <T> Loaded(
         FsReveal(loading = state is LoadState.Loading) {
             when (state) {
                 LoadState.Loading -> Shimmer(skeleton)
-                is LoadState.Failed -> LoadFailed(
+                is LoadState.Failed -> if (state.gone && goneRecovery != null) FsRecoverySurface(goneRecovery(), recoveryModifier) else LoadFailed(
                     message = state.message,
                     onRetry = onRetry,
                     shortcuts = errorShortcuts,
