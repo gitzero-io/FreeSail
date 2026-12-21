@@ -278,4 +278,5 @@
         <item quantity="one">%1$s app</item>
         <item quantity="other">%1$s app</item>
     </plurals>
+    <string name="share_to_app">Condividi in un\'app</string>
 </resources>

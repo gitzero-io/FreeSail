@@ -1,0 +1,63 @@
+# Rich link previews: keeps a/<code>/ on the website (gh-pages) in step with the
+# live apps, so a shared FreeSail link shows the app's name, picture and card in
+# Discord, WhatsApp, Telegram and other apps. See scripts/share/build.mjs.
+#
+# It may only change a/<code>/ folders and a/share-pages.json on gh-pages: the
+# check below fails the run, before anything is pushed, if anything else changed.
+# The update files (version.json, updates.json) and every other page are never
+# touched.
+#
+# Adding or changing this file is a review-level change (guard rule R3).
+
+name: Share pages
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"   # every 3 hours; new apps work before then through 404.html
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: share-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: src
+          sparse-checkout: scripts/share
+      - uses: actions/checkout@v5
+        with:
+          ref: gh-pages
+          path: site
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Build the share pages
+        # The runner is a throwaway machine and Chrome only opens our own card template
+        # (and the apps' https pictures), so it runs without its sandbox, which
+        # Ubuntu runners don't allow.
+        env:
+          CHROME: /usr/bin/google-chrome
+          CHROME_ARGS: --no-sandbox
+        run: node src/scripts/share/build.mjs site
+      - name: Check that only share pages changed
+        working-directory: site
+        run: |
+          git add -A
+          bad=$(git diff --cached --name-only | grep -vE '^a/([0-9]{5,7}/(index\.html|card\.jpg)|share-pages\.json)$' || true)
+          if [ -n "$bad" ]; then echo "::error::unexpected changes:"; echo "$bad"; exit 1; fi
+          git diff --cached --stat | tail -1
+      - name: Publish
+        working-directory: site
+        run: |
+          if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Share pages: update link previews"
+          git push origin HEAD:gh-pages

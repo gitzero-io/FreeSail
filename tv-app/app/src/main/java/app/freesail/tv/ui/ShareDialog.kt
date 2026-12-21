@@ -1,5 +1,6 @@
 package app.freesail.tv.ui
 
+import android.content.Intent
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -25,6 +26,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.tv.material3.Icon
 import androidx.tv.material3.Text
@@ -32,11 +34,24 @@ import app.freesail.tv.BuildConfig
 import app.freesail.tv.R
 import app.freesail.tv.Services
 import app.freesail.tv.util.shareLink
+import app.freesail.tv.util.typeableAddress
 import app.freesail.tv.util.t
 import kotlinx.coroutines.delay
 
+/**
+ * Share an app: a QR code of its share page, a preview of the card people will see
+ * when the link is posted, the code, and (on TVs that have one) the Android share sheet.
+ */
 @Composable
-fun ShareDialog(code: String, appName: String, onClose: () -> Unit) {
+fun ShareDialog(
+    code: String,
+    appName: String,
+    onClose: () -> Unit,
+    iconUrl: String? = null,
+    description: String = "",
+    likeCount: Int = 0,
+    workingPct: Double? = null,
+) {
     var ref by remember { mutableStateOf<String?>(null) }
     var ready by remember { mutableStateOf(false) }
     LaunchedEffect(code) {
@@ -45,6 +60,14 @@ fun ShareDialog(code: String, appName: String, onClose: () -> Unit) {
     }
     val link = shareLink(BuildConfig.SHARE_PAGE_URL, code, ref)
     val close = remember { FocusRequester() }
+    val context = LocalContext.current
+    // Most TVs have no app to share to; the button only shows when one exists.
+    val send = remember(link) {
+        Intent(Intent.ACTION_SEND).setType("text/plain")
+            .putExtra(Intent.EXTRA_SUBJECT, appName)
+            .putExtra(Intent.EXTRA_TEXT, "$appName on FreeSail: $link")
+    }
+    val canSend = remember(send) { runCatching { send.resolveActivity(context.packageManager) != null }.getOrDefault(false) }
 
     FsDialogShell(onDismissRequest = onClose) {
         Crossfade(targetState = ready, animationSpec = FsMotion.fastEffects(), label = "shareQr") { isReady ->
@@ -64,7 +87,26 @@ fun ShareDialog(code: String, appName: String, onClose: () -> Unit) {
                 Icon(Icons.Rounded.Share, contentDescription = null, tint = FsColors.Accent, modifier = Modifier.size(18.px))
                 Text(t(R.string.share), style = FsType.Eyebrow)
             }
-            Text(appName, style = grotesk(40, 700, tracking = -0.02f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // What the link looks like when it's posted: the same card as the website's preview.
+            Column(
+                Modifier.clip(FsShapes.Card).background(FsColors.SurfaceContainerHigh).padding(18.px),
+                verticalArrangement = Arrangement.spacedBy(12.px),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.px)) {
+                    AppIcon(iconUrl, appName, 64.px, radius = 18.px)
+                    Column(Modifier.weight(1f)) {
+                        Text(appName, style = grotesk(32, 700, tracking = -0.02f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(typeableAddress(link), style = FsType.Small.copy(color = FsColors.TextDim), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                if (description.isNotBlank()) {
+                    Text(description, style = FsType.Small.copy(color = FsColors.TextNav), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.px)) {
+                    Likes(likeCount)
+                    WorkingDot(workingPct)
+                }
+            }
             Text(t(R.string.share_text), style = FsType.Body)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FsSpacing.Sm)) {
                 Text(t(R.string.tell_code), style = FsType.Small.copy(color = FsColors.TextDim))
@@ -77,7 +119,14 @@ fun ShareDialog(code: String, appName: String, onClose: () -> Unit) {
                     Text(code, style = grotesk(28, 700, tracking = 0.08f))
                 }
             }
-            FsButton(t(R.string.close), onClose, Modifier.padding(top = 6.px).focusRequester(close), icon = Icons.Rounded.Close)
+            Row(Modifier.padding(top = 6.px), horizontalArrangement = Arrangement.spacedBy(FsSpacing.Sm)) {
+                FsButton(t(R.string.close), onClose, Modifier.focusRequester(close), icon = Icons.Rounded.Close)
+                if (ready && canSend) {
+                    FsButton(t(R.string.share_to_app), {
+                        runCatching { context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                    }, kind = ButtonKind.Ghost, icon = Icons.Rounded.Share)
+                }
+            }
         }
     }
     LaunchedEffect(Unit) { delay(50); runCatching { close.requestFocus() } }

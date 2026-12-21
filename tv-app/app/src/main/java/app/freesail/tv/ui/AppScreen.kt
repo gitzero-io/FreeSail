@@ -453,7 +453,7 @@ private fun Hero(vm: AppVm, d: AppDetail, focus: FocusRequester, onBack: () -> U
                 RestoreFocusOnClose(sharing, shareFocus)
                 d.shortCode?.let { code ->
                     FsButton(t(R.string.share), { sharing = true }, Modifier.focusRequester(shareFocus), kind = ButtonKind.Ghost, icon = Icons.Rounded.Share)
-                    if (sharing) ShareDialog(code, d.name, onClose = { sharing = false })
+                    if (sharing) ShareDialog(code, d.name, iconUrl = d.iconUrl, description = d.description, likeCount = d.likeCount, workingPct = d.workingPct, onClose = { sharing = false })
                 }
                 if (vm.state == InstallState.NotInstalled) Box(Modifier.padding(start = FsSpacing.Xs)) { CodeText(d.shortCode) }
             }
