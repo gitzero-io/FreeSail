@@ -1651,6 +1651,6 @@ internal fun LeaderPanel(
                 )
             }
         }
-        f.shortCode?.let { code -> if (sharing) ShareDialog(code, f.name, onClose = { sharing = false }) }
+        f.shortCode?.let { code -> if (sharing) ShareDialog(code, f.name, iconUrl = f.iconUrl, likeCount = f.likeCount, workingPct = f.workingPct, onClose = { sharing = false }) }
     }
 }

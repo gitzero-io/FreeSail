@@ -105,15 +105,16 @@ class PostLinkTest {
 class ShareLinkTest {
     private val page = "https://gitzero-io.github.io/FreeSail/a/"
     @Test fun codeAndReferral() {
-        org.junit.Assert.assertEquals("${page}?c=96973&ref=0123456789", app.freesail.tv.util.shareLink(page, "96973", "0123456789"))
+        org.junit.Assert.assertEquals("${page}96973/?ref=0123456789", app.freesail.tv.util.shareLink(page, "96973", "0123456789"))
     }
     @Test fun noReferralWhenMissingOrOdd() {
-        org.junit.Assert.assertEquals("${page}?c=96973", app.freesail.tv.util.shareLink(page, "96973", null))
+        org.junit.Assert.assertEquals("${page}96973/", app.freesail.tv.util.shareLink(page, "96973", null))
         // Anything that isn't a plain referral code is left out rather than put in the link.
-        org.junit.Assert.assertEquals("${page}?c=96973", app.freesail.tv.util.shareLink(page, "96973", "x&y=1"))
+        org.junit.Assert.assertEquals("${page}96973/", app.freesail.tv.util.shareLink(page, "96973", "x&y=1"))
     }
     @Test fun dropsQueryAndFragmentFromThePage() {
-        org.junit.Assert.assertEquals("http://h/a/?c=1", app.freesail.tv.util.shareLink("http://h/a/?old=1#x", "1", ""))
+        org.junit.Assert.assertEquals("http://h/a/1/", app.freesail.tv.util.shareLink("http://h/a/?old=1#x", "1", ""))
+        org.junit.Assert.assertEquals("http://h/a/1/", app.freesail.tv.util.shareLink("http://h/a", "1", null))
     }
 }
 

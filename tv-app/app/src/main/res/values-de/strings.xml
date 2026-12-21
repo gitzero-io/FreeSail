@@ -278,4 +278,5 @@
         <item quantity="one">%1$s App</item>
         <item quantity="other">%1$s Apps</item>
     </plurals>
+    <string name="share_to_app">An eine App senden</string>
 </resources>
