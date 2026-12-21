@@ -77,12 +77,17 @@ window.render = function (a) {
   if (a.pct == null) chips.appendChild(chip("quiet", null, "No reports yet"));
   else chips.appendChild(chip(a.pct >= 50 ? "good" : "bad", a.pct >= 50 ? "check" : "broken", Math.floor(a.pct) + "% working"));
   chips.appendChild(chip("code", null, "# " + a.code));
-  var art = $("art");
-  if (a.cover) { var c = new Image(); c.className = "cover"; c.src = a.cover; art.appendChild(c); }
-  else { var big = iconBox(a); big.className = "icon big"; art.appendChild(big); }
+  var art = $("art"), cover;
+  function bigIcon() { var big = iconBox(a); big.className = "icon big"; art.textContent = ""; art.appendChild(big); }
+  if (a.cover) { cover = new Image(); cover.className = "cover"; cover.src = a.cover; art.appendChild(cover); }
+  else bigIcon();
   // Resolves once the images and fonts have loaded (or failed), so the screenshot is complete.
-  var imgs = Array.prototype.slice.call(document.images);
-  return Promise.all(imgs.map(function (i) { return i.complete ? 0 : new Promise(function (r) { i.addEventListener("load", r); i.addEventListener("error", r); setTimeout(r, 10000); }); }))
+  function loaded() {
+    return Promise.all(Array.prototype.map.call(document.images, function (i) { return i.complete ? 0 : new Promise(function (r) { i.addEventListener("load", r); i.addEventListener("error", r); setTimeout(r, 10000); }); }));
+  }
+  return loaded()
+    // A cover that didn't load gets the same artwork as an app without one.
+    .then(function () { if (cover && !cover.naturalWidth) { bigIcon(); return loaded(); } })
     .then(function () { return document.fonts.ready; }).then(fit).then(function () { return new Promise(function (r) { requestAnimationFrame(function () { requestAnimationFrame(r); }); }); });
 };
 </script>
