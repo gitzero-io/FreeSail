@@ -331,6 +331,20 @@ fun grotesk(sizePx: Int, weight: Int = 700, color: Color = FsColors.Text, tracki
         platformStyle = PlatformTextStyle(includeFontPadding = false),
     )
 
+/** The slogan's own typeface: Google Sans Bold, cut down to the letters of "Freedom to Explore". */
+private val SloganFont = FontFamily(Font(R.font.slogan, FontWeight.Bold))
+
+/** Only for the slogan: the font has no other letters. */
+fun slogan(sizePx: Int, color: Color = FsColors.Text) =
+    TextStyle(
+        fontFamily = SloganFont,
+        fontWeight = FontWeight.Bold,
+        fontSize = sizePx.fs,
+        color = color,
+        letterSpacing = (-0.03f).em,
+        platformStyle = PlatformTextStyle(includeFontPadding = false),
+    )
+
 fun inter(sizePx: Int, weight: Int = 400, color: Color = FsColors.Text, lineHeight: Float? = null) =
     TextStyle(
         fontFamily = Inter,

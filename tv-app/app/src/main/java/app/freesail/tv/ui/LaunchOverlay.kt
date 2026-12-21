@@ -45,12 +45,15 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
+/** How long the finished logo and slogan stay before leaving, so the slogan can be read. */
+private const val SLOGAN_HOLD_MS = 700L
+
 /**
  * Clean, glow-free M3E animated FreeSail SVG splash shown once per cold launch.
  *
  * Renders the three exact sail paths from `docs/branding/freesail-icon-sails.svg`
  * ([FreeSailPaths]) over pure black. Each sail catches the wind in sequence using
- * [FsMotion.spatial] springs. The overlay holds until both the sails have settled
+ * [FsMotion.spatial] springs, then the wordmark and the slogan follow. The overlay holds until both the sails have settled
  * and [ready] is true (capped at 3.5s so slow/offline networks never trap the user),
  * then exits expressively into Home.
  *
@@ -75,6 +78,8 @@ fun LaunchOverlay(
     val jibProgress = remember { Animatable(from) }
     val wordmarkAlpha = remember { Animatable(from) }
     val wordmarkShift = remember { Animatable(if (still) 0f else 16f) }
+    val sloganAlpha = remember { Animatable(from) }
+    val sloganShift = remember { Animatable(if (still) 0f else 12f) }
     val curtainAlpha = remember { Animatable(1f) }
     val exitScale = remember { Animatable(1f) }
     var sailsSettled by remember { mutableStateOf(false) }
@@ -97,6 +102,11 @@ fun LaunchOverlay(
                 launch { wordmarkAlpha.animateTo(1f, FsMotion.effects()) }
                 launch { wordmarkShift.animateTo(0f, FsMotion.spatial()) }
             }
+            launch {
+                delay(480)
+                launch { sloganAlpha.animateTo(1f, FsMotion.effects()) }
+                launch { sloganShift.animateTo(0f, FsMotion.spatial()) }
+            }
         }
         sailsSettled = true
         if (!isReady.value) {
@@ -105,7 +115,7 @@ fun LaunchOverlay(
             }
         }
         if (!still) {
-            delay(120)
+            delay(SLOGAN_HOLD_MS)
             coroutineScope {
                 launch { exitScale.animateTo(1.06f, FsMotion.effects()) }
                 launch { curtainAlpha.animateTo(0f, FsMotion.effects()) }
@@ -164,6 +174,19 @@ fun LaunchOverlay(
             ) {
                 Text("Free", style = grotesk(52, 700, tracking = -0.025f))
                 Text("Sail", style = grotesk(52, 700, FsColors.Accent, tracking = -0.025f))
+            }
+
+            Row(
+                modifier = Modifier
+                    .offset(y = (-16).px)
+                    .testTag("launch-slogan")
+                    .graphicsLayer {
+                        alpha = sloganAlpha.value
+                        translationY = sloganShift.value
+                    },
+            ) {
+                Text("Freedom to ", style = slogan(26))
+                Text("Explore", style = slogan(26, FsColors.Accent))
             }
         }
     }
