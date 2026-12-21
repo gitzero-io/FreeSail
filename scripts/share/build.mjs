@@ -113,7 +113,12 @@ async function chrome() {
       const shot = await send("Page.captureScreenshot", { format: "jpeg", quality: 86 }, sessionId);
       return Buffer.from(shot.data, "base64");
     },
-    close() { sock.close(); proc.kill(); rmSync(dir, { recursive: true, force: true }); },
+    close() {
+      sock.close(); proc.kill();
+      // Chrome may still be writing here as it exits; a leftover temp folder mustn't fail the build.
+      try { rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); }
+      catch (e) { console.warn(`could not remove ${dir}: ${e.message}`); }
+    },
   };
 }
 
