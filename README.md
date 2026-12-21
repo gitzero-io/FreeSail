@@ -162,7 +162,7 @@ Screen designs are in [`docs/designs`](docs/designs) and brand assets in [`docs/
 
 ## Design & Development Acknowledgments
 
-Special thanks to @XDanfr for his contributions to the FreeSail Material 3 redesign, including original design concepts, creative direction, and implementation work. His contributions helped shape the application's visual identity and user experience.
+Special thanks to [@XDanfr](https://github.com/XDanfr) for his contributions to the FreeSail Material 3 redesign, including original design concepts, creative direction, and implementation work. His contributions helped shape the application's visual identity and user experience.
 
 ## Licence
 
