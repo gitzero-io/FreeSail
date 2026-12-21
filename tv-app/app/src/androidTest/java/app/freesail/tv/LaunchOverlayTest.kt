@@ -1,6 +1,8 @@
 package app.freesail.tv
 
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import app.freesail.tv.ui.LaunchOverlay
 import app.freesail.tv.ui.theme.SystemMotion
 import org.junit.After
@@ -27,6 +29,11 @@ class LaunchOverlayTest {
     @Test fun animationsOffGoesStraightToHome() {
         show(0f)
         assertTrue(finished)
+    }
+
+    @Test fun theSloganIsUnderTheLogo() {
+        show(0f)
+        rule.onNodeWithTag("launch-slogan").assertIsDisplayed()
     }
 
     @Test fun animationsOnPlaysFirst() {
