@@ -12,8 +12,32 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../sails.png">
 <link rel="stylesheet" href="../css/fs.css">
+<script type="module" src="../vendor/m3e.js"></script>
 <style>
-  /* Store layout. Tokens, buttons, fields, chips, states and motion: ../css/fs.css */
+  /* Store layout. Tokens, states and motion: ../css/fs.css. Controls are M3E components
+     (../vendor/m3e.js, built from web/m3e), themed below with the TV app's colours. */
+  m3e-theme { display:contents; font-family:var(--font-body);
+    --md-sys-color-background:#0B0D11; --md-sys-color-on-background:#E8EAED;
+    --md-sys-color-surface:#0B0D11; --md-sys-color-surface-dim:#0B0D11; --md-sys-color-surface-bright:#323E54; --md-sys-color-surface-variant:#1D2533;
+    --md-sys-color-surface-container-lowest:#07090C; --md-sys-color-surface-container-low:#141A24; --md-sys-color-surface-container:#1D2533;
+    --md-sys-color-surface-container-high:#273143; --md-sys-color-surface-container-highest:#323E54;
+    --md-sys-color-on-surface:#E8EAED; --md-sys-color-on-surface-variant:#C4CAD4; --md-sys-color-outline:#475366; --md-sys-color-outline-variant:#232B38;
+    --md-sys-color-primary:#3D9BFF; --md-sys-color-on-primary:#04172E; --md-sys-color-primary-container:#0F3561; --md-sys-color-on-primary-container:#C7E2FF;
+    --md-sys-color-secondary:#9EC5FE; --md-sys-color-on-secondary:#092442; --md-sys-color-secondary-container:#1E2B3D; --md-sys-color-on-secondary-container:#D7E6FA;
+    --md-sys-color-tertiary:#7DD3FC; --md-sys-color-on-tertiary:#062433; --md-sys-color-tertiary-container:#12364A; --md-sys-color-on-tertiary-container:#C9EEFF;
+    --md-sys-color-error:#F28B82; --md-sys-color-on-error:#3E1A1D; --md-sys-color-error-container:#3E1A1D; --md-sys-color-on-error-container:#FFDAD6;
+    --md-sys-color-inverse-surface:#E8EAED; --md-sys-color-inverse-on-surface:#0B0D11; --md-sys-color-inverse-primary:#0F62B8;
+    --md-sys-color-scrim:#000; --md-sys-color-shadow:#000;
+    --m3e-button-small-container-height:46px; --m3e-button-small-label-text-font-size:15px; --m3e-button-small-leading-space:22px; --m3e-button-small-trailing-space:22px;
+    --m3e-button-medium-label-text-font-size:17px;
+    --m3e-icon-size:20px; }
+  /* The theme gives the page M3's "body large" text; the store keeps the TV app's. */
+  html body { font:15px/1.55 var(--font-body); letter-spacing:normal; }
+  m3e-icon.ic { --m3e-icon-size:1.2em; flex:none; }
+  m3e-button:not(:defined), m3e-icon:not(:defined), m3e-filter-chip:not(:defined), m3e-segmented-button:not(:defined) { visibility:hidden; }
+  /* Pressed and hovered states on our own links (cards, rows, categories, navigation). */
+  .ink { position:relative; overflow:hidden; isolation:isolate; }
+  .ink > m3e-state-layer, .ink > m3e-ripple { border-radius:inherit; }
   .wrap { max-width:1360px; margin:0 auto; padding:0 40px; }
   html { overflow-x:clip; }
 
@@ -37,7 +61,8 @@
   .right { display:flex; gap:10px; align-items:center; justify-self:end; }
   .pill { height:44px; padding:0 20px; font-size:15px; }
   .pill img { width:22px; height:22px; border-radius:50%; margin-left:-6px; }
-  #me.confirm { background:var(--fs-error-container); }
+  #me.confirm { --m3e-tonal-button-container-color:var(--fs-error-container); }
+  #me img { width:24px; height:24px; border-radius:50%; margin:0 8px 0 -8px; vertical-align:middle; }
   .tvnote { position:relative; z-index:1; font-size:14px; color:var(--fs-text-nav); }
   .tvnote p { display:flex; align-items:center; gap:10px; width:fit-content; margin:4px 0 0; padding:10px 18px; border-radius:var(--r-lg); background:var(--fs-surface-1); }
   .tvnote .ic { color:var(--fs-primary); }
@@ -49,7 +74,7 @@
   h1 { font-size:40px; margin:0; }
   h2 { display:flex; align-items:center; gap:10px; font:600 21px/1.3 var(--font-body); letter-spacing:-.01em; margin:0; }
   h2 .ic, h1 .ic { color:var(--fs-primary); }
-  h1.page { display:flex; align-items:center; gap:14px; } h1.page .ic { width:34px; height:34px; }
+  h1.page { display:flex; align-items:center; gap:14px; } h1.page .ic { --m3e-icon-size:34px; }
   .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
   .sub { color:var(--fs-text-2); margin:6px 0 0; }
   .head { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap; }
@@ -71,6 +96,7 @@
   .slide h2.long { font-size:clamp(32px, 3.6vw, 46px); }
   .lead { color:var(--fs-text-nav); font-size:17px; line-height:1.5; max-width:560px; margin:0; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
   .acts { display:flex; align-items:center; flex-wrap:wrap; gap:12px; margin-top:26px; }
+  .acts m3e-button { flex:none; }
   .stat { display:inline-flex; align-items:center; gap:8px; height:46px; padding:0 18px; border-radius:var(--r-full); background:var(--fs-surface-2); font-weight:600; }
   .plain { display:inline-flex; align-items:center; gap:6px; padding:0 8px; color:var(--fs-text-2); font-weight:600; font-variant-numeric:tabular-nums; } .plain b { color:var(--fs-text); }
   .slide .art-wrap { position:relative; display:block; }
@@ -80,7 +106,7 @@
   .dots button { display:grid; place-items:center; width:26px; height:28px; padding:0; border:0; background:none; border-radius:var(--r-full); color:var(--fs-text-2); }
   .dots i { width:10px; height:10px; border-radius:50%; background:var(--fs-outline-strong); transition:background-color var(--d-2) var(--ease); }
   .dots button:hover i { background:var(--fs-text-2); } .dots [aria-current=true] i { background:#fff; }
-  .dots .ic { width:16px; height:16px; } .dots button:hover { color:var(--fs-text); }
+  .dots m3e-icon-button { --m3e-icon-size:18px; margin-left:2px; }
 
   /* ---- App artwork: a 16:9 banner, or the icon on a tint when an app has none. */
   .banner-art { position:relative; display:block; aspect-ratio:16/9; overflow:hidden; border-radius:var(--r-xl); background:var(--fs-surface-1); }
@@ -115,6 +141,7 @@
   .cat b { display:block; font-weight:600; font-size:16px; } .cat span.n { font-size:13.5px; color:var(--fs-text-2); }
 
   /* ---- Charts */
+  m3e-segmented-button.periods { --m3e-segmented-button-height:44px; --m3e-segmented-button-outline-color:transparent; --m3e-segmented-button-selected-container-color:var(--fs-primary-container); --m3e-segmented-button-selected-label-text-color:var(--fs-on-primary-container); --m3e-segmented-button-unselected-label-text-color:var(--fs-text-nav); background:var(--fs-surface-1); border-radius:999px; }
   .tabs { display:flex; gap:2px; padding:5px; border-radius:var(--r-full); background:var(--fs-surface-1); }
   .tabs a { display:inline-flex; align-items:center; height:36px; padding:0 18px; border-radius:var(--r-full); white-space:nowrap;
             text-decoration:none; color:var(--fs-text-nav); font-weight:500; font-size:14px;
@@ -129,7 +156,7 @@
   .rowl.sel { background:var(--fs-surface-2); } .rowl.sel .rank, .rowl:hover .rank { color:var(--fs-text); }
   .rowl .dev { font-size:14px; }
   .rowl .num { display:flex; align-items:center; justify-content:flex-end; gap:6px; font:700 22px/1 var(--font-display); font-variant-numeric:tabular-nums; }
-  .rowl .num .ic { width:16px; height:16px; color:var(--fs-text-2); } .rowl:hover .num, .rowl:hover .num .ic { color:var(--fs-primary); }
+  .rowl .num .ic { --m3e-icon-size:16px; color:var(--fs-text-2); } .rowl:hover .num, .rowl:hover .num .ic { color:var(--fs-primary); }
   .panel { position:sticky; top:104px; padding:28px; border-radius:var(--r-2xl); background:var(--fs-surface-2); }
   .panel .who { display:flex; gap:14px; align-items:center; } .panel .appicon { --size:60px; } .panel .who > div:last-child { min-width:0; }
   .panel h2 { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .panel .who p { margin:0; color:var(--fs-text-2); font-size:14px; }
@@ -138,15 +165,17 @@
   .split { display:flex; justify-content:space-between; margin-top:20px; font-size:14px; font-weight:600; }
   .panel .code-line { display:flex; align-items:center; justify-content:space-between; margin:22px 0; padding-top:18px; border-top:1px solid var(--fs-surface-4); color:var(--fs-text-2); font-size:14px; }
   .panel .code-line span { display:flex; align-items:center; gap:6px; } .panel .code-line b { font:700 28px/1 var(--font-display); letter-spacing:.06em; color:var(--fs-text); }
-  .panel .btn { width:100%; margin-top:10px; } .panel .btn.ghost:hover { background:var(--fs-surface-3); }
+  .panel m3e-button { display:flex; width:100%; margin-top:10px; }
 
   /* ---- Browse */
   .search { margin-top:24px; max-width:680px; }
-  .search input { height:52px; border-radius:var(--r-full); padding-left:50px;
+  .search m3e-search-bar { --m3e-search-bar-container-color:var(--fs-surface-2); --m3e-search-bar-container-height:54px; }
+  .search m3e-search-bar input { border:0; background:none; box-shadow:none; min-height:0; padding:0; }
+  .search input.legacy { height:52px; border-radius:var(--r-full); padding-left:50px;
     background:var(--fs-surface-1) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%239AA3AE' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='9' cy='9' r='6'/%3E%3Cpath d='m14 14 4 4'/%3E%3C/svg%3E") 20px center no-repeat; }
-  .search input:focus { background-color:var(--fs-surface-2); }
+  
   .chips { display:flex; gap:8px; flex-wrap:wrap; margin:20px 0 16px; }
-  .chips .chip { height:44px; padding:0 18px; gap:10px; font-size:15px; } .chips .chip::before { content:none; } .chips .ic { width:18px; height:18px; }
+  m3e-filter-chip-set.chips { --m3e-chip-set-spacing:8px; } .chips m3e-filter-chip { --m3e-chip-container-height:44px; --m3e-chip-label-text-font-size:15px; --m3e-chip-container-shape:999px; --m3e-chip-icon-size:18px; }
   .count { color:var(--fs-text-3); font-size:13px; margin:0 0 14px; min-height:20px; }
 
   /* ---- App page */
@@ -180,10 +209,10 @@
   .bar i { display:block; height:100%; width:0; background:var(--fs-success); transition:width 700ms var(--ease-in); }
   .bar::after { content:""; flex:1; background:var(--fs-error); }
   .report { display:grid; grid-template-columns:20px minmax(0,1fr) auto; gap:2px 10px; margin-top:14px; font-size:14.5px; }
-  .report .ic { width:20px; height:20px; margin-top:1px; }
+  .report .ic { --m3e-icon-size:20px; margin-top:1px; }
   .report .when, .report .on { color:var(--fs-text-3); font-size:13px; } .report .on, .report p { grid-column:2 / -1; }
   .report p { margin:2px 0 0; white-space:pre-wrap; word-break:break-word; }
-  .btn.all { height:38px; margin-top:18px; font-size:14px; }
+  .all { margin-top:14px; margin-left:-12px; }
   .shots { display:flex; gap:14px; padding-bottom:4px; scroll-snap-type:x mandatory; }
   .shots a { flex:none; display:block; overflow:hidden; border-radius:var(--r-lg); scroll-snap-align:start; }
   .shots img { height:220px; aspect-ratio:16/9; object-fit:cover; display:block; }
@@ -198,6 +227,7 @@
 
   /* ---- Placeholders while a page loads: the shape of what's coming. */
   .sk-hero { height:400px; border-radius:var(--r-2xl); }
+  .state m3e-loading-indicator { margin-bottom:8px; }
   .sk-row { height:80px; border-radius:var(--r-lg); }
   .sk-art { aspect-ratio:16/9; border-radius:var(--r-xl); }
   .sk-line { height:12px; border-radius:6px; margin:12px 4px 0; }
@@ -229,7 +259,7 @@
     h1 { font-size:32px; } .section { margin-top:36px; }
     .brand { font-size:19px; } .brand img { width:34px; height:34px; }
     .top nav { justify-self:stretch; } .top nav a { flex:1; justify-content:center; padding:0 10px; font-size:14px; }
-    .right .post-btn { width:44px; padding:0; } .right .post-btn span { display:none; }
+    .right .post-btn { --m3e-button-small-leading-space:12px; --m3e-button-small-trailing-space:12px; } .right .post-btn span { display:none; }
     .tvnote p { width:auto; flex-wrap:wrap; gap:2px 8px; } .tvnote .ic { display:none; }
     .grid { grid-template-columns:repeat(2, minmax(0,1fr)); gap:20px 12px; } .card .banner-art { border-radius:18px; } .card b { font-size:14.5px; } .card .line { font-size:13px; }
     .banner-art .works { top:7px; right:7px; height:23px; padding:0 8px; font-size:12px; }
@@ -238,7 +268,7 @@
     .chips { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; margin-left:-16px; margin-right:-16px; padding:2px 16px; } .chips::-webkit-scrollbar { display:none; } .chips .chip { flex:none; }
     .rowl { grid-template-columns:34px 46px minmax(0,1fr) auto; gap:12px; padding:12px 14px; } .rowl .appicon { --size:46px; } .rowl .rank { font-size:24px; }
     .rowl .state-cell { grid-column:3; grid-row:2; margin-top:-8px; } .rowl .state-cell .works { height:24px; padding:0 9px; font-size:12px; } .rowl .state-cell.empty { display:none; }
-    .head { align-items:stretch; } .tabs { width:100%; } .tabs a { flex:1; justify-content:center; padding:0 10px; }
+    .head { align-items:stretch; } .periods { width:100%; --m3e-segmented-button-font-size:13px; }
     .apphero { padding:18px 20px 24px; } .apphero > .appicon { --size:150px; right:-30px; }
     .cards { grid-template-columns:minmax(0,1fr); gap:14px; } .box { padding:20px; } .box.wide { margin-top:14px; }
     .shots img { height:160px; }
@@ -249,24 +279,25 @@
 </head>
 <body>
 <script src="../js/intro.js"></script>
+<m3e-theme scheme="dark" color="#3D9BFF" motion="expressive">
 <header class="top">
   <div class="wrap">
     <a class="brand" href="#/"><img src="../sails.png" alt=""><span>Free<i>Sail</i></span></a>
     <nav id="nav" class="scroll-x" aria-label="Store">
       <span class="ind" aria-hidden="true"></span>
-      <a href="#/" data-r="home">Home</a>
-      <a href="#/browse" data-r="browse">Apps</a>
-      <a href="#/top/week" data-r="top">Charts</a>
-      <a href="#/mine" data-r="mine">My posts</a>
+      <a class="ink" href="#/" data-r="home">Home</a>
+      <a class="ink" href="#/browse" data-r="browse">Apps</a>
+      <a class="ink" href="#/top/week" data-r="top">Charts</a>
+      <a class="ink" href="#/mine" data-r="mine">My posts</a>
     </nav>
     <div class="right">
-      <a class="btn blue pill post-btn" href="../post/" aria-label="Post an app">+<span>Post</span></a>
-      <button class="btn pill" id="signin" type="button" hidden>Sign in</button>
-      <button class="btn pill" id="me" type="button" hidden title="Sign out"></button>
+      <m3e-button class="post-btn" variant="filled" href="../post/" aria-label="Post an app"><m3e-icon slot="icon" name="add" variant="rounded" filled></m3e-icon><span>Post</span></m3e-button>
+      <m3e-button id="signin" variant="tonal" hidden>Sign in</m3e-button>
+      <m3e-button id="me" variant="tonal" hidden title="Sign out"></m3e-button>
     </div>
   </div>
 </header>
-<div class="tvnote"><div class="wrap"><p><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h5v2h8v-2h5c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 14H3V5h18z"/></svg>
+<div class="tvnote"><div class="wrap"><p><m3e-icon class="ic" name="tv" variant="rounded" filled></m3e-icon>
   <span><b>New to FreeSail?</b> In the Downloader app on your TV, enter <b>4644450</b>.</span> <a href="../">How to install</a></p></div></div>
 
 <main><div class="wrap" id="view" aria-live="polite" aria-busy="true"></div></main>
@@ -275,6 +306,8 @@
   FreeSail is a community app store for Android TV and Google TV. It lists and installs apps; it doesn't host or stream any videos, films or TV.
   Apps are posted by people, not checked by Google. <a href="https://github.com/gitzero-io/FreeSail">Source on GitHub</a>
 </div></footer>
+
+</m3e-theme>
 
 <script src="../js/ui.js"></script>
 <script src="../js/session.js"></script>
@@ -340,7 +373,24 @@ function img(u) {
   if (i >= 0) return API + u.slice(i);
   return /^https:\/\//.test(u) ? u : "";
 }
-var ic = FSUI.icon;
+// Icons are Material Symbols (rounded, filled), as on the TV.
+var ICON = { star:"star", heart:"favorite", trend:"trending_up", category:"category", chart:"leaderboard", check:"check_circle", broken:"error",
+  back:"arrow_back", forward:"arrow_forward", share:"share", code:"tag", apps:"apps", movie:"movie", music:"music_note", game:"sports_esports",
+  livetv:"live_tv", globe:"public", shield:"shield", home:"home", tools:"build", kids:"mood", photos:"photo_library", verified:"verified",
+  tv:"tv", info:"info", clock:"schedule", pause:"pause", play:"play_arrow", add:"add", search:"search" };
+function ic(name, slot) { return h("m3e-icon", { class: "ic", name: ICON[name], variant: "rounded", filled: "", slot: slot || null, "aria-hidden": "true" }); }
+// An M3E button: kind is filled, tonal, outlined or text. o: href, icon, trailing, onclick, size, label (accessible name), title.
+function btn(kind, text, o) {
+  o = o || {};
+  return h("m3e-button", { variant: kind, href: o.href || null, size: o.size || null, title: o.title || null, "aria-label": o.label || null, class: o.cls || null, onclick: o.onclick || null },
+    o.icon ? ic(o.icon, "icon") : null, text, o.trailing ? ic(o.trailing, "trailing-icon") : null);
+}
+// State layer, ripple and focus ring for one of our own links.
+function ink(el) {
+  el.classList.add("ink");
+  el.appendChild(h("m3e-state-layer")); el.appendChild(h("m3e-ripple")); el.appendChild(h("m3e-focus-ring"));
+  return el;
+}
 // The TV app's tile colours, picked from the name the same way (ui/Components.kt, tileColors).
 var TINTS = ["59,130,246", "99,102,241", "139,92,246", "14,165,233", "2,132,199", "100,116,139", "71,85,105"];
 function tint(name) {
@@ -403,10 +453,10 @@ function worksChip(pct, short) {
 function likes(n, delta) { return h("span", { class: "likes" }, ic("heart"), h("span", { class: "n", "aria-label": count(n) + (n === 1 ? " like" : " likes"), text: (delta ? "+" : "") + count(n) })); }
 function shareButton(a, cls) {
   var url = new URL("../a/?c=" + a.short_code, location.href).href;
-  return h("button", { class: "btn " + cls, type: "button", onclick: function () {
+  return btn(cls === "ghost" ? "outlined" : "tonal", "Share", { icon: "share", onclick: function () {
     if (navigator.share) navigator.share({ title: a.name, text: a.name + " on FreeSail: type code " + a.short_code + " on your TV.", url: url }).catch(function () {});
     else if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { FSUI.toast("Link copied"); });
-  } }, ic("share"), "Share");
+  } });
 }
 function copyCode(a) { if (navigator.clipboard) navigator.clipboard.writeText(a.short_code).then(function () { FSUI.toast("Code copied"); }); }
 // Fills a working/broken bar once it's on screen.
@@ -436,13 +486,14 @@ function loadAll() {
 function tile(a, week) {
   var b = bannerArt(a), chip = worksChip(a.working_pct, true);
   if (chip) b.appendChild(chip);
+  b.appendChild(h("m3e-state-layer")); b.appendChild(h("m3e-ripple"));
   return h("a", { class: "card", href: "#/app/" + a.short_code }, b,
     h("div", { class: "text" }, h("b", { text: a.name }),
       h("div", { class: "line" }, h("span", { class: "dev", text: a.developer_name || "" }), likes(week ? a.period_likes : a.like_count, week))));
 }
 function grid(list, week) { return h("div", { class: "grid" }, list.map(function (a) { return tile(a, week); })); }
 function section(icon, title, href, more) {
-  return h("div", { class: "section" }, h("h2", null, ic(icon), title), href ? h("a", { class: "more", href: href }, more, ic("forward")) : null);
+  return h("div", { class: "section" }, h("h2", null, ic(icon), title), href ? btn("text", more, { href: href, trailing: "forward" }) : null);
 }
 // Empty, error and "not found" pages share one shape: icon, title, a line, actions.
 function state(icon, title, text, actions, kind) {
@@ -451,7 +502,7 @@ function state(icon, title, text, actions, kind) {
     text ? h("p", { text: text }) : null, actions && actions.length ? h("div", { class: "actions" }, actions) : null);
 }
 function failed(retry) {
-  var b = h("button", { class: "btn primary", type: "button", text: "Try again", onclick: function () { b.setAttribute("aria-busy", "true"); retry(); } });
+  var b = btn("filled", "Try again", { onclick: function () { b.loading = true; retry(); } });
   return state("!", "Couldn't reach FreeSail", "Check your connection and try again.", [b], "error");
 }
 // Placeholders in the shape of what's loading.
@@ -512,7 +563,7 @@ function carousel(list, week) {
         h("p", { class: "lead", text: a.description || a.developer_name || "" }),
         worksChip(a.working_pct),
         h("div", { class: "acts" },
-          h("a", { class: "btn primary", href: "#/app/" + a.short_code, "aria-label": "See " + a.name }, ic("info"), "See the app"),
+          btn("filled", "See the app", { href: "#/app/" + a.short_code, label: "See " + a.name, icon: "info", size: "medium" }),
           h("span", { class: "stat" }, ic("heart"), h("span", { "aria-label": count(a.like_count) + " likes", text: count(a.like_count) })),
           h("span", { class: "plain" }, ic("code"), h("b", { "aria-label": "Code " + a.short_code, text: a.short_code })))),
       h("a", { class: "art-wrap", href: "#/app/" + a.short_code, tabindex: "-1", "aria-hidden": "true" }, bannerArt(a, i === 0), img(a.cover_url) ? appIcon(a.icon_url, a.name, i === 0) : null));
@@ -520,7 +571,7 @@ function carousel(list, week) {
     return el;
   });
   var dots = list.map(function (a, i) { return h("button", { type: "button", "aria-label": a.name, onclick: function () { show(i); } }, h("i")); });
-  var stop = h("button", { type: "button", onclick: function () { paused = !paused; label(); wait(); } });
+  var stop = h("m3e-icon-button", { size: "extra-small", onclick: function () { paused = !paused; label(); wait(); } });
   function label() { stop.textContent = ""; stop.appendChild(ic(paused ? "play" : "pause")); stop.setAttribute("aria-label", paused ? "Play" : "Pause"); }
   function show(i) {
     at = (i + list.length) % list.length;
@@ -556,7 +607,7 @@ function home(n) {
     var week = r[0].filter(function (x) { return x.period_likes > 0; });
     var top = week.length ? week : r[1], timed = !!week.length;
     var fresh = r[2].slice().sort(function (a, b) { return Date.parse(b.listed_at || 0) - Date.parse(a.listed_at || 0); }).slice(0, 8);
-    if (!top[0]) { put(n, state("⛵", "No apps yet", "Be the first to post one.", [h("a", { class: "btn primary", href: "../post/", text: "Post an app" })])); return; }
+    if (!top[0]) { put(n, state("⛵", "No apps yet", "Be the first to post one.", [btn("filled", "Post an app", { href: "../post/" })])); return; }
     var featured = top.slice(0, 5).map(function (x) {
       var full = r[2].filter(function (a) { return a.short_code === x.short_code; })[0];
       return Object.assign({}, x, { description: full && full.description });
@@ -568,8 +619,8 @@ function home(n) {
       grid(top.slice(0, 8), timed),
       section("category", "Categories"),
       h("div", { class: "cats" }, cats.map(function (c) {
-        return h("a", { class: "cat lift", href: "#/browse?" + new URLSearchParams({ cat: c[0][0] }) }, h("span", { class: "round" }, ic(c[0][2])),
-          h("div", null, h("b", { text: c[0][0] }), h("span", { class: "n", text: c[1] === 1 ? "1 app" : c[1] + " apps" }))); })),
+        return ink(h("a", { class: "cat", href: "#/browse?" + new URLSearchParams({ cat: c[0][0] }) }, h("span", { class: "round" }, ic(c[0][2])),
+          h("div", null, h("b", { text: c[0][0] }), h("span", { class: "n", text: c[1] === 1 ? "1 app" : c[1] + " apps" })))); })),
       section("clock", "Just added", "#/browse", "All " + r[2].length + " apps"),
       grid(fresh)));
   }).catch(function () { put(n, failed(route)); });
@@ -580,8 +631,10 @@ function leaderboard(n, period) {
   if (!PERIODS.some(function (p) { return p[0] === period; })) period = "week";
   var head = h("div", { class: "head" },
     h("div", null, h("h1", { class: "page" }, ic("chart"), "Charts"), h("p", { class: "sub", text: period === "rising" ? "New apps people are liking fast" : "Ranked by likes" })),
-    h("nav", { class: "tabs scroll-x", "aria-label": "Period" }, PERIODS.map(function (p) {
-      return h("a", { href: "#/top/" + p[0], class: p[0] === period ? "on" : "", "aria-current": p[0] === period ? "page" : null, text: p[1] }); })));
+    h("m3e-segmented-button", { class: "periods", "hide-selection-indicator": "", "aria-label": "Period", onchange: function () {
+      var on = Array.prototype.filter.call(this.children, function (s) { return s.checked; })[0];
+      if (on && on.value !== period) location.hash = "#/top/" + on.value; } }, PERIODS.map(function (p) {
+      return h("m3e-button-segment", { value: p[0], checked: p[0] === period ? "" : null, text: p[1] }); })));
   put(n, h("div", null, head, skRows(8)));
   rest("/rest/v1/rpc/leaderboard", { p_period: period, p_limit: 50 }).then(function (rows) {
     var timed = period === "week" || period === "month";
@@ -600,34 +653,38 @@ function leaderboard(n, period) {
         h("div", { class: "up" }, ic("heart"), h("span", null, x.like_count === 1 ? "like" : "likes", timed ? " · " : null, timed ? h("b", { text: "+" + count(x.period_likes) + " " + name }) : null)),
         pct == null ? h("p", { class: "quiet", text: "Not enough reports yet" }) : [h("div", { class: "split" }, h("span", { class: "good", text: "Working " + Math.floor(pct) + "%" }), h("span", { class: "bad", text: "Broken " + (100 - Math.floor(pct)) + "%" })), splitBar(pct)],
         h("div", { class: "code-line" }, h("span", null, ic("code"), "Short code"), h("b", { text: x.short_code })),
-        h("a", { class: "btn primary", href: "#/app/" + x.short_code }, ic("info"), "See the app"), shareButton(x, "ghost")
+        btn("filled", "See the app", { href: "#/app/" + x.short_code, icon: "info" }), shareButton(x, "ghost")
       ].forEach(function (c) { (Array.isArray(c) ? c : [c]).forEach(function (e) { panel.appendChild(e); }); });
     }
     var first, body = rows.length ? h("div", { class: "charts" }, h("div", { class: "rows" }, rows.map(function (x) {
-      var el = h("a", { class: "rowl lift", href: "#/app/" + x.short_code, onmouseenter: function () { pick(x, el); }, onfocus: function () { pick(x, el); } },
+      var el = h("a", { class: "rowl", href: "#/app/" + x.short_code, onmouseenter: function () { pick(x, el); }, onfocus: function () { pick(x, el); } },
         h("div", { class: "rank", text: (x.rank < 10 ? "0" : "") + x.rank }), appIcon(x.icon_url, x.name),
         h("div", { style: "min-width:0" }, h("b", { text: x.name }), h("div", { class: "dev", text: x.developer_name || "" })),
         h("div", { class: "state-cell" + (x.working_pct == null ? " empty" : "") }, worksChip(x.working_pct) || h("span", { class: "quiet", style: "font-size:14px", text: "No reports" })),
         h("div", { class: "num" }, ic("heart"), h("span", { "aria-label": count(timed ? x.period_likes : x.like_count) + " likes", text: (timed ? "+" : "") + count(timed ? x.period_likes : x.like_count) })));
+      ink(el);
       if (!first) { first = el; pick(x, el); }
       return el;
     })), panel) : state("♡", timed ? "No likes this " + period + " yet" : "Nothing here yet", "Like apps on your TV and they'll show up here.",
-      timed ? [h("a", { class: "btn", href: "#/top/all", text: "See all-time" })] : null);
+      timed ? [btn("tonal", "See all-time", { href: "#/top/all" })] : null);
     put(n, h("div", null, head, body));
   }).catch(function () { put(n, h("div", null, head, failed(route))); });
 }
 
 function browse(n, params) {
   var q = params.get("q") || "", tag = params.get("tag") || "", cat = params.get("cat") || "";
-  var input = h("input", { type: "search", placeholder: "Search apps", value: q, "aria-label": "Search apps", autocomplete: "off" });
-  var chips = h("div", { class: "chips" }, [["", null, "apps"]].concat(CATS).map(function (c) {
+  var input = h("input", { slot: "input", type: "search", placeholder: "Search apps", value: q, "aria-label": "Search apps", autocomplete: "off" });
+  var bar = h("m3e-search-bar", { clearable: "" }, ic("search", "leading"), input);
+  bar.addEventListener("clear", function () { input.value = ""; input.oninput(); });
+  var chips = h("m3e-filter-chip-set", { class: "chips", "hide-selection-indicator": "", "aria-label": "Category", onchange: function () {
+      var on = Array.prototype.filter.call(chips.children, function (c) { return c.selected; })[0];
+      cat = on ? on.value : ""; tag = ""; go(); } }, [["", null, "apps"]].concat(CATS).map(function (c) {
     var t = c[0], label = h("span", { text: t || "All" });
     if (t) loadAll().then(function (apps) {
       var many = apps.filter(function (a) { return inCat(a, t); }).length;
       label.textContent = t + " · " + many; chip.hidden = !many && t !== cat;
     }).catch(function () {});
-    var chip = h("button", { type: "button", class: "chip", "aria-pressed": String(t === cat && (!!t || !tag)), onclick: function () {
-      cat = cat === t ? "" : t; tag = ""; go(); } }, ic(c[2]), label);
+    var chip = h("m3e-filter-chip", { value: t, selected: t === cat && (!!t || !tag) ? "" : null }, ic(c[2], "icon"), label);
     return chip;
   }));
   var results = h("div", null, skGrid(8));
@@ -648,14 +705,14 @@ function browse(n, params) {
       counter.textContent = !list.length ? "" : list.length === 1 ? "1 app" : list.length + " apps";
       var filtered = q || tag || cat;
       // On phones the filters are one scrolling row: bring the chosen one into it.
-      var on = cat && chips.querySelector("[aria-pressed=true]");
+      var on = cat && chips.querySelector("[selected]");
       if (on) chips.scrollLeft += on.getBoundingClientRect().left - chips.getBoundingClientRect().left - 16;
       results.appendChild(list.length ? grid(list) : state("⌕", "No apps match", (q ? "Nothing for “" + q + "”" : "Nothing") + (tag ? " tagged " + tag : "") + (cat ? " in " + cat : "") + ".",
-        filtered ? [h("a", { class: "btn", href: "#/browse", text: "Clear search" })] : null));
+        filtered ? [btn("tonal", "Clear search", { href: "#/browse" })] : null));
     }).catch(function () { results.textContent = ""; results.appendChild(failed(draw)); });
   }
   put(n, h("div", null, h("h1", { class: "page" }, ic("apps"), "Apps"), h("p", { class: "sub", text: "Every app on FreeSail. Search by name, developer or code." }),
-    h("div", { class: "search" }, input), chips, counter, results));
+    h("div", { class: "search" }, bar), chips, counter, results));
   draw();
   if (!matchMedia("(pointer:coarse)").matches) input.focus();
 }
@@ -678,12 +735,12 @@ function appPage(n, code) {
     put(n, h("div", null,
       h("div", { class: "apphero" }, appIcon(a.icon_url, a.name, true),
         h("div", { class: "copy" },
-          h("a", { class: "back", href: "#/browse" }, ic("back"), "All apps"),
+          btn("tonal", "All apps", { href: "#/browse", icon: "back" }),
           (a.tags || []).length ? h("div", { class: "tags" }, a.tags.map(function (t, i) { return [i ? h("span", { "aria-hidden": "true", text: "·" }) : null, h("a", { href: "#/browse?tag=" + encodeURIComponent(t), text: t })]; }).reduce(function (x, y) { return x.concat(y); }, [])) : null,
           h("h1", { text: a.name }), a.developer_name ? h("div", { class: "by", text: "By " + a.developer_name }) : null,
           h("p", { class: "lead", text: a.description || "" }),
           h("div", { class: "acts" },
-            h("button", { class: "btn primary", type: "button", title: "Copy code", "aria-label": "Copy code " + a.short_code, onclick: function () { copyCode(a); } }, ic("code"), "Code " + a.short_code),
+            btn("filled", "Code " + a.short_code, { title: "Copy code", label: "Copy code " + a.short_code, icon: "code", size: "medium", onclick: function () { copyCode(a); } }),
             h("span", { class: "stat" }, ic("heart"), count(a.like_count) + (a.like_count === 1 ? " like" : " likes")),
             shareButton(a, "ghost")))),
       h("div", { class: "cards" },
@@ -702,7 +759,7 @@ function appPage(n, code) {
               h("span", { class: "on", text: [x.android_sdk ? "Android " + (ANDROID[x.android_sdk] || x.android_sdk) : "", x.version_name ? "v" + x.version_name : ""].filter(Boolean).join(" · ") }),
               x.note ? h("p", { text: x.note }) : null);
           }),
-          reports.length > 3 ? h("button", { class: "btn all", type: "button", text: "Show all " + reports.length + " reports", onclick: function () {
+          reports.length > 3 ? btn("text", "Show all " + reports.length + " reports", { cls: "all", onclick: function () {
             var box = this.parentNode; Array.prototype.forEach.call(box.querySelectorAll(".report[hidden]"), function (e) { e.hidden = false; }); this.remove(); } }) : null),
         h("div", { class: "box" },
           h("h2", null, ic("info"), "Details"),
@@ -720,7 +777,7 @@ function appPage(n, code) {
 }
 function missing() {
   return state("?", "Not available", "There's no live app with that code. It may have been removed, or it's still being reviewed.",
-    [h("a", { class: "btn primary", href: "#/browse", text: "Browse apps" })]);
+    [btn("filled", "Browse apps", { href: "#/browse" })]);
 }
 
 var STATUS = { review: "In review", live: "Live", rejected: "Not accepted", removed: "Removed" };
@@ -737,13 +794,13 @@ function rejectionText(list) {
 }
 function mine(n) {
   if (!FS.user()) {
-    var signBtn = h("button", { class: "btn primary", type: "button", text: "Sign in with GitHub", onclick: function () { signBtn.setAttribute("aria-busy", "true"); FS.signIn(); } });
+    var signBtn = btn("filled", "Sign in with GitHub", { onclick: function () { signBtn.loading = true; FS.signIn(); } });
     put(n, h("div", null, state("⛵", "My posts", "Sign in with GitHub to post apps from the web and see how your posts are doing.", [signBtn]),
       h("p", { class: "quiet", style: "text-align:center;margin-top:-40px;font-size:13px", text: "Apps posted from a TV show up on that TV, under My apps." })));
     return;
   }
   var head = h("div", { class: "head" }, h("div", null, h("h1", { class: "page", text: "My posts" }), h("p", { class: "sub", text: "Apps you posted while signed in as " + FS.user().name + "." })),
-    h("a", { class: "btn primary", href: "../post/", text: "+ Post an app" }));
+    btn("filled", "Post an app", { href: "../post/", icon: "add" }));
   put(n, h("div", null, head, skRows(4)));
   var sel = "id,status,kind,review_reasons,rejection_reasons,created_at,app:apps(name,short_code,icon_url,status)";
   rest("/rest/v1/posts?select=" + encodeURIComponent(sel) + "&status=neq.draft&order=created_at.desc&limit=100", null, true).then(function (rows) {
@@ -755,8 +812,8 @@ function mine(n) {
         h("div", { style: "min-width:0" }, h("b", { text: (a.name || "An app") + (p.kind === "update" ? " (update)" : "") }),
           h("div", { class: "why", text: [why, ago(p.created_at)].filter(Boolean).join(" · ") })),
         h("span", { class: "status s-" + st, text: STATUS[st] || st })];
-      return st === "live" && a.short_code ? h("a", { class: "post lift", href: "#/app/" + a.short_code }, inner) : h("div", { class: "post" }, inner);
-    })) : state("⛵", "Nothing posted yet", "You haven't posted anything from the web yet.", [h("a", { class: "btn primary", href: "../post/", text: "Post an app" })]);
+      return st === "live" && a.short_code ? ink(h("a", { class: "post", href: "#/app/" + a.short_code }, inner)) : h("div", { class: "post" }, inner);
+    })) : state("⛵", "Nothing posted yet", "You haven't posted anything from the web yet.", [btn("filled", "Post an app", { href: "../post/" })]);
     put(n, h("div", null, head, body));
   }).catch(function () { put(n, h("div", null, head, failed(route))); });
 }
