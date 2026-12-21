@@ -5,6 +5,7 @@
 (function () {
   var bar, timer;
   function toast(text) {
+    if (window.M3eSnackbar) { window.M3eSnackbar.open(text); return; }   // pages with M3E (the store)
     if (!bar) {
       bar = document.createElement("div");
       bar.className = "snackbar";
