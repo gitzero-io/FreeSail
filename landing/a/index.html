@@ -138,7 +138,7 @@ function render(a) {
   $("likes").textContent = "♥ " + count(a.like_count || 0) + " likes";
   var w = $("work");
   if (a.working_pct == null) { w.textContent = "Not enough reports yet"; w.className = "quiet"; }
-  else { var p = Math.round(a.working_pct); w.textContent = "● " + p + "% working"; w.className = p >= 70 ? "working" : "broken"; }
+  else { var p = Math.round(a.working_pct); w.textContent = "● " + p + "% working"; w.className = p >= 50 ? "working" : "broken"; }
   $("desc").textContent = a.description || "";
   (a.tags || []).slice(0, 3).forEach(function (t) { var s = document.createElement("span"); s.textContent = t; $("tags").appendChild(s); });
   (a.preview_urls || []).map(img).filter(Boolean).slice(0, 6).forEach(function (u) {

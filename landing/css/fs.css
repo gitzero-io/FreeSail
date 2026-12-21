@@ -1,7 +1,7 @@
 /*
  * FreeSail web design system: tokens, base styles, shared components and motion.
- * Material 3 principles (tonal surfaces, state layers, emphasized easing) in FreeSail's
- * own dark look: the TV app's blue, Space Grotesk headings, quiet translucent surfaces.
+ * The same look as the TV app (tv-app/.../ui/Theme.kt): opaque tonal surfaces instead of
+ * grey outlines, round pills and large corners, Space Grotesk headings, Inter text.
  *
  * Every page links this first; a page's own <style> holds only its layout.
  * The TV download page (../index.html) is sized for TV browsers and doesn't use it.
@@ -14,42 +14,51 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: "Inter";
+  src: url("../fonts/inter.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
 :root {
   color-scheme: dark;
 
   /* ---- Color. One accent (FreeSail blue); depth comes from tone, not more colors. */
   --fs-bg: #0B0D11;
-  --fs-surface-1: rgba(255,255,255,.04);   /* cards, rows */
-  --fs-surface-2: rgba(255,255,255,.06);   /* controls, raised cards */
-  --fs-surface-3: rgba(255,255,255,.09);   /* hovered */
-  --fs-surface-4: rgba(255,255,255,.12);   /* pressed, selected neutral */
-  --fs-panel: #12151B;                     /* opaque surface: header, dialogs, snackbar */
-  --fs-art: #151922;                       /* behind images while they load */
+  --fs-surface-1: #141A24;                 /* cards, rows */
+  --fs-surface-2: #1D2533;                 /* controls, raised cards */
+  --fs-surface-3: #273143;                 /* hovered */
+  --fs-surface-4: #323E54;                 /* pressed, tracks */
+  --fs-panel: #141A24;                     /* header, dialogs */
+  --fs-art: #1D2533;                       /* behind images while they load */
 
-  --fs-outline-faint: rgba(255,255,255,.07);
-  --fs-outline: rgba(255,255,255,.10);
-  --fs-outline-strong: rgba(255,255,255,.18);
+  --fs-outline-faint: transparent;         /* cards are told apart by tone */
+  --fs-outline: #232B38;
+  --fs-outline-strong: #475366;
 
   --fs-text: #E8EAED;
+  --fs-text-nav: #C4CAD4;                  /* idle navigation, lead copy */
   --fs-text-2: #9AA3AE;                    /* body copy, secondary */
-  --fs-text-3: #7C8592;                    /* metadata, captions (4.9:1 on bg) */
+  --fs-text-3: #8F99A8;                    /* metadata, captions */
   --fs-text-disabled: rgba(232,234,237,.38);
 
   --fs-primary: #3D9BFF;
   --fs-primary-hover: #5AABFF;
   --fs-on-primary: #04172E;
-  --fs-primary-container: rgba(61,155,255,.16);
-  --fs-primary-container-hover: rgba(61,155,255,.24);
-  --fs-on-primary-container: #CFE5FF;
+  --fs-primary-container: #0F3561;
+  --fs-primary-container-hover: #16457B;
+  --fs-on-primary-container: #C7E2FF;
 
-  --fs-success: #2BD67B;  --fs-success-container: rgba(43,214,123,.13);
-  --fs-warning: #F5B740;  --fs-warning-container: rgba(245,183,64,.13);
-  --fs-error:   #F2555A;  --fs-error-container:   rgba(242,85,90,.13);
+  /* Green and red mean "works" and "broken". */
+  --fs-success: #2BD67B;  --fs-success-container: #103322;
+  --fs-warning: #F5A623;  --fs-warning-container: #38270B;
+  --fs-error:   #F2555A;  --fs-error-container:   #3C1619;
 
   --fs-focus: #8CC4FF;                     /* keyboard focus ring */
 
-  /* ---- Shape. Controls 12, rows 16, cards 20, feature panels 24; pills fully round. */
-  --r-xs: 6px; --r-sm: 10px; --r-md: 12px; --r-lg: 16px; --r-xl: 20px; --r-2xl: 24px; --r-full: 999px;
+  /* ---- Shape. Fields 16, rows 20, cards 24, feature panels 28; buttons and pills fully round. */
+  --r-xs: 6px; --r-sm: 10px; --r-md: 16px; --r-lg: 20px; --r-xl: 24px; --r-2xl: 28px; --r-full: 999px;
 
   /* ---- Spacing: a 4px grid. */
   --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 20px; --s-6: 24px; --s-8: 32px; --s-10: 40px; --s-12: 48px;
@@ -95,20 +104,20 @@ h2 { line-height: 1.2; letter-spacing: -.01em; }
 /* ---- Buttons. Filled (.primary/.blue), tonal (default), outlined (.ghost). */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2);
-  height: 44px; padding: 0 var(--s-5); border-radius: var(--r-md);
-  border: 1px solid var(--fs-outline); background: var(--fs-surface-2); color: var(--fs-text);
+  height: 46px; padding: 0 var(--s-6); border-radius: var(--r-full);
+  border: 1px solid transparent; background: var(--fs-surface-2); color: var(--fs-text);
   font: 600 15px/1 var(--font-body); text-decoration: none; white-space: nowrap; user-select: none;
   transition: background-color var(--d-2) var(--ease), border-color var(--d-2) var(--ease), color var(--d-2) var(--ease),
               box-shadow var(--d-2) var(--ease), transform var(--d-1) var(--ease), opacity var(--d-2) var(--ease);
 }
-.btn:hover { background: var(--fs-surface-3); border-color: var(--fs-outline-strong); }
+.btn:hover { background: var(--fs-surface-3); }
 .btn:active { transform: scale(.98); background: var(--fs-surface-4); }
 .btn.primary, .btn.blue { background: var(--fs-primary); border-color: var(--fs-primary); color: var(--fs-on-primary); font-weight: 700; }
 .btn.primary:hover, .btn.blue:hover { background: var(--fs-primary-hover); border-color: var(--fs-primary-hover); box-shadow: var(--e-1); }
 .btn.primary:active, .btn.blue:active { background: var(--fs-primary); box-shadow: none; }
-.btn.ghost { background: transparent; }
-.btn.ghost:hover { background: var(--fs-surface-2); }
-.btn.lg { height: 52px; border-radius: 14px; font-size: 16px; padding: 0 var(--s-6); }
+.btn.ghost { background: transparent; border-color: var(--fs-outline-strong); color: var(--fs-text-nav); }
+.btn.ghost:hover { background: var(--fs-surface-2); color: var(--fs-text); }
+.btn.lg { height: 54px; font-size: 16px; padding: 0 var(--s-6); }
 .btn.block { display: flex; width: 100%; }
 .btn:disabled, .btn[aria-disabled="true"] { opacity: .45; cursor: default; pointer-events: none; box-shadow: none; }
 /* Loading: the label steps aside for a small spinner; the button keeps its size. */
@@ -141,12 +150,12 @@ h2 { line-height: 1.2; letter-spacing: -.01em; }
 /* ---- Chips: filter and choice. Selected = tonal blue with a check. */
 .chip {
   display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: var(--r-full);
-  border: 1px solid var(--fs-outline-strong); background: transparent; color: var(--fs-text-2); font-size: 14px; font-weight: 500;
+  border: 1px solid transparent; background: var(--fs-surface-1); color: var(--fs-text-nav); font-size: 14px; font-weight: 500;
   transition: background-color var(--d-2) var(--ease), border-color var(--d-2) var(--ease), color var(--d-2) var(--ease), transform var(--d-1) var(--ease);
 }
 .chip:hover { background: var(--fs-surface-2); color: var(--fs-text); }
 .chip:active { transform: scale(.97); }
-.chip.on, .chip[aria-pressed="true"] { background: var(--fs-primary-container); border-color: rgba(61,155,255,.45); color: var(--fs-on-primary-container); font-weight: 600; }
+.chip.on, .chip[aria-pressed="true"] { background: var(--fs-primary-container); color: var(--fs-on-primary-container); font-weight: 600; }
 .chip.on::before, .chip[aria-pressed="true"]::before { content: "✓"; font-size: 12px; font-weight: 700; color: var(--fs-primary); }
 .chip.on:hover, .chip[aria-pressed="true"]:hover { background: var(--fs-primary-container-hover); }
 
@@ -162,13 +171,16 @@ a.tag:hover { background: var(--fs-primary-container-hover); }
 
 /* Clickable cards lift a little and brighten; artwork scales very slightly. */
 .lift { transition: background-color var(--d-2) var(--ease), border-color var(--d-2) var(--ease), box-shadow var(--d-2) var(--ease), transform var(--d-2) var(--ease); }
-.lift:hover { background: var(--fs-surface-3); border-color: var(--fs-outline-strong); box-shadow: var(--e-2); transform: translateY(-2px); }
+.lift:hover { background: var(--fs-surface-2); box-shadow: var(--e-2); transform: translateY(-2px); }
 .lift:active { transform: translateY(0) scale(.99); box-shadow: var(--e-1); transition-duration: var(--d-1); }
 .lift .art { transition: transform var(--d-3) var(--ease); }
 .lift:hover .art { transform: scale(1.04); }
 
 /* Touch screens have no hover: a tap shouldn't leave a card lifted. */
 @media (hover: none) { .lift:hover { transform: none; box-shadow: none; } .lift:hover .art { transform: none; } }
+
+/* Icons (ui.js: FSUI.icon) take the text colour. */
+.ic { width: 1.25em; height: 1.25em; fill: currentColor; flex: none; display: block; }
 
 /* Artwork fades in as it loads (ui.js marks it ready), instead of popping. */
 img.art { background: var(--fs-art); opacity: 0; transition: opacity var(--d-3) var(--ease), transform var(--d-3) var(--ease); }
