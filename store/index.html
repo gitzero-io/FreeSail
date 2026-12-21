@@ -452,7 +452,7 @@ function worksChip(pct, short) {
 }
 function likes(n, delta) { return h("span", { class: "likes" }, ic("heart"), h("span", { class: "n", "aria-label": count(n) + (n === 1 ? " like" : " likes"), text: (delta ? "+" : "") + count(n) })); }
 function shareButton(a, cls) {
-  var url = new URL("../a/?c=" + a.short_code, location.href).href;
+  var url = new URL("../a/" + a.short_code + "/", location.href).href;   // the app's page with its rich link preview
   return btn(cls === "ghost" ? "outlined" : "tonal", "Share", { icon: "share", onclick: function () {
     if (navigator.share) navigator.share({ title: a.name, text: a.name + " on FreeSail: type code " + a.short_code + " on your TV.", url: url }).catch(function () {});
     else if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { FSUI.toast("Link copied"); });

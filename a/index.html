@@ -4,12 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
+<!-- share-meta -->
 <title>An app on FreeSail</title>
 <meta name="description" content="Get this app on your Android TV or Google TV with FreeSail.">
 <meta property="og:title" content="An app on FreeSail">
 <meta property="og:description" content="Install it on your Android TV or Google TV with a short code.">
 <meta property="og:image" content="https://gitzero-io.github.io/FreeSail/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
+<!-- /share-meta -->
+<!-- Each live app also has a copy of this page at a/<code>/ with its own preview
+     tags and card (scripts/share/build.mjs, run on gh-pages). -->
 <link rel="stylesheet" href="../css/fs.css">
 <style>
   /* Page layout. Tokens, buttons, fields, chips, states and motion: ../css/fs.css */
@@ -97,7 +101,9 @@ if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && q.get("api")) { API 
 API = API.replace(/\/$/, "");
 
 // Only well-formed values are used; anything else is ignored.
-var CODE = /^\d{5,7}$/.test(q.get("c") || "") ? q.get("c") : null;
+// The code is in the path (a/12345/, an app's own share page) or, in older links, ?c=12345.
+var PATH = location.pathname.match(/\/a\/(\d{5,7})\/?$/);
+var CODE = PATH ? PATH[1] : /^\d{5,7}$/.test(q.get("c") || "") ? q.get("c") : null;
 var REF = /^[0-9a-f]{10}$/.test(q.get("ref") || "") ? q.get("ref") : null;
 
 var $ = function (id) { return document.getElementById(id); };
@@ -113,11 +119,11 @@ function img(u) {
 }
 function count(n) { return n >= 10000 ? Math.round(n / 1000) + "k" : n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, "") + "k" : String(n); }
 
-// The link people pass on: this page with the code and the sharer's referral code,
-// never the localhost testing parameters.
+// The link people pass on: the app's own share page (a/<code>/, which has the rich
+// link preview) with the sharer's referral code, never the localhost testing parameters.
 function shareUrl() {
-  var base = location.origin + location.pathname;
-  return base + "?c=" + CODE + (REF ? "&ref=" + REF : "");
+  var base = location.origin + location.pathname.replace(/\d{5,7}\/?$/, "");
+  return base + CODE + "/" + (REF ? "?ref=" + REF : "");
 }
 
 function rest(path, body) {
