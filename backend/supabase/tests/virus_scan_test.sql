@@ -65,7 +65,7 @@ select throws_ok(pg_temp.approve('zebra'), 'P0001', 'scan_not_finished', 'an uns
 
 select public.record_scan((pg_temp.post('zebra')).version_id, 'clean', 0);
 select ok(not 'malware_scan_pending' = any((pg_temp.post('zebra')).review_reasons), 'a clean scan clears the pending reason');
-select lives_ok(pg_temp.approve('zebra'), 'and the post can be approved');
+select is((pg_temp.post('zebra')).status, 'live', 'and the post goes live by itself');
 
 select public.record_scan((pg_temp.post('quartz')).version_id, 'flagged', 9);
 select ok('malware_flagged:9' = any((pg_temp.post('quartz')).review_reasons), 'a flagged scan tells the reviewer');
@@ -73,7 +73,7 @@ select throws_ok(pg_temp.approve('quartz'), 'P0001', 'malware_flagged', 'and can
 
 select public.record_scan((pg_temp.post('mango')).version_id, 'unknown', 2);
 select ok('scanner_hits:2' = any((pg_temp.post('mango')).review_reasons), 'a couple of hits are shown to the reviewer');
-select lives_ok(pg_temp.approve('mango'), 'who may still approve');
+select is((pg_temp.post('mango')).status, 'live', 'but do not hold the post');
 
 select ok(not has_function_privilege('authenticated', 'public.record_scan(uuid, public.scan_status, int)', 'execute'),
   'users cannot record scan results');

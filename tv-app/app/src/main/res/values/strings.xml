@@ -128,7 +128,7 @@
     <string name="app_is_live">%1$s is live</string>
     <string name="sent_review">Sent for review</string>
     <string name="not_accepted">Not accepted</string>
-    <string name="review_text">%1$s goes live after a quick check by a person.</string>
+    <string name="review_text">%1$s goes live after a quick check.</string>
     <string name="phone_shows_why">Your phone shows why.</string>
     <string name="its_code">Its code</string>
     <string name="post_another">Post another app</string>
