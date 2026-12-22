@@ -1,5 +1,5 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import { checkNote, compileTerms, type FilterTerm } from "./contentFilter.ts";
+import { checkNote, checkReview, compileTerms, type FilterTerm } from "./contentFilter.ts";
 
 const compiled = compileTerms([
   { term: "free movies", category: "block", match_type: "word", reason: "free_paid_content" },
@@ -48,4 +48,19 @@ Deno.test("at most 280 characters, counting emoji as one", () => {
   assertEquals(code("a".repeat(280)), "ok");
   assertEquals(code("a".repeat(281)), "note_too_long");
   assert(checkNote("📺".repeat(280), compiled).ok);
+});
+
+Deno.test("reviews follow the same rules, with room for 500 characters", () => {
+  const review = (s: string) => {
+    const r = checkReview(s, compiled);
+    return r.ok ? "ok" : r.code;
+  };
+  assertEquals(checkReview("  Smooth,\n\nno ads ", compiled), { ok: true, review: "Smooth, no ads" });
+  assertEquals(checkReview("  ", compiled), { ok: true, review: null });
+  assertEquals(review("📺".repeat(500)), "ok");
+  assertEquals(review("a".repeat(501)), "review_too_long");
+  assertEquals(review("see www.example.org"), "review_link");
+  assertEquals(review("get FR33 M0V!ES here"), "review_blocked");
+  assertEquals(review("xxx stuff"), "review_adult");
+  assertEquals(review("Better than Netflix"), "ok");
 });

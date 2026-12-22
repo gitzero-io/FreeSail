@@ -23,6 +23,7 @@
   .pill { display:inline-flex; align-items:center; height:24px; padding:0 10px; border-radius:var(--r-full); font-size:12px; font-weight:700; }
   .pill.working { background:var(--fs-success-container); color:var(--fs-success); }
   .pill.broken { background:var(--fs-error-container); color:var(--fs-error); }
+  .pill.stars { background:var(--fs-surface-1); color:#FFC857; font-size:15px; letter-spacing:.08em; }
   .code-input { text-align:center; font:700 28px/1 var(--font-display); letter-spacing:.35em; height:64px; margin-top:22px; font-variant-numeric:tabular-nums; }
   .center { text-align:center; }
   .quote { margin:6px 0 0; padding:14px 16px; border-radius:var(--r-lg); background:var(--fs-surface-1); border:1px solid var(--fs-outline); white-space:pre-wrap; word-break:break-word; text-align:left; }
@@ -33,14 +34,14 @@
 </head>
 <body>
 <main>
-  <header><div class="brand"><img src="../sails.png" alt=""><b>Add a note</b></div></header>
+  <header><div class="brand"><img src="../sails.png" alt=""><b id="top">Add a note</b></div></header>
 
   <section id="v-busy" class="busy"><div class="spinner"></div><div id="busy-text">Connecting to your TV…</div></section>
 
   <!-- No QR link: type the TV's code -->
   <section id="v-code" hidden>
     <h1>Enter the code on your TV</h1>
-    <p class="lead">On your TV, open the app's page in FreeSail and choose <b>Add a note</b> under "Is it working?". Type the 6-digit code it shows.</p>
+    <p class="lead">On your TV, open the app's page in FreeSail and choose <b>Add a note</b> or <b>Write a review</b>. Type the 6-digit code it shows.</p>
     <input id="code" class="code-input" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000 000" aria-label="6-digit code">
     <div id="code-err" class="err center" hidden></div>
     <button class="btn primary lg block" id="code-go">Connect</button>
@@ -50,10 +51,10 @@
   <section id="v-form" hidden>
     <h1 id="f-app"></h1>
     <p class="lead"><span id="f-kind" class="pill"></span> <span id="f-device"></span></p>
-    <div class="row"><label for="note">What should others know?</label><span class="hint" id="count">0 / 280</span></div>
-    <textarea id="note" maxlength="400" placeholder="For example: works with the remote, but turn off the sound boost in its settings."></textarea>
+    <div class="row"><label for="note" id="f-label">What should others know?</label><span class="hint" id="count">0 / 280</span></div>
+    <textarea id="note" maxlength="700" placeholder="For example: works with the remote, but turn off the sound boost in its settings."></textarea>
     <div id="note-err" class="err" hidden></div>
-    <p class="hint">Shown on the app's page with your report. No links. Leave it empty and send to remove your note.</p>
+    <p class="hint" id="f-hint">Shown on the app's page with your report. No links. Leave it empty and send to remove your note.</p>
     <button class="btn primary lg block" id="send">Send</button>
   </section>
 
@@ -83,7 +84,7 @@ var KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6
   if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && q.get("api")) { API = q.get("api"); KEY = q.get("key") || KEY; }
 })();
 var FN = API.replace(/\/$/, "") + "/functions/v1/ingest/note";
-var MAX = 280;
+var MAX = 280, review = false;
 
 var $ = function (id) { return document.getElementById(id); };
 function show(v) {
@@ -114,7 +115,7 @@ function call(path, body, header) {
 function firstError(d) {
   var e = (d && d.errors && d.errors[0]) || { code: "internal", message: "Something went wrong. Try again." };
   // The server's wording is about posting; say what to do for a note.
-  if (e.code === "pairing_invalid") e.message = "This link has expired or was already used on another phone. On your TV, press Add a note again for a new code.";
+  if (e.code === "pairing_invalid") e.message = "This link has expired or was already used on another phone. On your TV, ask for a new code.";
   return e;
 }
 function lost(msg) {
@@ -127,9 +128,25 @@ var target = null;
 function fill(t) {
   target = t;
   $("f-app").textContent = t.app_name;
-  $("f-kind").textContent = t.kind === "working" ? "Works" : "Broken";
-  $("f-kind").className = "pill " + t.kind;
-  $("f-device").textContent = t.device_model ? "on " + t.device_model : "";
+  // The pairing says what it's for: a note on a report, or the text of a review.
+  review = t.kind === "review";
+  MAX = review ? 500 : 280;
+  document.title = (review ? "Write a review" : "Add a note") + " · FreeSail";
+  $("top").textContent = review ? "Write a review" : "Add a note";
+  if (review) {
+    $("f-kind").textContent = "★".repeat(t.stars) + "☆".repeat(5 - t.stars);
+    $("f-kind").setAttribute("role", "img");
+    $("f-kind").setAttribute("aria-label", t.stars + " of 5 stars");
+    $("f-kind").className = "pill stars";
+    $("f-device").textContent = "Change the stars on your TV.";
+    $("f-label").textContent = "What do you think of it?";
+    $("note").placeholder = "For example: easy to use with the remote, and it starts quickly.";
+    $("f-hint").textContent = "Shown to everyone on the app's page, without your name. No links. Leave it empty and send to remove your review; your stars stay.";
+  } else {
+    $("f-kind").textContent = t.kind === "working" ? "Works" : "Broken";
+    $("f-kind").className = "pill " + t.kind;
+    $("f-device").textContent = t.device_model ? "on " + t.device_model : "";
+  }
   $("note").value = t.note || "";
   count();
   show("form");
@@ -179,15 +196,16 @@ $("send").onclick = function () {
   var text = $("note").value;
   $("note-err").hidden = true; $("note").classList.remove("invalid");
   if (Array.from(text.trim()).length > MAX) {
-    $("note-err").textContent = "Notes can be at most " + MAX + " characters."; $("note-err").hidden = false; return;
+    $("note-err").textContent = (review ? "Reviews" : "Notes") + " can be at most " + MAX + " characters."; $("note-err").hidden = false; return;
   }
   $("send").disabled = true; $("send").setAttribute("aria-busy", "true");
   call("", { note: text }).then(function (r) {
     $("send").disabled = false; $("send").removeAttribute("aria-busy");
     if (r.status === 200) {
       target.note = r.data.note;
-      $("d-title").textContent = r.data.note ? "Thanks, your note is up" : "Note removed";
-      $("d-text").textContent = r.data.note ? "It shows on " + target.app_name + "'s page with your report." : "";
+      $("d-title").textContent = review ? (r.data.note ? "Thanks, your review is up" : "Review removed")
+        : (r.data.note ? "Thanks, your note is up" : "Note removed");
+      $("d-text").textContent = r.data.note ? "It shows on " + target.app_name + "'s page with your " + (review ? "stars." : "report.") : "";
       $("d-note").textContent = r.data.note || ""; $("d-note").hidden = !r.data.note;
       show("done"); return;
     }

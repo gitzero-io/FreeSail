@@ -73,6 +73,15 @@ FreeSail lists and installs apps. It never hosts, streams or links to media cont
 - The app page shows recent working/broken reports (note, device, version)
   **without** saying who filed them. Abuse reports are never shown publicly.
 
+### 4.3b Star ratings and reviews (1.0)
+- A signed-in account gives an app 1 to 5 stars, once; rating again changes it.
+- It can add a written review of up to 500 characters, typed on a phone and run
+  through the content filter like a note. No links.
+- `apps.rating_avg` and `apps.rating_count` include every rating, written or not.
+- Reviews show their stars, text and date, **without** saying who wrote them.
+- Anyone signed in can report a review. A moderator hides its text or keeps it.
+- Rules, limits and moderation: `docs/decisions/0014-ratings-and-reviews.md`.
+
 ### 4.4 Leaderboard
 - Filters: **Week**, **Month**, **All time**, **Rising**.
 - Week/Month = likes created in the last 7/30 days. All time = `like_count`.
