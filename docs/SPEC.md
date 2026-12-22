@@ -162,20 +162,22 @@ the data and links for it now.
 - **removed**: taken down after being live. The short code stays retired.
 
 A post goes to **review** (not live) when any of these is true:
-- it is the poster's first post;
 - the content filter returned a "review" match (e.g. brand names);
 - there is a look-alike name/icon match;
 - it is a "Modified version of X" listing;
-- the malware scan is pending/unknown **[DEFAULT]**.
+- it is an update to an app that isn't live;
+- the malware scan hasn't finished.
 
-Otherwise it goes **live** immediately.
+Otherwise it goes **live** immediately. A post that is only waiting for its scan
+goes live by itself once the scan finishes, unless the file is flagged
+(decision 0013).
 
 ### 5.2 Duplicates and fraudulent listings
 
 | Situation | Outcome |
 |---|---|
 | Identical file SHA-256 already listed | **Reject**: "This exact file is already on FreeSail as code NNNNN." |
-| Same package + same signing cert as an existing app | Attach to the existing app. If `version_code` is higher → offer as an **update** (posts by non-owners go to review **[DEFAULT]**). If not higher → reject as a duplicate. |
+| Same package + same signing cert as an existing app | Attach to the existing app. If `version_code` is higher → offer as an **update**, whoever posts it (the signature proves it's genuine). If not higher → reject as a duplicate. |
 | Same package + **different** cert | Allowed only as a separate listing labeled **"Modified version of X"**; always goes to review. Cannot use the original's name without the label. |
 | Name or icon looks like an existing app's (different package) | **Review** (possible impersonation). |
 | Malware scan flagged | **Reject**. |

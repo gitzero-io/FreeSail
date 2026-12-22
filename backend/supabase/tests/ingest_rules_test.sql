@@ -152,7 +152,7 @@ select is((pg_temp.app('org.example.one')).owner_id, '00000000-0000-0000-0000-00
 
 -- Re-submitting the same file replaces the poster's own draft.
 insert into t select 'p1b', public.create_draft('00000000-0000-0000-0000-0000000000b1',
-  pg_temp.pl('org.example.one', 'b1', 'c1', 1, 'Pocket Notes'));
+  pg_temp.pl('org.example.one', 'b1', 'c1', 1, 'Pocket Notes', '{"review_reasons":["filter:review:plex"]}'));
 select is(
   (select status::text || ':' || array_to_string(rejection_reasons, ',') from public.posts
    where id = (select (v ->> 'post_id')::uuid from t where k = 'p1')),
@@ -177,9 +177,9 @@ select throws_ok(
 
 insert into t select 'p1c', public.confirm_post(
   (select (v ->> 'post_id')::uuid from t where k = 'p1b'), '00000000-0000-0000-0000-0000000000b1');
-select is((select v ->> 'status' from t where k = 'p1c'), 'review', 'first post goes to review');
-select is((select v -> 'review_reasons' from t where k = 'p1c'), '["first_post"]'::jsonb,
-  'review reason: first post');
+select is((select v ->> 'status' from t where k = 'p1c'), 'review', 'a post with a brand-name match goes to review');
+select ok((select v -> 'review_reasons' from t where k = 'p1c') @> '["filter:review:plex","first_post"]'::jsonb,
+  'review reasons are kept');
 select ok((select v ->> 'short_code' from t where k = 'p1c') ~ '^[0-9]{5,7}$', 'code assigned at confirm');
 select is((select count(*) from public.lookup_code((select v ->> 'short_code' from t where k = 'p1c'))),
   0::bigint, 'the code opens nothing while in review');

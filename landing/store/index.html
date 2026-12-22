@@ -782,9 +782,9 @@ function missing() {
 
 var STATUS = { review: "In review", live: "Live", rejected: "Not accepted", removed: "Removed" };
 // Why a post waits for a person (codes from the posting rules); the first one we know is shown.
-var REASONS = { first_post: "Your first post is checked by a person.", malware_scan_pending: "Waiting for the malware scan.",
+var REASONS = { malware_scan_pending: "Waiting for the malware scan.",
   modified_version: "It's a changed copy of another app, so a person checks it first.", lookalike: "It looks like another app, so a person checks it.",
-  update_by_non_owner: "It's an update to an app someone else posted.", app_not_live: "The app it updates isn't live." };
+  app_not_live: "The app it updates isn't live." };
 // Rejections: a moderator's own words, or a code we can say plainly. Unknown codes aren't shown.
 function rejectionText(list) {
   return (list || []).map(function (r) {
@@ -806,7 +806,7 @@ function mine(n) {
   rest("/rest/v1/posts?select=" + encodeURIComponent(sel) + "&status=neq.draft&order=created_at.desc&limit=100", null, true).then(function (rows) {
     var body = rows.length ? h("div", { class: "rows" }, rows.map(function (p) {
       var a = p.app || {}, st = p.status === "live" && a.status === "removed" ? "removed" : p.status;
-      var why = st === "review" ? (p.review_reasons || []).map(function (r) { return REASONS[r]; }).filter(Boolean)[0] || "A person checks new posts before they go live."
+      var why = st === "review" ? (p.review_reasons || []).map(function (r) { return REASONS[r]; }).filter(Boolean)[0] || "This post needs a quick check by a person."
         : st === "rejected" ? rejectionText(p.rejection_reasons) : st === "live" ? "Code " + a.short_code : "";
       var inner = [appIcon(a.icon_url, a.name || "An app"),
         h("div", { style: "min-width:0" }, h("b", { text: (a.name || "An app") + (p.kind === "update" ? " (update)" : "") }),
