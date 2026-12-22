@@ -9,7 +9,7 @@ import path from "node:path";
 import { downloadTo, type DownloadLimits } from "./download.ts";
 import { WorkerError } from "./errors.ts";
 import { iconHash, MIME, pngSize, sniffImage } from "./images.ts";
-import { parseBadging, parseManifestRefs, parseResourceFiles, parseSignature, pickBitmap } from "./parsers.ts";
+import { hasTvLauncherEntry, parseBadging, parseManifestRefs, parseResourceFiles, parseSignature, pickBitmap } from "./parsers.ts";
 
 export interface Tools {
   aapt2: string;
@@ -134,7 +134,7 @@ export async function inspectApk(url: string, tools: Tools, limits: DownloadLimi
       label: badging.label,
       permissions: badging.permissions,
       cert_sha256: signature.certSha256,
-      leanback: badging.leanback,
+      leanback: badging.leanback || hasTvLauncherEntry(manifest.stdout),
       icon,
       banner,
     };

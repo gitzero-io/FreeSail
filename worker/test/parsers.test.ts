@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { test } from "node:test";
 import {
-  isSafeEntryPath, parseBadging, parseManifestRefs, parseResourceFiles, parseSignature, pickBitmap,
+  hasTvLauncherEntry, isSafeEntryPath, parseBadging, parseManifestRefs, parseResourceFiles, parseSignature, pickBitmap,
 } from "../src/parsers.ts";
 
 const fixture = (name: string) => fs.readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8");
@@ -63,6 +63,24 @@ test("manifest: icon and banner resource ids", () => {
   assert.deepEqual(parseManifestRefs(fixture("moonlight.manifest.txt")), { iconId: "0x7f080000", bannerId: "0x7f050001" });
   assert.deepEqual(parseManifestRefs(fixture("jellyfin.manifest.txt")), { iconId: "0x7f0f0001", bannerId: "0x7f0f0000" });
   assert.deepEqual(parseManifestRefs("N: android=...\n  E: manifest\n"), { iconId: null, bannerId: null });
+});
+
+test("manifest: TV launcher entry on an activity", () => {
+  assert.equal(hasTvLauncherEntry(fixture("moonlight.manifest.txt")), true);
+  assert.equal(hasTvLauncherEntry(fixture("jellyfin.manifest.txt")), true);
+  assert.equal(hasTvLauncherEntry("N: android=...\n  E: manifest\n"), false);
+});
+
+test("manifest: TV launcher entry only on an activity-alias", () => {
+  // Bolli YouTube 0.1.404: one alias per logo, only org.bolli.logo.red enabled.
+  // aapt2's badging output doesn't mention aliases.
+  const manifest = fixture("bolli.manifest.txt");
+  assert.equal(parseBadging(fixture("bolli.badging.txt")).leanback, false);
+  assert.equal(hasTvLauncherEntry(manifest), true);
+  // With every alias disabled there is no entry.
+  assert.equal(hasTvLauncherEntry(manifest.replaceAll("(0x0101000e)=true", "(0x0101000e)=false")), false);
+  // A phone-only launcher entry doesn't count.
+  assert.equal(hasTvLauncherEntry(manifest.replaceAll("LEANBACK_LAUNCHER", "LAUNCHER")), false);
 });
 
 test("resources: the highest-density bitmap wins, XML is skipped", () => {

@@ -11,7 +11,7 @@ export interface Badging {
   targetSdk: number | null;
   label: string | null;
   permissions: string[];
-  leanback: boolean; // has an Android TV launcher entry
+  leanback: boolean; // has a TV launcher entry on an <activity>; see also hasTvLauncherEntry
 }
 
 // `aapt2 dump badging app.apk`
@@ -93,6 +93,51 @@ export function parseManifestRefs(text: string): { iconId: string | null; banner
     }
   }
   return { iconId, bannerId };
+}
+
+// Same xmltree output: does an enabled <activity> or <activity-alias> have an
+// intent filter with both MAIN and LEANBACK_LAUNCHER? `dump badging` only
+// reports entries on an <activity>, but apps with selectable home screen logos
+// put them on aliases. Only a literal enabled=false counts as disabled: a
+// resource value (@0x...) depends on the device.
+export function hasTvLauncherEntry(text: string): boolean {
+  let componentIndent = -1; // -1: not inside an activity or alias
+  let enabled = true;
+  let inFilter = false;
+  let main = false;
+  let leanback = false;
+  for (const l of text.split("\n")) {
+    const element = l.match(/^(\s*)E: (\S+)/);
+    if (element) {
+      const indent = element[1].length;
+      const tag = element[2];
+      if (tag === "activity" || tag === "activity-alias") {
+        componentIndent = indent;
+        enabled = true;
+        inFilter = false;
+      } else if (indent <= componentIndent) {
+        componentIndent = -1;
+        inFilter = false;
+      } else if (tag === "intent-filter") {
+        inFilter = componentIndent >= 0;
+        main = false;
+        leanback = false;
+      } else if (tag !== "action" && tag !== "category" && tag !== "data") {
+        inFilter = false;
+      }
+      continue;
+    }
+    if (componentIndent < 0) continue;
+    if (!inFilter) {
+      if (/android:enabled\(0x0101000e\)=false/.test(l)) enabled = false;
+      continue;
+    }
+    const name = l.match(/android:name\(0x01010003\)="([^"]*)"/)?.[1];
+    if (name === "android.intent.action.MAIN") main = true;
+    if (name === "android.intent.category.LEANBACK_LAUNCHER") leanback = true;
+    if (enabled && main && leanback) return true;
+  }
+  return false;
 }
 
 export interface ResourceFile {
