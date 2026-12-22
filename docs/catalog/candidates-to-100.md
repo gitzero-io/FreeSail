@@ -137,7 +137,7 @@ Left out:
 ## Speed tests and SideCheck (2026-12-21)
 See `20261222003000_sidecheck_neon_speed_drafts.sql`.
 
-Added as drafts (scan pending): SideCheck, Neon Speed.
+Added: SideCheck, Neon Speed (scanned clean 2026-12-22, published by `20261222004000_publish_sidecheck_neon_speed.sql`).
 
 Left out:
 - Speedtest by Ookla (org.zwanoo.android.speedtest): no official APK found, Google Play and mirrors only.
