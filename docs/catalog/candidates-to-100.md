@@ -133,3 +133,13 @@ Left out:
 - Streaming aggregators (left to community posts, as above): Nuvio, DodoStream, STRMR,
   CloudStream, Stremize, ARVIO, RealStream, Lumera, Debrify, WuPlay, Syncler.
 - PC tools (.exe/.dmg/.zip): adbLink, ADB and Fastboot++, Amlogic USB Burning Tool.
+
+## Speed tests and SideCheck (2026-12-21)
+See `20261222003000_sidecheck_neon_speed_drafts.sql`.
+
+Added as drafts (scan pending): SideCheck, Neon Speed.
+
+Left out:
+- Speedtest by Ookla (org.zwanoo.android.speedtest): no official APK found, Google Play and mirrors only.
+- Speedyt: Google Play only. Edge Speed (aashishvanand/speed-android): no release yet.
+- FairSpeed, LibreSpeed: no TV launcher entry.
