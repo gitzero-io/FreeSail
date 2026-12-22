@@ -108,7 +108,7 @@ built in. See `20261215002000_iptv_players_drafts.sql`.
 | M3U | com.m3u.smartphone | https://github.com/oxyroid/M3UAndroid | draft, scan pending |
 | OTT Navigator | studio.scillarium.ottnavigator | none found | skipped: ottnavigator.app is a mod site |
 | Perfect Player | com.niklabs.pp | none | skipped: niklabs.com is parked |
-| StreamVault | com.streamvault.app | https://github.com/Davidona/StreamVault-IPTV | draft, scan pending |
+| StreamVault | com.streamvault.app | https://github.com/Davidona/StreamVault-IPTV | scanned clean 2026-12-22, published by `20261222005000_publish_streamvault.sql` |
 | IPTV Smarters Pro | com.nst.iptvsmarterstvbox | whmcssmarters.com? | not checked: site blocks automated fetches; TROYPOINT copy is a MediaFire re-host |
 
 ## From the TROYPOINT Toolbox (2026-12-15)
