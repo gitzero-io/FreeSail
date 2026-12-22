@@ -141,6 +141,8 @@ object FsColors {
 
     // System feedback (non-report warnings & destructive actions)
     val Warning = Color(0xFFF5A623)
+    /** Rating stars, and nothing else. */
+    val Star = Color(0xFFFFC857)
     val Destructive = Color(0xFFF28B82)
     val DestructiveContainer = Color(0xFF3E1A1D)
     val OnDestructiveContainer = Color(0xFFFFDAD6)

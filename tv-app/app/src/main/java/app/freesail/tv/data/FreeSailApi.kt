@@ -39,6 +39,13 @@ class LikeLimitedException : Exception("like_limited")
 fun isLikeLimit(message: String?): Boolean =
     message != null && Regex("\\blike_(rate_limited|churn|new_account_limit)\\b").containsMatchIn(message)
 
+/** The server refused a rating: too many too fast, or a new account's cap. */
+class RatingLimitedException : Exception("rating_limited")
+
+/** Whether a server error is one of the rating limits. */
+fun isRatingLimit(message: String?): Boolean =
+    message != null && Regex("\\brating_(rate_limited|new_account_limit)\\b").containsMatchIn(message)
+
 /**
  * Should a failed install record be sent again? Only when the request
  * certainly never reached the server (no connection, no DNS, TLS handshake
@@ -218,6 +225,13 @@ class FreeSailApi(context: Context) : app.freesail.tv.data.repo.CatalogSource, a
     override suspend fun recentReports(appId: String): List<Report> =
         rpcGet("recent_reports", "p_app_id" to appId, "p_limit" to 8)
 
+    /** Written reviews, newest first; [after] is the last one of the page before. */
+    override suspend fun reviews(appId: String, limit: Int, after: Review?): List<Review> =
+        rpcGet("app_reviews", *listOfNotNull(
+            "p_app_id" to appId, "p_limit" to limit,
+            after?.let { "p_before" to it.updatedAt }, after?.let { "p_before_id" to it.id },
+        ).toTypedArray())
+
     /** One page of Search or Browse (roadmap 0.10 items 16 and 17), over GET like the other read RPCs. */
     override suspend fun search(query: String, limit: Int, cursor: String?, category: String?, sort: String?): List<SearchHit> =
         rpcGet("search_apps", *listOfNotNull(
@@ -231,7 +245,7 @@ class FreeSailApi(context: Context) : app.freesail.tv.data.repo.CatalogSource, a
 
     /** Every app the server shows to this TV (RLS already hides 18+ and non-live). */
     override suspend fun allApps(): List<AppSummary> = json.decodeFromString(
-        call("/rest/v1/apps?select=id,short_code,name,description,developer_name,icon_url,cover_url,like_count,working_pct,package_name,cert_sha256,tags,latest:versions!apps_latest_version_fk(version_code)&status=eq.live&order=name"),
+        call("/rest/v1/apps?select=id,short_code,name,description,developer_name,icon_url,cover_url,like_count,working_pct,rating_avg,rating_count,package_name,cert_sha256,tags,latest:versions!apps_latest_version_fk(version_code)&status=eq.live&order=name"),
     )
 
     override suspend fun app(id: String): AppDetail? {
@@ -303,6 +317,37 @@ class FreeSailApi(context: Context) : app.freesail.tv.data.repo.CatalogSource, a
     suspend fun startNotePairing(reportId: String): Pairing =
         json.decodeFromString<List<Pairing>>(call("/rest/v1/rpc/start_note_pairing", "POST",
             buildJsonObject { put("p_report_id", reportId) }.toString(), signedIn = true)).first()
+
+    // ---------------------------------------------------------------- ratings and reviews
+
+    /** This TV's own rating of an app, or null. */
+    override suspend fun myReview(appId: String): MyReview? =
+        json.decodeFromString<List<MyReview>>(call("/rest/v1/rpc/my_review", "POST",
+            buildJsonObject { put("p_app_id", appId) }.toString(), signedIn = true)).firstOrNull()
+
+    /** Rates an app, or changes the rating; a written review stays. */
+    override suspend fun rate(appId: String, stars: Int): MyReview = try {
+        json.decodeFromString<List<MyReview>>(call("/rest/v1/rpc/rate_app", "POST",
+            buildJsonObject { put("p_app_id", appId); put("p_stars", stars) }.toString(), signedIn = true)).first()
+    } catch (e: ApiException) {
+        throw if (isRatingLimit(e.message)) RatingLimitedException() else e
+    }
+
+    /** Removes this TV's rating and its text. */
+    override suspend fun deleteReview(appId: String) {
+        val me = session().userId
+        call("/rest/v1/reviews?app_id=eq.$appId&user_id=eq.$me", "DELETE", signedIn = true)
+    }
+
+    override suspend fun reportReview(reviewId: String, reason: ReviewReportReason) {
+        call("/rest/v1/rpc/report_review", "POST",
+            buildJsonObject { put("p_review_id", reviewId); put("p_reason", reason.api) }.toString(), signedIn = true)
+    }
+
+    /** QR/code hand-off for writing the text of [reviewId] from a phone. */
+    suspend fun startReviewPairing(reviewId: String): Pairing =
+        json.decodeFromString<List<Pairing>>(call("/rest/v1/rpc/start_review_pairing", "POST",
+            buildJsonObject { put("p_review_id", reviewId) }.toString(), signedIn = true)).first()
 
     // ---------------------------------------------------------------- sharing
 

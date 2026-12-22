@@ -52,6 +52,7 @@ class SearchTest {
         override suspend fun app(id: String): AppDetail? = null
         override suspend fun appSource(appId: String): SourceInfo? = null
         override suspend fun recentReports(appId: String) = emptyList<Report>()
+        override suspend fun reviews(appId: String, limit: Int, after: app.freesail.tv.data.Review?) = emptyList<app.freesail.tv.data.Review>()
         override suspend fun lookupCode(code: String): CodeHit? = null
     }
 

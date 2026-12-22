@@ -768,6 +768,8 @@ fun AppBannerCard(
     modifier: Modifier = Modifier,
     /** [likes] are this week's only, shown as "+12". */
     isPeriodLikes: Boolean = false,
+    /** Average stars; null while nobody has rated it. */
+    rating: Double? = null,
     onClick: () -> Unit,
 ) {
     var isFocused by remember { mutableStateOf(false) }
@@ -872,6 +874,7 @@ fun AppBannerCard(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
+                RatingLabel(rating)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.px)) {
                     Icon(Icons.Rounded.Favorite, contentDescription = null, tint = FsColors.Accent, modifier = Modifier.size(15.px))
                     Text(formatLikesLabel(likes, isPeriodLikes), style = FsType.Small.copy(fontWeight = FontWeight(600), color = FsColors.Accent), maxLines = 1, overflow = TextOverflow.Ellipsis)

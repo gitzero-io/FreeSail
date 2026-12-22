@@ -122,6 +122,7 @@ import app.freesail.tv.util.signerLine
 import app.freesail.tv.util.sourceLine
 import app.freesail.tv.util.androidVersionName
 import app.freesail.tv.util.formatCount
+import app.freesail.tv.util.ratingAfter
 import app.freesail.tv.util.formatSize
 import app.freesail.tv.util.galleryImages
 import app.freesail.tv.util.resolveStorageUrl
@@ -132,7 +133,7 @@ import kotlinx.coroutines.launch
 class AppVm(app: Application) : AndroidViewModel(app) {
     private var appId: String? = null
     /** The page's data (roadmap PR 10): skeleton, error with Try again, refresh on resume. */
-    val page = Loader(
+    val page: Loader<AppDetail> = Loader(
         viewModelScope, { if (it is GoneException) t(R.string.app_unavailable) else OFFLINE },
         cached = { appId?.let { Services.catalog.cachedApp(it) }?.also { refreshInstalled(it) } },
     ) {
@@ -148,7 +149,12 @@ class AppVm(app: Application) : AndroidViewModel(app) {
             liked = Services.account.isLiked(id) ?: liked
             mine = d.latest?.let { v -> runCatching { Services.account.myReport(v.id) }.getOrNull() }
         }
+        reviews.load()
         d
+    }
+    /** Ratings and reviews; this TV's own rating moves the page's average at once. */
+    val reviews: ReviewsModel = ReviewsModel(viewModelScope, { appId!! }, Services.catalog, Services.account) { old, new ->
+        page.update { d -> ratingAfter(d.ratingAvg, d.ratingCount, old, new).let { d.copy(ratingAvg = it.avg, ratingCount = it.count) } }
     }
     val detail: AppDetail? get() = page.value
     var reports by mutableStateOf<List<Report>>(emptyList()); private set
@@ -268,13 +274,17 @@ private fun AppPage(vm: AppVm, d: AppDetail, primaryFocus: FocusRequester, autoI
         }
     }
 
-    Column(Modifier.fillMaxSize().topBarDownTarget(existing = primaryFocus), verticalArrangement = Arrangement.spacedBy(20.px)) {
-        Hero(vm, d, primaryFocus, onBack, startInstall)
+    val rateFocus = remember { FocusRequester() }
+    TwoPages(Modifier.topBarDownTarget(existing = primaryFocus), first = {
+        Hero(vm, d, primaryFocus, onBack, startInstall, onReviews = { runCatching { rateFocus.requestFocus() } })
         Row(Modifier.fillMaxWidth().weight(1f).padding(bottom = FsSpacing.ScreenBottom), horizontalArrangement = Arrangement.spacedBy(18.px)) {
             Card(weight = 1.2f) { Screenshots(d) }
             Card(weight = 1f) { Working(vm, d) }
             Card(weight = 1.3f) { TrustCard(d, vm.state, vm.source) }
         }
+    }) {
+        val installed = vm.state == InstallState.UpToDate || vm.state == InstallState.UpdateAvailable
+        ReviewsSection(vm.reviews, d.name, d.ratingAvg, d.ratingCount, canRate = installed, rateFocus, Modifier.fillMaxSize().padding(bottom = FsSpacing.ScreenBottom))
     }
 }
 
@@ -349,7 +359,7 @@ internal fun tagLabel(tag: String): String =
     tag.trim().lowercase(Lang.locale).replaceFirstChar { it.titlecase(Lang.locale) }
 
 @Composable
-private fun Hero(vm: AppVm, d: AppDetail, focus: FocusRequester, onBack: () -> Unit, onInstall: () -> Unit) {
+private fun Hero(vm: AppVm, d: AppDetail, focus: FocusRequester, onBack: () -> Unit, onInstall: () -> Unit, onReviews: () -> Unit) {
     val descriptionText = d.description.trim().ifBlank { t(R.string.no_description) }
     val developerName = d.developerName.trim()
     var descriptionOverflows by remember(d.id, descriptionText) { mutableStateOf(false) }
@@ -397,14 +407,20 @@ private fun Hero(vm: AppVm, d: AppDetail, focus: FocusRequester, onBack: () -> U
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.widthIn(max = 760.px),
                 )
-                if (developerName.isNotEmpty()) {
-                    Text(
-                        t(R.string.by_developer, developerName),
-                        style = FsType.Small.copy(fontWeight = FontWeight(500), color = FsColors.TextNav),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.widthIn(max = 760.px),
-                    )
+                Row(
+                    Modifier.widthIn(max = 760.px),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(FsSpacing.Sm),
+                ) {
+                    RatingButton(d.ratingAvg, d.ratingCount, onReviews)
+                    if (developerName.isNotEmpty()) {
+                        Text(
+                            t(R.string.by_developer, developerName),
+                            style = FsType.Small.copy(fontWeight = FontWeight(500), color = FsColors.TextNav),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
             Column(verticalArrangement = Arrangement.spacedBy(6.px)) {
@@ -523,7 +539,7 @@ internal fun DescriptionDialog(
 }
 
 @Composable
-private fun RestoreFocusOnClose(open: Boolean, target: FocusRequester) {
+internal fun RestoreFocusOnClose(open: Boolean, target: FocusRequester) {
     var wasOpen by remember { mutableStateOf(false) }
     LaunchedEffect(open) {
         if (wasOpen && !open) {
@@ -593,7 +609,7 @@ private fun RowScope.Card(weight: Float = 1f, content: @Composable ColumnScope.(
 }
 
 @Composable
-private fun CardTitle(text: String, icon: ImageVector) {
+internal fun CardTitle(text: String, icon: ImageVector) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.px)) {
         Icon(icon, contentDescription = null, tint = FsColors.Accent, modifier = Modifier.size(18.px))
         Text(text, style = FsType.CardTitle)

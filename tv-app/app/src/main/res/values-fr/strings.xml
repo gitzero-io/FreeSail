@@ -279,4 +279,36 @@
         <item quantity="other">%1$s applis</item>
     </plurals>
     <string name="share_to_app">Partager dans une app</string>
+    <!-- Ratings and reviews -->
+    <string name="ratings_reviews">Notes et avis</string>
+    <string name="rate_it">Noter</string>
+    <string name="rating_one">1 note</string>
+    <string name="ratings_n">%1$s notes</string>
+    <string name="no_ratings">Pas encore de notes</string>
+    <string name="stars_of_5">%1$s étoiles sur 5</string>
+    <string name="your_rating">Votre note</string>
+    <string name="rate_hint">Choisissez un nombre d\'étoiles.</string>
+    <string name="rating_saved">Enregistré. Merci pour votre note.</string>
+    <string name="rating_saving">Enregistrement…</string>
+    <string name="install_to_rate">Installez-la d\'abord pour la noter.</string>
+    <string name="rating_slow_down">Doucement : trop de notes d\'un coup. Réessayez plus tard.</string>
+    <string name="write_review">Écrire un avis</string>
+    <string name="edit_review">Modifier l\'avis</string>
+    <string name="delete">Supprimer</string>
+    <string name="delete_review">Supprimer votre note ?</string>
+    <string name="delete_review_text">Vos étoiles et votre texte seront supprimés.</string>
+    <string name="cancel_delete">Conserver</string>
+    <string name="review_phone_text">Scannez avec votre téléphone et dites ce que vous en pensez. 500 caractères maximum, visibles par tous, sans votre nom.</string>
+    <string name="review_up">Merci, votre avis est en ligne</string>
+    <string name="review_removed">Votre avis a été supprimé</string>
+    <string name="review_hidden">Un modérateur a masqué votre avis.</string>
+    <string name="your_review">Votre avis</string>
+    <string name="review_one">Avis</string>
+    <string name="no_reviews">Pas encore d\'avis écrits.</string>
+    <string name="report">Signaler</string>
+    <string name="report_why">Quel est le problème avec cet avis ?</string>
+    <string name="report_spam">Spam ou publicité</string>
+    <string name="report_abusive">Injurieux</string>
+    <string name="report_off_topic">Sans rapport avec cette app</string>
+    <string name="report_sent">Merci. Nous allons vérifier.</string>
 </resources>

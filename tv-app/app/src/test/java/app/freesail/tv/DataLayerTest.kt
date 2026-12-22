@@ -108,6 +108,7 @@ class DataLayerTest {
         override suspend fun app(id: String) = net("app:$id").let { apps[id] }
         override suspend fun appSource(appId: String): SourceInfo? = null
         override suspend fun recentReports(appId: String) = net("reports:$appId").let { emptyList<Report>() }
+        override suspend fun reviews(appId: String, limit: Int, after: app.freesail.tv.data.Review?) = emptyList<app.freesail.tv.data.Review>()
         override suspend fun lookupCode(code: String): CodeHit? = null
         override suspend fun search(query: String, limit: Int, cursor: String?, category: String?, sort: String?) = net("search:$query:$cursor").let { emptyList<app.freesail.tv.data.SearchHit>() }
     }
@@ -163,6 +164,22 @@ class DataLayerTest {
         assertEquals(3, repo.cachedApps()?.first { it.id == "b" }?.likeCount) // others untouched
     }
 
+    @Test fun aRatingMovesEveryCachedAverage() = runBlocking {
+        val catalog = CatalogRepository(FakeCatalog(), clock = { now }).apply { homeFeed(); allApps(); leaderboard(Period.All) }
+        val repo = AccountRepository(FakeAccount(), catalog)
+        repo.rate("a", 4, old = null)
+        assertEquals(4.0, catalog.cachedApp("a")?.ratingAvg)
+        assertEquals(1, catalog.cachedApps()?.first { it.id == "a" }?.ratingCount)
+        assertEquals(4.0, catalog.cachedLeaderboard(Period.All)?.first()?.ratingAvg)
+        assertEquals(4.0, catalog.cachedHomeFeed()?.hero?.ratingAvg)
+        repo.rate("a", 2, old = 4)
+        assertEquals(2.0, catalog.cachedApp("a")?.ratingAvg)
+        assertEquals(1, catalog.cachedApp("a")?.ratingCount)
+        repo.deleteReview("a", 2)
+        assertNull(catalog.cachedApp("a")?.ratingAvg)
+        assertNull(catalog.cachedApps()?.first { it.id == "b" }?.ratingAvg) // others untouched
+    }
+
     // ------------------------------------------------------------ AccountRepository
 
     private class FakeAccount : AccountSource {
@@ -177,6 +194,10 @@ class DataLayerTest {
         }
         override suspend fun report(appId: String, versionId: String, working: Boolean) = MyReport("r", if (working) "works" else "broken")
         override suspend fun myReport(versionId: String): MyReport? = null
+        override suspend fun myReview(appId: String): app.freesail.tv.data.MyReview? = null
+        override suspend fun rate(appId: String, stars: Int) = app.freesail.tv.data.MyReview("v", stars)
+        override suspend fun deleteReview(appId: String) {}
+        override suspend fun reportReview(reviewId: String, reason: app.freesail.tv.data.ReviewReportReason) {}
     }
 
     @Test fun likesAreLoadedOnceForEveryApp() = runBlocking {

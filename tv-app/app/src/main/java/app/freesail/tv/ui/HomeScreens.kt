@@ -602,6 +602,7 @@ internal fun HomeContent(
                                     cover = r.coverUrl,
                                     likes = if (weekly) r.periodLikes.toInt() else r.likeCount,
                                     pct = r.workingPct,
+                                    rating = r.ratingAvg,
                                     modifier = Modifier.width(236.px).returnFocusTarget(r.appId).testTag("popular-card-${r.appId}"),
                                     isPeriodLikes = weekly,
                                     onClick = { onOpenApp(r.appId) },
@@ -686,6 +687,7 @@ internal fun HomeContent(
                                         cover = r.coverUrl,
                                         likes = if (weekly) r.periodLikes.toInt() else r.likeCount,
                                         pct = r.workingPct,
+                                        rating = r.ratingAvg,
                                         modifier = Modifier.width(236.px).returnFocusTarget(r.appId),
                                         isPeriodLikes = weekly,
                                         onClick = { onOpenApp(r.appId) },
@@ -993,8 +995,11 @@ private fun ImmersiveHeroSlide(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.widthIn(max = 520.px),
                 )
-                if (app.workingPct != null) {
-                    WorkingDot(app.workingPct)
+                if (app.workingPct != null || app.ratingAvg != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.px)) {
+                        RatingLabel(app.ratingAvg, app.ratingCount)
+                        if (app.workingPct != null) WorkingDot(app.workingPct)
+                    }
                 }
                 Row(
                     Modifier.padding(top = 6.px).focusRestorer(entryFocus).upToTopBar(),
@@ -1514,7 +1519,10 @@ private fun LeaderRowItem(
             Text(row.name, style = inter(17, 600), maxLines = 1, overflow = TextOverflow.Ellipsis)
         },
         supportingContent = {
-            Text(row.developerName, style = FsType.Small, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.px)) {
+                RatingLabel(row.ratingAvg)
+                Text(row.developerName, style = FsType.Small, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         },
         trailingContent = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.px)) {
@@ -1591,6 +1599,7 @@ internal fun LeaderPanel(
                 }
                 SplitBar(pct, 8)
             }
+            RatingLabel(f.ratingAvg, f.ratingCount)
             Box(Modifier.fillMaxWidth().height(1.px).background(FsColors.OutlineVariant))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.px)) {
