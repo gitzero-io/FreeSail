@@ -5,7 +5,6 @@ import app.freesail.tv.data.AppSummary
 import app.freesail.tv.data.CodeHit
 import app.freesail.tv.data.LeaderRow
 import app.freesail.tv.data.Period
-import app.freesail.tv.data.Report
 import app.freesail.tv.data.SearchHit
 import app.freesail.tv.data.SourceInfo
 import app.freesail.tv.data.repo.CatalogRepository
@@ -46,6 +45,7 @@ class HomeLoaderTest {
         )
         var picks: List<LeaderRow> = emptyList()
         var failPicks = false
+        var rated: List<AppSummary> = emptyList()
         var failLeaderboard = false
         var failAllApps = false
         var failDetails: MutableSet<String> = mutableSetOf()
@@ -66,6 +66,11 @@ class HomeLoaderTest {
             return picks
         }
 
+        override suspend fun ratedApps(limit: Int): List<AppSummary> {
+            if (failPicks) throw IOException("no such column")
+            return rated
+        }
+
         override suspend fun allApps(): List<AppSummary> {
             catalogCalls++
             allAppsGate?.await()
@@ -81,7 +86,6 @@ class HomeLoaderTest {
         }
 
         override suspend fun appSource(appId: String): SourceInfo? = null
-        override suspend fun recentReports(appId: String): List<Report> = emptyList()
         override suspend fun reviews(appId: String, limit: Int, after: app.freesail.tv.data.Review?) = emptyList<app.freesail.tv.data.Review>()
         override suspend fun lookupCode(code: String): CodeHit? = null
         override suspend fun search(query: String, limit: Int, cursor: String?, category: String?, sort: String?): List<SearchHit> = emptyList()
@@ -112,12 +116,33 @@ class HomeLoaderTest {
         assertTrue(homePicks(api.picks.take(3), api.weekRows).isEmpty()) // two cards don't make a row
     }
 
+    private fun ratedApp(id: String, avg: Double, reviews: Int) = AppSummary(id = id, name = id, ratingAvg = avg, ratingCount = reviews)
+
+    @Test fun topRatedWeighsTheAverageByHowManyReviewed() {
+        val apps = listOf(ratedApp("one", 5.0, 1), ratedApp("many", 4.7, 40), ratedApp("some", 4.7, 6), ratedApp("poor", 3.4, 90), ratedApp("none", 0.0, 0))
+        assertEquals(listOf("many", "some", "one"), app.freesail.tv.util.topRated(apps, 10).map { it.id })
+        assertEquals(listOf("many"), app.freesail.tv.util.topRated(apps, 1).map { it.id })
+    }
+
+    @Test fun topRatedIsARowFromThreeAppsAndPicksLeaveItsAppsOut() {
+        val api = FakeHomeCatalog().apply {
+            rated = listOf(ratedApp("b", 5.0, 2), ratedApp("c", 4.0, 2), ratedApp("a1", 4.5, 2))
+            picks = listOf("b", "d", "e", "f").mapIndexed { i, id -> leaderRow(id, i + 1, 3) }
+        }
+        val (ctrl, _) = controller(api)
+        ctrl.load()
+        assertEquals(listOf("b", "a1", "c"), ctrl.loader.value!!.topRated.map { it.id })
+        assertEquals(listOf("d", "e", "f"), ctrl.loader.value!!.picks.map { it.appId })
+        assertTrue(app.freesail.tv.ui.homeTopRated(api.rated.take(2)).isEmpty())
+    }
+
     @Test fun homeShowsWithoutCommunityPicksWhenTheyFail() {
         val api = FakeHomeCatalog().apply { failPicks = true }
         val (ctrl, _) = controller(api)
         ctrl.load()
         assertEquals(listOf("a1", "a2"), ctrl.loader.value!!.featured.map { it.id })
         assertTrue(ctrl.loader.value!!.picks.isEmpty())
+        assertTrue(ctrl.loader.value!!.topRated.isEmpty())
     }
 
     @Test fun offlineLaunchRecoversOnRetry() {

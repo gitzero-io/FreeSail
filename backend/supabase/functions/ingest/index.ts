@@ -28,7 +28,7 @@
 
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import {
-  BLOCK_MESSAGES, checkContent, checkNote, checkReview, compileTerms, FIELD_LABELS, type FilterTerm,
+  BLOCK_MESSAGES, checkContent, checkNote, checkReview, checkReviewName, compileTerms, FIELD_LABELS, type FilterTerm,
 } from "../_shared/contentFilter.ts";
 import { latestReleaseAsset, parseLatestDownload, parseRepo } from "../_shared/github.ts";
 import { message } from "../_shared/messages.ts";
@@ -342,8 +342,12 @@ async function saveNote(req: Request): Promise<Response> {
     if (!Number.isInteger(body.stars) || body.stars < 1 || body.stars > 5) throw new Fail(422, "invalid_stars", { field: "stars" });
     const checked = checkReview(body.note, compiled);
     if (!checked.ok) throw new Fail(422, checked.code, { field: "note", detail: checked.message });
+    // A phone page from before names sends none: the name there is stays.
+    const name = typeof body.name === "string" ? checkReviewName(body.name, compiled) : null;
+    if (name && !name.ok) throw new Fail(422, name.code, { field: "name", detail: name.message });
     const saved = await db.rpc("save_review", {
       p_user_id: p.user, p_app_id: p.reviewAppId, p_stars: body.stars, p_body: checked.review ?? "",
+      ...(name ? { p_author: name.name } : {}),
     });
     if (saved.error) throw dbFail(saved.error);
     return json(200, saved.data[0]);

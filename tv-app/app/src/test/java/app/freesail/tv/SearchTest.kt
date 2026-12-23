@@ -5,7 +5,6 @@ import app.freesail.tv.data.AppSummary
 import app.freesail.tv.data.CodeHit
 import app.freesail.tv.data.LeaderRow
 import app.freesail.tv.data.Period
-import app.freesail.tv.data.Report
 import app.freesail.tv.data.SearchHit
 import app.freesail.tv.data.SourceInfo
 import app.freesail.tv.data.repo.CatalogRepository
@@ -51,7 +50,6 @@ class SearchTest {
         override suspend fun allApps() = emptyList<AppSummary>()
         override suspend fun app(id: String): AppDetail? = null
         override suspend fun appSource(appId: String): SourceInfo? = null
-        override suspend fun recentReports(appId: String) = emptyList<Report>()
         override suspend fun reviews(appId: String, limit: Int, after: app.freesail.tv.data.Review?) = emptyList<app.freesail.tv.data.Review>()
         override suspend fun lookupCode(code: String): CodeHit? = null
     }

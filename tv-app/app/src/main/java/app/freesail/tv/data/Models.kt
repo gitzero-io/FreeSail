@@ -1,5 +1,7 @@
 package app.freesail.tv.data
 
+import app.freesail.tv.R
+import androidx.annotation.StringRes
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -16,7 +18,6 @@ data class AppSummary(
     val iconUrl: String? = null,
     val coverUrl: String? = null,
     val likeCount: Int = 0,
-    val workingPct: Double? = null,
     val ratingAvg: Double? = null,
     val ratingCount: Int = 0,
     val packageName: String = "",
@@ -40,7 +41,6 @@ data class LeaderRow(
     val likeCount: Int = 0,
     val periodLikes: Long = 0,
     val score: Double = 0.0,
-    val workingPct: Double? = null,
     val ratingAvg: Double? = null,
     val ratingCount: Int = 0,
 )
@@ -76,7 +76,6 @@ data class AppDetail(
     val coverUrl: String? = null,
     val previewUrls: List<String> = emptyList(),
     val likeCount: Int = 0,
-    val workingPct: Double? = null,
     val ratingAvg: Double? = null,
     val ratingCount: Int = 0,
     val packageName: String,
@@ -90,17 +89,6 @@ data class AppDetail(
 /** Where a tracked app's new versions come from (app_source): kind and domain only. */
 @Serializable
 data class SourceInfo(val kind: String, val domain: String)
-
-@Serializable
-data class Report(
-    val kind: String,
-    val note: String? = null,
-    val deviceModel: String? = null,
-    val androidSdk: Int? = null,
-    val versionName: String? = null,
-    val isLatest: Boolean? = null,
-    val createdAt: String,
-)
 
 @Serializable
 data class CodeHit(val kind: String, val id: String)
@@ -127,7 +115,6 @@ data class SearchHit(
     val iconUrl: String? = null,
     val coverUrl: String? = null,
     val likeCount: Int = 0,
-    val workingPct: Double? = null,
     val ratingAvg: Double? = null,
     val ratingCount: Int = 0,
     val packageName: String = "",
@@ -137,19 +124,24 @@ data class SearchHit(
     val cursor: String = "",
 ) {
     fun toSummary() = AppSummary(
-        id, shortCode, name, description, developerName, iconUrl, coverUrl, likeCount, workingPct,
+        id, shortCode, name, description, developerName, iconUrl, coverUrl, likeCount,
         ratingAvg, ratingCount, packageName, certSha256, tags, latestVersionCode?.let(::LatestCode),
     )
 }
 
+/** Someone's written review (app_reviews), with the name they gave, if any. */
 @Serializable
-data class MyReport(val id: String, val kind: String, val note: String? = null)
+data class Review(val id: String, val stars: Int, val body: String, val updatedAt: String, val author: String? = null)
 
-/** Someone's written review (app_reviews). The server doesn't say whose. */
+/** How many reviews gave this many stars (review_breakdown). */
 @Serializable
-data class Review(val id: String, val stars: Int, val body: String, val updatedAt: String)
+data class RatingCount(val stars: Int, val ratings: Int)
 
-/** This TV's own review of an app (my_review): stars, and text if it wrote any. [hidden]: a moderator hid the text. */
+/** A GitHub release, as its API describes it. */
+@Serializable
+data class GithubRelease(val body: String? = null, val publishedAt: String? = null)
+
+/** This TV's own review of an app (my_review, rate_app): stars, and text if it wrote any. [hidden]: a moderator hid the text. */
 @Serializable
 data class MyReview(val id: String, val stars: Int, val body: String? = null, val updatedAt: String = "", val hidden: Boolean = false)
 
@@ -167,4 +159,13 @@ data class PairingStatus(
 
 enum class Period(val api: String, val label: String) {
     Week("week", "Week"), Month("month", "Month"), All("all", "All time"), Rising("rising", "Rising")
+}
+
+/** Why an app is reported (report_app), in the order shown. */
+enum class AppReportReason(val api: String, @StringRes val label: Int) {
+    NotWorking("not_working", R.string.report_app_not_working),
+    Malware("malware", R.string.report_app_unsafe),
+    Fake("impersonation", R.string.report_app_fake),
+    Illegal("illegal_content", R.string.report_app_illegal),
+    Other("other", R.string.report_app_other),
 }

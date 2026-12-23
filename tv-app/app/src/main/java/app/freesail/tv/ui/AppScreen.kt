@@ -1,18 +1,25 @@
 package app.freesail.tv.ui
 
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.border
+import androidx.compose.material.icons.rounded.NewReleases
+import app.freesail.tv.util.ageLabel
+import app.freesail.tv.util.githubProject
+import app.freesail.tv.util.ReleaseNotes
 import androidx.tv.material3.LocalTextStyle
+import app.freesail.tv.data.AppReportReason
+import kotlinx.coroutines.CancellationException
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.foundation.layout.BoxWithConstraints
-import app.freesail.tv.data.repo.CatalogRepository
-import app.freesail.tv.util.workingPct
 import app.freesail.tv.util.t
 import app.freesail.tv.util.Lang
 import android.app.Application
 import android.os.Build
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -50,11 +57,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Block
-import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.EditNote
-import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.GppBad
@@ -63,8 +67,6 @@ import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.SystemUpdate
-import androidx.compose.material.icons.rounded.ThumbDown
-import androidx.compose.material.icons.rounded.ThumbUp
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.runtime.Composable
@@ -98,19 +100,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.tv.material3.Border
-import androidx.tv.material3.ExperimentalTvMaterial3Api
-import androidx.tv.material3.FilterChip
-import androidx.tv.material3.FilterChipDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.Text
 import app.freesail.tv.BuildConfig
 import app.freesail.tv.R
 import app.freesail.tv.Services
 import app.freesail.tv.data.AppDetail
-import app.freesail.tv.data.DEVICE_MODEL
-import app.freesail.tv.data.MyReport
-import app.freesail.tv.data.Report
 import app.freesail.tv.data.SourceInfo
 import app.freesail.tv.data.Version
 import app.freesail.tv.install.InstallState
@@ -126,11 +121,9 @@ import app.freesail.tv.util.GoneException
 import app.freesail.tv.util.Loader
 import app.freesail.tv.util.Tone
 import app.freesail.tv.util.TrustLine
-import app.freesail.tv.util.ageLabel
 import app.freesail.tv.util.ageOf
 import app.freesail.tv.util.androidLine
 import app.freesail.tv.util.installedLine
-import app.freesail.tv.util.sameModelLine
 import app.freesail.tv.util.versionLabel
 import app.freesail.tv.util.joinNames
 import app.freesail.tv.util.permissionFacts
@@ -160,12 +153,12 @@ class AppVm(app: Application) : AndroidViewModel(app) {
         Services.installs.restoreFailure(d.packageName)
         // The rest fills in after the page shows (each has its own fallback).
         viewModelScope.launch {
-            reports = runCatching { Services.catalog.recentReports(id) }.getOrDefault(reports)
             // Servers without app_source yet: the card falls back to the link's domain.
             source = runCatching { Services.catalog.appSource(id) }.getOrNull()
             liked = Services.account.isLiked(id) ?: liked
-            mine = d.latest?.let { v -> runCatching { Services.account.myReport(v.id) }.getOrNull() }
         }
+        // Without notes, or without an answer, the page just goes without "What's new".
+        viewModelScope.launch { notes = d.latest?.let { runCatching { Services.catalog.releaseNotes(it.apkUrl) }.getOrNull() } }
         reviews.load()
         d
     }
@@ -174,17 +167,16 @@ class AppVm(app: Application) : AndroidViewModel(app) {
         page.update { d -> ratingAfter(d.ratingAvg, d.ratingCount, old, new).let { d.copy(ratingAvg = it.avg, ratingCount = it.count) } }
     }
     val detail: AppDetail? get() = page.value
-    var reports by mutableStateOf<List<Report>>(emptyList()); private set
     /** The tracked source (kind and domain), when FreeSail follows one. */
     var source by mutableStateOf<SourceInfo?>(null); private set
+    /** What the developer wrote about this version. */
+    var notes by mutableStateOf<ReleaseNotes?>(null); private set
     var liked by mutableStateOf(false); private set
     var state by mutableStateOf<InstallState>(InstallState.NotInstalled); private set
     /** This TV's copy, when it's installed. */
     var installed by mutableStateOf<InstalledInfo?>(null); private set
     /** The download and install run in [Services.installs], so they carry on after Back; this page just shows them. */
     val progress: Progress get() = detail?.let { Services.installs.progress(it.packageName) } ?: Progress.Idle
-    var reported by mutableStateOf<String?>(null); private set
-    var mine by mutableStateOf<MyReport?>(null); private set
     var autoInstallHandled = false
 
     fun load(id: String) {
@@ -229,30 +221,15 @@ class AppVm(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun report(working: Boolean) {
-        val d = detail ?: return
-        val v = d.latest ?: return
-        viewModelScope.launch {
-            runCatching { Services.account.report(d.id, v.id, working) }
-                .onSuccess { mine = it; reported = null; refreshReports() }
-                .onFailure { reported = t(R.string.save_failed) }
-        }
-    }
-
-    fun noteSaved(note: String?) {
-        mine = mine?.copy(note = note)
-        refreshReports()
-    }
-
-    private fun refreshReports() {
-        val d = detail ?: return
-        viewModelScope.launch {
-            reports = runCatching { Services.catalog.recentReports(d.id) }.getOrNull() ?: return@launch
-            // This TV's report counts at once, here and on the cards. With more reports than were fetched, the server's number stays.
-            if (reports.size < CatalogRepository.REPORTS) workingPct(reports).let { pct ->
-                Services.catalog.workingChanged(d.id, pct)
-                page.update { it.copy(workingPct = pct) }
-            }
+    suspend fun reportApp(reason: AppReportReason): Boolean {
+        val id = appId ?: return false
+        return try {
+            Services.account.reportApp(id, reason)
+            true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            false
         }
     }
 }
@@ -301,21 +278,21 @@ private fun AppPage(vm: AppVm, d: AppDetail, primaryFocus: FocusRequester, autoI
         }
     }
 
-    val reviewFocus = remember { FocusRequester() }
+    val rateFocus = remember { FocusRequester() }
     val shots = remember(d.previewUrls) { galleryImages(null, d.previewUrls) }
     Pages(Modifier.topBarDownTarget(existing = primaryFocus), first = {
-        Hero(vm, d, primaryFocus, onBack, startInstall, onReviews = { runCatching { reviewFocus.requestFocus() } })
+        Hero(vm, d, primaryFocus, onBack, startInstall, onReviews = { runCatching { rateFocus.requestFocus() } })
         Row(Modifier.fillMaxWidth().weight(1f).padding(bottom = FsSpacing.ScreenBottom), horizontalArrangement = Arrangement.spacedBy(18.px)) {
-            Card(weight = 1.15f) { VersionCard(d, vm.state, vm.installed, vm.reports) }
-            Card(weight = 1f) { Working(vm, d) }
+            Card(weight = 1.15f) { VersionCard(d, vm.state, vm.installed, vm.notes) }
             Card(weight = 1.3f) { TrustCard(d, vm.state, vm.source) }
         }
     }, rest = buildList {
         if (shots.isNotEmpty()) add { ScreenshotsPage(shots, Modifier.fillMaxSize().padding(bottom = FsSpacing.ScreenBottom)) }
         add {
             val installed = vm.state == InstallState.UpToDate || vm.state == InstallState.UpdateAvailable
-            ReviewsSection(vm.reviews, d.name, d.ratingAvg, d.ratingCount, canReview = installed, reviewFocus, Modifier.fillMaxSize().padding(bottom = FsSpacing.ScreenBottom))
+            ReviewsSection(vm.reviews, d.name, d.ratingAvg, d.ratingCount, canReview = installed, rateFocus, Modifier.fillMaxSize().padding(bottom = FsSpacing.ScreenBottom))
         }
+        add { AboutPage(d, vm.notes, Modifier.fillMaxSize().padding(bottom = FsSpacing.ScreenBottom)) }
     })
 }
 
@@ -501,11 +478,16 @@ private fun Hero(vm: AppVm, d: AppDetail, focus: FocusRequester, onBack: () -> U
                 )
                 var sharing by rememberSaveable(d.id) { mutableStateOf(false) }
                 val shareFocus = remember { FocusRequester() }
+                var reporting by rememberSaveable { mutableStateOf(false) }
+                val reportFocus = remember { FocusRequester() }
+                RestoreFocusOnClose(reporting, reportFocus)
                 RestoreFocusOnClose(sharing, shareFocus)
                 d.shortCode?.let { code ->
                     FsButton(t(R.string.share), { sharing = true }, Modifier.focusRequester(shareFocus), kind = ButtonKind.Ghost, icon = Icons.Rounded.Share)
-                    if (sharing) ShareDialog(code, d.name, iconUrl = d.iconUrl, description = d.description, likeCount = d.likeCount, workingPct = d.workingPct, onClose = { sharing = false })
+                    if (sharing) ShareDialog(code, d.name, iconUrl = d.iconUrl, description = d.description, likeCount = d.likeCount, onClose = { sharing = false })
                 }
+                FsButton(t(R.string.report), { reporting = true }, Modifier.focusRequester(reportFocus).testTag("report-app"), kind = ButtonKind.Ghost, icon = Icons.Rounded.Flag)
+                if (reporting) ReportAppDialog(d.name, vm::reportApp, onClose = { reporting = false })
                 if (vm.state == InstallState.NotInstalled) Box(Modifier.padding(start = FsSpacing.Xs)) { CodeText(d.shortCode) }
             }
             // Under the buttons (the hero grows to fit): some messages, like a changed file's,
@@ -528,6 +510,52 @@ private fun Hero(vm: AppVm, d: AppDetail, focus: FocusRequester, onBack: () -> U
             onClose = { readingMore = false },
         )
     }
+}
+
+/** What's wrong with an app, in one press. [report] says whether it went through. */
+@Composable
+internal fun ReportAppDialog(appName: String, report: suspend (AppReportReason) -> Boolean, onClose: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    // The first button is the same one before and after sending: focus is lost when its button is removed.
+    val first = remember { FocusRequester() }
+    var sending by remember { mutableStateOf(false) }
+    var sent by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    val send = { why: AppReportReason ->
+        if (!sending) {
+            sending = true
+            failed = false
+            scope.launch {
+                if (report(why)) { runCatching { first.requestFocus() }; sent = true } else failed = true
+                sending = false
+            }
+        }
+    }
+    FsDialogShell(onDismissRequest = onClose, width = 760.px) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.px)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.px)) {
+                Icon(Icons.Rounded.Flag, contentDescription = null, tint = FsColors.Accent, modifier = Modifier.size(18.px))
+                Text(t(R.string.report), style = FsType.Eyebrow)
+            }
+            Text(appName, style = grotesk(36, 700, tracking = -0.02f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(t(if (sent) R.string.report_sent else R.string.report_app_why), style = FsType.Body)
+            if (failed) Text(t(R.string.save_failed), style = FsType.Label.copy(color = FsColors.Warning))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(FsSpacing.Sm), verticalArrangement = Arrangement.spacedBy(FsSpacing.Sm)) {
+                val reasons = AppReportReason.entries
+                FsButton(
+                    t(if (sent) R.string.done else reasons.first().label),
+                    { if (sent) onClose() else send(reasons.first()) },
+                    Modifier.focusRequester(first).testTag("report-first"),
+                    icon = if (sent) Icons.Rounded.Check else null,
+                )
+                if (!sent) {
+                    reasons.drop(1).forEach { why -> FsButton(t(why.label), { send(why) }, Modifier.testTag("report-${why.api}")) }
+                    FsButton(t(R.string.close), onClose, kind = ButtonKind.Ghost, icon = Icons.Rounded.Close)
+                }
+            }
+        }
+    }
+    LaunchedEffect(Unit) { delay(50); runCatching { first.requestFocus() } }
 }
 
 @Composable
@@ -753,10 +781,89 @@ internal fun ScreenshotsPage(shots: List<String>, modifier: Modifier = Modifier)
     viewing?.let { ScreenshotViewer(shots, it, onClose = { viewing = null }) }
 }
 
+/** The last screenful: what changed in this version, when its developer says, and the app's facts. */
+@Composable
+internal fun AboutPage(d: AppDetail, notes: ReleaseNotes?, modifier: Modifier = Modifier) {
+    var reading by rememberSaveable(d.id) { mutableStateOf(false) }
+    val notesFocus = remember { FocusRequester() }
+    RestoreFocusOnClose(reading, notesFocus)
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(18.px)) {
+        if (notes != null) TonalSurface(
+            onClick = { reading = true },
+            modifier = Modifier.weight(1.2f).fillMaxHeight().focusRequester(notesFocus).testTag("notes-card"),
+            shape = FsShapes.Hero,
+            container = FsColors.SurfaceContainer,
+            focusedContainer = FsColors.SurfaceContainerHigh,
+            focusedScale = 1f, // fills the page: growing would cut it off
+        ) {
+            Column(Modifier.fillMaxSize().padding(28.px), verticalArrangement = Arrangement.spacedBy(FsSpacing.Sm)) {
+                CardTitle(t(R.string.whats_new), Icons.Rounded.NewReleases)
+                notesLine(d, notes)?.let { Text(it, style = FsType.Small, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                Text(notes.text, style = FsType.Body, overflow = TextOverflow.Ellipsis, maxLines = 40, modifier = Modifier.weight(1f, fill = false))
+            }
+        }
+        // Nothing to press here, but the remote has to be able to reach it.
+        var focused by remember { mutableStateOf(false) }
+        Column(
+            Modifier.weight(1f).fillMaxHeight().tonalCard(FsShapes.Hero, FsColors.SurfaceContainerLow)
+                .border(2.px, if (focused) FsColors.Accent else Color.Transparent, FsShapes.Hero)
+                .onFocusChanged { focused = it.isFocused }.focusable().testTag("information").padding(28.px),
+            verticalArrangement = Arrangement.spacedBy(16.px),
+        ) {
+            CardTitle(t(R.string.information), Icons.Rounded.Info)
+            WholeItems(gap = 14.px) {
+                appFacts(d).forEach { (label, value) ->
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.px)) {
+                        Text(t(label), style = FsType.Small.copy(color = FsColors.TextDim))
+                        Text(value, style = FsType.Body.copy(color = FsColors.Text), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        }
+    }
+    if (reading && notes != null) NotesDialog(d, notes, onClose = { reading = false })
+}
+
+/** What is known about the app; a fact it doesn't have is left out. */
+internal fun appFacts(d: AppDetail): List<Pair<Int, String>> = listOfNotNull(
+    d.developerName.trim().takeIf { it.isNotEmpty() }?.let { R.string.info_developer to it },
+    d.tags.filter { it.isNotBlank() }.takeIf { it.isNotEmpty() }?.let { R.string.info_category to it.joinToString(", ", transform = ::tagLabel) },
+    d.latest?.fileSize?.takeIf { it > 0 }?.let { R.string.info_size to formatSize(it) },
+    d.latest?.minSdk?.let { R.string.info_requires to t(R.string.trust_min_android, androidVersionName(it)) },
+    githubProject(d.latest?.apkUrl)?.let { R.string.info_website to it },
+    R.string.info_package to d.packageName,
+    d.certSha256.takeIf { it.length == 64 }?.let { R.string.info_signature to it.take(16).uppercase().chunked(4).joinToString(" ") + "…" },
+)
+
+/** "v2.44.0 · 3d ago". */
+private fun notesLine(d: AppDetail, notes: ReleaseNotes): String? =
+    listOfNotNull(versionLabel(d.latest?.versionName), notes.publishedAt?.let(::ageLabel)?.takeIf { it.isNotBlank() }).joinToString(" · ").takeIf { it.isNotEmpty() }
+
+@Composable
+private fun NotesDialog(d: AppDetail, notes: ReleaseNotes, onClose: () -> Unit) {
+    val close = remember { FocusRequester() }
+    FsDialogShell(onDismissRequest = onClose) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.px)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.px)) {
+                Icon(Icons.Rounded.NewReleases, contentDescription = null, tint = FsColors.Accent, modifier = Modifier.size(18.px))
+                Text(t(R.string.whats_new), style = FsType.Eyebrow)
+            }
+            Text(d.name, style = grotesk(36, 700, tracking = -0.02f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            notesLine(d, notes)?.let { Text(it, style = FsType.Small) }
+            DialogBody { Text(notes.text, style = FsType.Body) }
+            FsButton(t(R.string.close), onClose, Modifier.padding(top = 6.px).focusRequester(close), icon = Icons.Rounded.Close)
+        }
+    }
+    LaunchedEffect(Unit) { delay(50); runCatching { close.requestFocus() } }
+}
+
 /** The listing's version against this TV's, and whether it suits this TV: most useful line first, whole lines only. */
 @Composable
-internal fun ColumnScope.VersionCard(d: AppDetail, state: InstallState, installed: InstalledInfo?, reports: List<Report>) {
+internal fun ColumnScope.VersionCard(d: AppDetail, state: InstallState, installed: InstalledInfo?, notes: ReleaseNotes? = null) {
     val v = d.latest
+    var readingNotes by rememberSaveable(d.id) { mutableStateOf(false) }
+    val notesFocus = remember { FocusRequester() }
+    RestoreFocusOnClose(readingNotes, notesFocus)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.px), verticalAlignment = Alignment.CenterVertically) {
         CardTitle(t(R.string.ver_title), Icons.Rounded.SystemUpdate)
         Text(
@@ -770,13 +877,30 @@ internal fun ColumnScope.VersionCard(d: AppDetail, state: InstallState, installe
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
+        if (notes != null) TonalSurface(
+            onClick = { readingNotes = true },
+            modifier = Modifier.focusRequester(notesFocus).testTag("whats-new"),
+            shape = FsShapes.Pill,
+            container = FsColors.SurfaceContainerHigh,
+            focusedContainer = FsColors.SurfaceContainerHighest,
+            focusedScale = 1.03f,
+        ) {
+            Text(
+                t(R.string.whats_new),
+                style = FsType.Small.copy(fontWeight = FontWeight(600), color = FsColors.TextNav),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 12.px, vertical = 3.px),
+            )
+        }
     }
+    if (readingNotes && notes != null) NotesDialog(d, notes, onClose = { readingNotes = false })
     if (v == null) {
         Text(t(R.string.not_available), style = FsType.Small)
         return
     }
     val android = androidLine(v.minSdk, Build.VERSION.SDK_INT)
-    val lines = listOfNotNull(installedLine(state, installed, v.versionCode), android, sameModelLine(reports, DEVICE_MODEL))
+    val lines = listOfNotNull(installedLine(state, installed, v.versionCode), android)
         .sortedByDescending { it === android && it.tone == Tone.Warn }
     Box(Modifier.weight(1f)) {
         WholeItems(gap = 8.px) {
@@ -792,145 +916,6 @@ internal fun ColumnScope.VersionCard(d: AppDetail, state: InstallState, installe
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun ColumnScope.Working(vm: AppVm, d: AppDetail) {
-    val canReport = vm.state == InstallState.UpToDate || vm.state == InstallState.UpdateAvailable
-    var noting by rememberSaveable { mutableStateOf(false) }
-    val mine = vm.mine
-    WorkingCard(d.workingPct, vm.reports, canReport, mine, vm.reported, onReport = vm::report, onNote = { noting = true }, Modifier.weight(1f))
-    val v = d.latest
-    if (canReport && noting && mine != null && v != null) {
-        NoteDialog(d.name, v.id, mine.id, mine.note, onSaved = vm::noteSaved, onClose = { noting = false })
-    }
-}
-
-/**
- * "Is it working?". The buttons always get their full size, on a second line if they need it.
- * The rest shares what is left: whole reports only, and then without the bar and the title.
- */
-@Composable
-internal fun WorkingCard(
-    pct: Double?,
-    reports: List<Report>,
-    canReport: Boolean,
-    mine: MyReport?,
-    problem: String?,
-    onReport: (Boolean) -> Unit,
-    onNote: () -> Unit,
-    modifier: Modifier = Modifier,
-) = KeepLast(modifier, gap = FsSpacing.Sm, flexible = {
-    val shown = reports.take(if (canReport) 2 else 3)
-    WholeItems(gap = 10.px) {
-        shown.forEach { r ->
-            val ok = r.kind == "working"
-            Row(horizontalArrangement = Arrangement.spacedBy(8.px), verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    if (ok) Icons.Rounded.CheckCircle else Icons.Rounded.ErrorOutline,
-                    contentDescription = null,
-                    tint = if (ok) FsColors.Working else FsColors.Broken,
-                    modifier = Modifier.size(16.px),
-                )
-                Text(
-                    t(if (ok) R.string.works_on else R.string.broken_on, r.deviceModel ?: t(R.string.a_tv)),
-                    style = FsType.Small.copy(color = FsColors.Text),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(ageLabel(r.createdAt), style = FsType.Small)
-            }
-            r.note?.let {
-                Text(
-                    "\u201C$it\u201D",
-                    style = FsType.Small.copy(color = FsColors.TextDim),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(start = 24.px),
-                )
-            }
-        }
-    }
-}, top = {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.px), verticalAlignment = Alignment.CenterVertically) {
-        CardTitle(t(R.string.is_it_working), Icons.Rounded.CheckCircle)
-        if (pct != null) Text(t(R.string.pct_working, pct.toInt()), style = FsType.Small.copy(fontWeight = FontWeight(700), color = workingColor(pct)), textAlign = TextAlign.End, modifier = Modifier.weight(1f))
-        else Text(t(if (reports.isEmpty()) R.string.no_reports else R.string.no_recent_reports), style = FsType.Small, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
-    }
-    SplitBar(pct, 6)
-}) {
-    if (canReport) {
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(FsSpacing.Xs),
-            verticalArrangement = Arrangement.spacedBy(6.px),
-            itemVerticalAlignment = Alignment.CenterVertically,
-        ) {
-            ReportFilterChip(
-                text = t(R.string.it_works),
-                selected = mine?.kind == "working",
-                accent = FsColors.Working,
-                containerTint = FsColors.WorkingContainer,
-                icon = Icons.Rounded.ThumbUp,
-                onClick = { onReport(true) },
-            )
-            ReportFilterChip(
-                text = t(R.string.its_broken),
-                selected = mine?.kind == "broken",
-                accent = FsColors.Broken,
-                containerTint = FsColors.BrokenContainer,
-                icon = Icons.Rounded.ThumbDown,
-                onClick = { onReport(false) },
-            )
-            if (mine != null) {
-                FsButton(
-                    text = if (mine.note == null) t(R.string.add_note) else t(R.string.edit_note),
-                    onClick = onNote,
-                    icon = Icons.Rounded.EditNote,
-                    compact = true,
-                    padH = 14,
-                )
-            }
-            problem?.let { Text(it, style = FsType.Small.copy(color = FsColors.Warning)) }
-        }
-    } else Text(t(R.string.install_to_report), style = FsType.Small)
-}
-
-@OptIn(ExperimentalTvMaterial3Api::class)
-@Composable
-private fun ReportFilterChip(
-    text: String,
-    selected: Boolean,
-    accent: Color,
-    containerTint: Color,
-    icon: ImageVector,
-    onClick: () -> Unit,
-) {
-    FilterChip(
-        selected = selected,
-        onClick = onClick,
-        leadingIcon = { Icon(icon, contentDescription = null, modifier = Modifier.size(15.px)) },
-        shape = FilterChipDefaults.shape(FsShapes.Pill),
-        colors = FilterChipDefaults.colors(
-            containerColor = FsColors.SurfaceContainerHigh,
-            contentColor = FsColors.TextNav,
-            focusedContainerColor = FsColors.SurfaceContainerHighest,
-            focusedContentColor = FsColors.Text,
-            selectedContainerColor = containerTint,
-            selectedContentColor = accent,
-            focusedSelectedContainerColor = accent,
-            focusedSelectedContentColor = FsColors.OnAccent,
-        ),
-        border = FilterChipDefaults.border(
-            border = Border.None,
-            selectedBorder = Border.None,
-            focusedBorder = Border(BorderStroke(FocusBorder, FsColors.Accent), shape = FsShapes.Pill),
-            focusedSelectedBorder = Border(BorderStroke(FocusBorder, FsColors.FocusRingOnAccent), shape = FsShapes.Pill),
-        ),
-        scale = FilterChipDefaults.scale(focusedScale = 1.04f),
-    ) {
-        Text(text, style = FsType.Button.copy(fontWeight = FontWeight(if (selected) 700 else 600), color = Color.Unspecified), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

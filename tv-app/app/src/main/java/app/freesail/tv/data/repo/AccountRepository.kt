@@ -3,8 +3,8 @@ package app.freesail.tv.data.repo
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import app.freesail.tv.data.AppReportReason
 import app.freesail.tv.data.AppSummary
-import app.freesail.tv.data.MyReport
 import app.freesail.tv.data.MyReview
 import app.freesail.tv.data.ReviewReportReason
 import kotlinx.coroutines.CancellationException
@@ -18,11 +18,12 @@ interface AccountSource {
     suspend fun myLikes(): List<String>
     /** Throws LikeLimitedException when the server refuses (roadmap PR 11). */
     suspend fun setLiked(appId: String, liked: Boolean)
-    suspend fun report(appId: String, versionId: String, working: Boolean): MyReport
-    suspend fun myReport(versionId: String): MyReport?
     suspend fun myReview(appId: String): MyReview?
+    /** Throws RatingLimitedException or ReviewLockedException when the server refuses. */
+    suspend fun rate(appId: String, stars: Int): MyReview
     suspend fun deleteReview(appId: String)
     suspend fun reportReview(reviewId: String, reason: ReviewReportReason)
+    suspend fun reportApp(appId: String, reason: AppReportReason) {}
 }
 
 /**
@@ -78,10 +79,12 @@ class AccountRepository(
         }
     }
 
-    suspend fun report(appId: String, versionId: String, working: Boolean): MyReport = api.report(appId, versionId, working)
-    suspend fun myReport(versionId: String): MyReport? = api.myReport(versionId)
 
     suspend fun myReview(appId: String): MyReview? = api.myReview(appId)
+
+    /** Rates [appId]; [old] is this account's rating until now. Every cached average follows. */
+    suspend fun rate(appId: String, stars: Int, old: Int?): MyReview =
+        api.rate(appId, stars).also { catalog?.ratingChanged(appId, old, it.stars) }
 
     /** The phone saved this account's review; [old] is its rating until now. Every cached average follows. */
     fun reviewed(appId: String, old: Int?, stars: Int) { catalog?.ratingChanged(appId, old, stars) }
@@ -90,6 +93,8 @@ class AccountRepository(
         api.deleteReview(appId)
         catalog?.ratingChanged(appId, old, null)
     }
+
+    suspend fun reportApp(appId: String, reason: AppReportReason) = api.reportApp(appId, reason)
 
     suspend fun reportReview(reviewId: String, reason: ReviewReportReason) = api.reportReview(reviewId, reason)
 }

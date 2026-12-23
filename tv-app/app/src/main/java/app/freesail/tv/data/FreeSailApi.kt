@@ -1,8 +1,9 @@
 package app.freesail.tv.data
 
-import app.freesail.tv.data.repo.CatalogRepository
+import app.freesail.tv.util.releaseApi
+import app.freesail.tv.util.plainNotes
+import app.freesail.tv.util.ReleaseNotes
 import android.content.Context
-import android.os.Build
 import app.freesail.tv.BuildConfig
 import app.freesail.tv.install.InstallCoordinator
 import app.freesail.tv.install.PendingInstalls.SendResult
@@ -31,7 +32,7 @@ import java.util.UUID
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLHandshakeException
 
-class ApiException(message: String) : Exception(message)
+open class ApiException(message: String) : Exception(message)
 
 /** The server refused a like: too many too fast, the same app again and again, or a new account's cap (roadmap PR 11). */
 class LikeLimitedException : Exception("like_limited")
@@ -40,8 +41,25 @@ class LikeLimitedException : Exception("like_limited")
 fun isLikeLimit(message: String?): Boolean =
     message != null && Regex("\\blike_(rate_limited|churn|new_account_limit)\\b").containsMatchIn(message)
 
-/** How this TV names itself in "Is it working?" reports. */
-val DEVICE_MODEL: String = "${Build.MANUFACTURER} ${Build.MODEL}".take(100)
+/** The server didn't accept the session (HTTP 401). */
+class UnauthorizedException(message: String) : ApiException(message)
+
+/** The columns of an [AppSummary]. */
+private const val SUMMARY = "id,short_code,name,description,developer_name,icon_url,cover_url,like_count,rating_avg,rating_count,package_name,cert_sha256,tags,latest:versions!apps_latest_version_fk(version_code)"
+
+/** Whether a stored session can be used: not about to expire by this TV's clock, and not just [refused] by the server. */
+internal fun sessionUsable(access: String, expiresAt: Long, now: Long, refused: String? = null): Boolean =
+    access != refused && expiresAt - 60 > now
+
+/** The server refused a rating: too many too fast, or a new account's cap. */
+class RatingLimitedException : Exception("rating_limited")
+
+/** A moderator hid this account's review of the app, so it can't be changed. */
+class ReviewLockedException : Exception("review_locked")
+
+/** Whether a server error is one of the rating limits. */
+fun isRatingLimit(message: String?): Boolean =
+    message != null && Regex("\\brating_(rate_limited|new_account_limit)\\b").containsMatchIn(message)
 
 /**
  * Should a failed install record be sent again? Only when the request
@@ -148,12 +166,15 @@ class FreeSailApi(context: Context) : app.freesail.tv.data.repo.CatalogSource, a
         return s
     }
 
-    /** A valid session, creating the device account or refreshing as needed. */
-    private suspend fun session(): Session = authLock.withLock {
+    /**
+     * A valid session, creating the device account or refreshing as needed. [refused] is an access
+     * token the server just turned down: it is replaced, whatever this TV's clock says.
+     */
+    private suspend fun session(refused: String? = null): Session = authLock.withLock {
         withContext(Dispatchers.IO) {
             val now = System.currentTimeMillis() / 1000
             storedSession()?.let { s ->
-                if (s.expiresAt - 60 > now) return@withContext s
+                if (sessionUsable(s.access, s.expiresAt, now, refused)) return@withContext s
                 val res = http.newCall(
                     Request.Builder().url("$base/auth/v1/token?grant_type=refresh_token")
                         .header("apikey", anonKey)
@@ -184,14 +205,25 @@ class FreeSailApi(context: Context) : app.freesail.tv.data.repo.CatalogSource, a
         client: OkHttpClient = http,
     ): String = withContext(Dispatchers.IO) {
         val token = if (signedIn) session().access else anonKey
+        try {
+            send(path, method, body, token, prefer, client)
+        } catch (e: UnauthorizedException) {
+            // A TV whose clock runs behind keeps an expired session. The request wasn't carried out, so it's safe to repeat.
+            if (!signedIn) throw e
+            send(path, method, body, session(refused = token).access, prefer, client)
+        }
+    }
+
+    private fun send(path: String, method: String, body: String?, token: String, prefer: String?, client: OkHttpClient): String {
         val req = Request.Builder().url("$base$path")
             .header("apikey", anonKey)
             .header("Authorization", "Bearer $token")
             .apply { prefer?.let { header("Prefer", it) } }
             .method(method, body?.toRequestBody(jsonType))
             .build()
-        client.newCall(req).execute().use { res ->
+        return client.newCall(req).execute().use { res ->
             val text = res.body?.string().orEmpty()
+            if (res.code == 401) throw UnauthorizedException("Server error 401: ${text.take(200)}")
             if (!res.isSuccessful) throw ApiException("Server error ${res.code}: ${text.take(200)}")
             text
         }
@@ -203,7 +235,7 @@ class FreeSailApi(context: Context) : app.freesail.tv.data.repo.CatalogSource, a
     /**
      * A read-only RPC over GET, arguments in the query (plan §3.7), so HTTP caching
      * is possible later. PostgREST allows GET only for `stable` functions:
-     * leaderboard, lookup_code, recent_reports and app_source all are.
+     * leaderboard, lookup_code, app_reviews and app_source all are.
      */
     private suspend inline fun <reified T> rpcGet(name: String, vararg args: Pair<String, Any>): T {
         val url = "$base/rest/v1/rpc/$name".toHttpUrl().newBuilder()
@@ -221,15 +253,30 @@ class FreeSailApi(context: Context) : app.freesail.tv.data.repo.CatalogSource, a
     override suspend fun lookupCode(code: String): CodeHit? =
         rpcGet<List<CodeHit>>("lookup_code", "p_code" to code).firstOrNull()
 
-    override suspend fun recentReports(appId: String): List<Report> =
-        rpcGet("recent_reports", "p_app_id" to appId, "p_limit" to CatalogRepository.REPORTS) // enough to find those from this TV's model
-
     /** Written reviews, newest first; [after] is the last one of the page before. */
     override suspend fun reviews(appId: String, limit: Int, after: Review?): List<Review> =
         rpcGet("app_reviews", *listOfNotNull(
             "p_app_id" to appId, "p_limit" to limit,
             after?.let { "p_before" to it.updatedAt }, after?.let { "p_before_id" to it.id },
         ).toTypedArray())
+
+    override suspend fun reviewBreakdown(appId: String): List<RatingCount> = rpcGet("review_breakdown", "p_app_id" to appId)
+
+    /**
+     * What the developer wrote about this version, from GitHub (null: not a GitHub release, or nothing written).
+     * GitHub gets no key or id of ours, and allows 60 of these an hour per address.
+     */
+    override suspend fun releaseNotes(apkUrl: String): ReleaseNotes? {
+        val url = releaseApi(apkUrl) ?: return null
+        return withContext(Dispatchers.IO) {
+            http.newCall(Request.Builder().url(url).header("Accept", "application/vnd.github+json").build()).execute().use { res ->
+                if (res.code == 404) return@use null
+                if (!res.isSuccessful) throw ApiException("GitHub error ${res.code}")
+                val r = json.decodeFromString<GithubRelease>(res.body?.string().orEmpty())
+                plainNotes(r.body.orEmpty()).takeIf { it.isNotEmpty() }?.let { ReleaseNotes(it, r.publishedAt) }
+            }
+        }
+    }
 
     /** One page of Search or Browse (roadmap 0.10 items 16 and 17), over GET like the other read RPCs. */
     override suspend fun search(query: String, limit: Int, cursor: String?, category: String?, sort: String?): List<SearchHit> =
@@ -244,7 +291,12 @@ class FreeSailApi(context: Context) : app.freesail.tv.data.repo.CatalogSource, a
 
     /** Every app the server shows to this TV (RLS already hides 18+ and non-live). */
     override suspend fun allApps(): List<AppSummary> = json.decodeFromString(
-        call("/rest/v1/apps?select=id,short_code,name,description,developer_name,icon_url,cover_url,like_count,working_pct,rating_avg,rating_count,package_name,cert_sha256,tags,latest:versions!apps_latest_version_fk(version_code)&status=eq.live&order=name"),
+        call("/rest/v1/apps?select=$SUMMARY&status=eq.live&order=name"),
+    )
+
+    /** The [limit] apps with the most reviews. */
+    override suspend fun ratedApps(limit: Int): List<AppSummary> = json.decodeFromString(
+        call("/rest/v1/apps?select=$SUMMARY&status=eq.live&rating_count=gt.0&order=rating_count.desc,rating_avg.desc,id&limit=$limit"),
     )
 
     override suspend fun app(id: String): AppDetail? {
@@ -277,46 +329,6 @@ class FreeSailApi(context: Context) : app.freesail.tv.data.repo.CatalogSource, a
         }
     }
 
-    /**
-     * "Is it working?" report. A new report replaces this TV's previous one for the
-     * version: it's changed in place, so a note added from the phone stays when the
-     * answer stays the same (the database clears it when Works flips to Broken).
-     */
-    override suspend fun report(appId: String, versionId: String, working: Boolean): MyReport {
-        val me = session().userId
-        val fields = buildJsonObject {
-            put("kind", if (working) "working" else "broken")
-            put("device_model", DEVICE_MODEL)
-            put("android_sdk", Build.VERSION.SDK_INT)
-        }
-        val updated = json.decodeFromString<List<MyReport>>(call(
-            "/rest/v1/reports?user_id=eq.$me&version_id=eq.$versionId&kind=in.(working,broken)&select=id,kind,note",
-            "PATCH", fields.toString(), signedIn = true, prefer = "return=representation",
-        ))
-        updated.firstOrNull()?.let { return it }
-        val row = buildJsonObject {
-            put("user_id", me); put("app_id", appId); put("version_id", versionId)
-            fields.forEach { (k, v) -> put(k, v) }
-        }
-        return json.decodeFromString<List<MyReport>>(call(
-            "/rest/v1/reports?select=id,kind,note", "POST", row.toString(), signedIn = true, prefer = "return=representation",
-        )).first()
-    }
-
-    /** This TV's own working/broken report on a version, with its note. */
-    override suspend fun myReport(versionId: String): MyReport? {
-        val me = session().userId
-        return json.decodeFromString<List<MyReport>>(call(
-            "/rest/v1/reports?user_id=eq.$me&version_id=eq.$versionId&kind=in.(working,broken)&select=id,kind,note",
-            signedIn = true,
-        )).firstOrNull()
-    }
-
-    /** QR/code hand-off for writing a note on [reportId] from a phone. */
-    suspend fun startNotePairing(reportId: String): Pairing =
-        json.decodeFromString<List<Pairing>>(call("/rest/v1/rpc/start_note_pairing", "POST",
-            buildJsonObject { put("p_report_id", reportId) }.toString(), signedIn = true)).first()
-
     // ---------------------------------------------------------------- ratings and reviews
 
     /** This TV's own review of an app, or null. */
@@ -324,10 +336,28 @@ class FreeSailApi(context: Context) : app.freesail.tv.data.repo.CatalogSource, a
         json.decodeFromString<List<MyReview>>(call("/rest/v1/rpc/my_review", "POST",
             buildJsonObject { put("p_app_id", appId) }.toString(), signedIn = true)).firstOrNull()
 
+    /** Rates an app with the remote, or changes the stars; text written on the phone stays. */
+    override suspend fun rate(appId: String, stars: Int): MyReview = try {
+        json.decodeFromString<List<MyReview>>(call("/rest/v1/rpc/rate_app", "POST",
+            buildJsonObject { put("p_app_id", appId); put("p_stars", stars) }.toString(), signedIn = true)).first()
+    } catch (e: ApiException) {
+        throw when {
+            isRatingLimit(e.message) -> RatingLimitedException()
+            e.message?.contains("review_locked") == true -> ReviewLockedException()
+            else -> e
+        }
+    }
+
     /** Removes this TV's review: the stars and the text. */
     override suspend fun deleteReview(appId: String) {
         val me = session().userId
         call("/rest/v1/reviews?app_id=eq.$appId&user_id=eq.$me", "DELETE", signedIn = true)
+    }
+
+    /** Reports an app to FreeSail. Private; again with another reason replaces the first. */
+    override suspend fun reportApp(appId: String, reason: AppReportReason) {
+        call("/rest/v1/rpc/report_app", "POST",
+            buildJsonObject { put("p_app_id", appId); put("p_reason", reason.api) }.toString(), signedIn = true)
     }
 
     override suspend fun reportReview(reviewId: String, reason: ReviewReportReason) {

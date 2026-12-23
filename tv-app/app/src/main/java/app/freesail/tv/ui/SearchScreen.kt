@@ -537,9 +537,8 @@ private fun Results(s: SearchState.Results, firstResultFocus: FocusRequester, on
                 developer = a.developerName,
                 icon = a.iconUrl,
                 cover = a.coverUrl,
-                likes = a.likeCount,
-                pct = a.workingPct,
                 rating = a.ratingAvg,
+                reviews = a.ratingCount,
                 modifier = Modifier.then(if (index == 0) Modifier.focusRequester(firstResultFocus) else Modifier).returnFocusTarget(a.id),
                 onClick = { onOpenApp(a.id) },
             )

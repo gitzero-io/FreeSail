@@ -74,9 +74,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Dialpad
-import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
@@ -145,7 +143,6 @@ import androidx.tv.material3.Text
 import app.freesail.tv.BuildConfig
 import app.freesail.tv.R
 import app.freesail.tv.util.formatCount
-import app.freesail.tv.util.formatLikesLabel
 import app.freesail.tv.util.resolveStorageUrl
 import app.freesail.tv.util.t
 import app.freesail.tv.util.tn
@@ -635,53 +632,6 @@ fun Likes(count: Int, sizePx: Int = 16) {
     }
 }
 
-fun workingColor(pct: Double) = if (pct >= 50) FsColors.Working else FsColors.Broken
-
-/** Working/broken indicator with Material icon (green/red strictly here, SPEC §7). */
-@Composable
-fun WorkingDot(pct: Double?, sizePx: Int = 16) {
-    if (pct == null) {
-        Text(t(R.string.no_reports_short), style = inter(sizePx, 400, FsColors.TextFaint))
-        return
-    }
-    val ok = pct >= 50
-    val c = workingColor(pct)
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.px)) {
-        Icon(
-            if (ok) Icons.Rounded.CheckCircle else Icons.Rounded.ErrorOutline,
-            contentDescription = null,
-            tint = c,
-            modifier = Modifier.size((sizePx + 1).px),
-        )
-        Text(t(R.string.pct_working, pct.toInt()), style = inter(sizePx, 600, c))
-    }
-}
-
-/** Tonal pill badge for leaderboard rows. */
-@Composable
-fun WorkingChip(pct: Double?) {
-    if (pct == null) {
-        Text(t(R.string.no_reports_short), style = FsType.Small.copy(fontWeight = FontWeight(500)))
-        return
-    }
-    val ok = pct >= 50
-    val c = workingColor(pct)
-    val bg = if (ok) FsColors.WorkingContainer else FsColors.BrokenContainer
-    Row(
-        Modifier.clip(FsShapes.Pill).background(bg).padding(horizontal = 12.px, vertical = 6.px),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.px),
-    ) {
-        Icon(
-            if (ok) Icons.Rounded.CheckCircle else Icons.Rounded.ErrorOutline,
-            contentDescription = null,
-            tint = c,
-            modifier = Modifier.size(16.px),
-        )
-        Text(t(R.string.pct_working, pct.toInt()), style = FsType.Small.copy(fontWeight = FontWeight(600), color = c), maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-}
-
 /** Tonal pill status badge (with optional icon) for My Apps & Setup status. */
 @Composable
 fun FsStatusBadge(
@@ -703,23 +653,6 @@ fun FsStatusBadge(
     }
 }
 
-/** Green/red split bar with smooth spring fill. */
-@Composable
-fun SplitBar(pct: Double?, heightPx: Int, modifier: Modifier = Modifier, single: Boolean = false) {
-    val targetFraction = if (pct == null) 0f else (pct / 100.0).toFloat().coerceIn(0f, 1f)
-    val animatedFraction by animateFloatAsState(targetValue = targetFraction, animationSpec = FsMotion.spatial(), label = "splitBar")
-    Row(modifier.fillMaxWidth().height(heightPx.px).clip(FsShapes.Pill).background(FsColors.Track)) {
-        if (pct == null) return@Row
-        if (animatedFraction > 0.001f) {
-            Box(Modifier.weight(animatedFraction).fillMaxHeight().background(if (single) workingColor(pct) else FsColors.Working))
-        }
-        val rem = 1f - animatedFraction
-        if (rem > 0.001f) {
-            Box(Modifier.weight(rem).fillMaxHeight().background(if (single) Color.Transparent else FsColors.Broken))
-        }
-    }
-}
-
 /** "# Code 40271" with Material tag icon. */
 @Composable
 fun CodeText(code: String?, sizePx: Int = 16) {
@@ -727,30 +660,6 @@ fun CodeText(code: String?, sizePx: Int = 16) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.px)) {
         Icon(Icons.Rounded.Tag, contentDescription = null, tint = FsColors.TextDim, modifier = Modifier.size(sizePx.px))
         Text(code, style = inter(sizePx, 700).copy(letterSpacing = 0.06.em))
-    }
-}
-
-/** Borderless tonal M3 app tile for Home "Most liked" and Browse/Categories grids. */
-@Composable
-fun AppTile(name: String, icon: String?, likes: Int, pct: Double?, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    TonalSurface(onClick, modifier, shape = FsShapes.Tile) {
-        Column(Modifier.padding(14.px), verticalArrangement = Arrangement.spacedBy(8.px)) {
-            AppIcon(icon, name, 48.px, radius = 14.px)
-            Text(name, style = FsType.CardTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.px)) {
-                    Icon(Icons.Rounded.Favorite, contentDescription = null, tint = FsColors.Accent, modifier = Modifier.size(15.px))
-                    Text(formatCount(likes), style = FsType.Small.copy(fontWeight = FontWeight(600), color = FsColors.Accent), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                Text(
-                    pct?.let { "${it.toInt()}%" } ?: "–",
-                    style = FsType.Small.copy(fontWeight = FontWeight(500), color = pct?.let(::workingColor) ?: FsColors.TextFaint),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            SplitBar(pct, 4, single = true)
-        }
     }
 }
 
@@ -764,13 +673,11 @@ fun AppBannerCard(
     developer: String,
     icon: String?,
     cover: String?,
-    likes: Int,
-    pct: Double?,
     modifier: Modifier = Modifier,
-    /** [likes] are this week's only, shown as "+12". */
-    isPeriodLikes: Boolean = false,
     /** Average stars; null while nobody has rated it. */
     rating: Double? = null,
+    /** How many reviews [rating] comes from. */
+    reviews: Int = 0,
     onClick: () -> Unit,
 ) {
     var isFocused by remember { mutableStateOf(false) }
@@ -832,28 +739,6 @@ fun AppBannerCard(
                         modifier = Modifier.align(Alignment.Center),
                     )
                 }
-
-                if (pct != null) {
-                    val ok = pct >= 50
-                    Row(
-                        Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(10.px)
-                            .clip(FsShapes.Pill)
-                            .background(if (ok) FsColors.WorkingContainer else FsColors.BrokenContainer)
-                            .padding(horizontal = 10.px, vertical = 5.px),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.px),
-                    ) {
-                        Icon(
-                            if (ok) Icons.Rounded.CheckCircle else Icons.Rounded.ErrorOutline,
-                            contentDescription = null,
-                            tint = workingColor(pct),
-                            modifier = Modifier.size(15.px),
-                        )
-                        Text("${pct.toInt()}%", style = FsType.Small.copy(fontWeight = FontWeight(700), color = workingColor(pct)), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
             }
         }
         Column(Modifier.padding(horizontal = 4.px), verticalArrangement = Arrangement.spacedBy(4.px)) {
@@ -875,11 +760,7 @@ fun AppBannerCard(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                RatingLabel(rating)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.px)) {
-                    Icon(Icons.Rounded.Favorite, contentDescription = null, tint = FsColors.Accent, modifier = Modifier.size(15.px))
-                    Text(formatLikesLabel(likes, isPeriodLikes), style = FsType.Small.copy(fontWeight = FontWeight(600), color = FsColors.Accent), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
+                CardRating(rating, reviews)
             }
         }
     }
@@ -1847,31 +1728,6 @@ internal fun WholeItems(gap: Dp, modifier: Modifier = Modifier, content: @Compos
         val height = if (constraints.hasBoundedHeight) constraints.maxHeight else (y - gap.roundToPx()).coerceAtLeast(0)
         layout(constraints.maxWidth, height) {
             items.zip(tops).takeWhile { (item, top) -> top + item.height <= height }.forEach { (item, top) -> item.placeRelative(0, top) }
-        }
-    }
-}
-
-/**
- * [top], [flexible] and [bottom] under each other, with [bottom] always whole. When there is too
- * little height, [flexible] (one item) gets what is left, and then the items of [top] go, last one first.
- */
-@Composable
-internal fun KeepLast(modifier: Modifier, gap: Dp, flexible: @Composable () -> Unit, top: @Composable () -> Unit, bottom: @Composable () -> Unit) {
-    Layout(listOf(top, flexible, bottom), modifier.fillMaxWidth()) { (tops, flexibles, bottoms), constraints ->
-        val loose = constraints.copy(minWidth = 0, minHeight = 0, maxHeight = Constraints.Infinity)
-        val space = gap.roundToPx()
-        val last = bottoms.map { it.measure(loose) }
-        val lastHeight = last.sumOf { it.height }
-        val height = constraints.maxHeight
-        var y = 0
-        val first = tops.map { it.measure(loose) }.takeWhile { p -> (y + p.height + space + lastHeight <= height).also { fits -> if (fits) y += p.height + space } }
-        val middle = flexibles.single().measure(loose.copy(maxHeight = (height - y - space - lastHeight).coerceAtLeast(0)))
-        layout(constraints.maxWidth, height) {
-            var at = 0
-            first.forEach { it.placeRelative(0, at); at += it.height + space }
-            middle.placeRelative(0, at)
-            at = height - lastHeight
-            last.forEach { it.placeRelative(0, at); at += it.height }
         }
     }
 }

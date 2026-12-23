@@ -2,7 +2,8 @@
 
 **Decided:** 2026-12-22, for FreeSail 1.0 (priority 1 of the owner's plan).
 Migrations: `20261223001000_reviews.sql`, `20261223002000_review_by_phone.sql`.
-**Changed the same day by the owner:** the stars and the text are one step, on the phone.
+**Changed by the owner:** the stars and the text became one step on the phone; then the remote got the
+stars back (`20261224003000_rate_from_tv.sql`), so rating needs no phone. Writing still does.
 
 ## Shape
 
@@ -11,17 +12,19 @@ A unique constraint makes a second rating a change to the first.
 
 | Part | Written by | Protected by |
 |---|---|---|
+| Stars | The TV's remote (`rate_app`, which uses `save_review` and keeps the text) | A 1-5 check, rate limits; no client may write the table |
 | Stars and text | The phone page, through the Edge Function (`save_review`) | Content filter, a 1-5 check, rate limits; no client may write the table |
 | Average and count | A trigger on `reviews` | No client may write them; repaired nightly |
 
-The TV shows a QR code and the phone picks the stars and, if wanted, writes the text. The TV never
-rates by itself. The hand-off is the one notes use: same page, same endpoints, same pairing table.
+The remote sets the stars. For text, the TV shows a QR code; the phone page starts with the stars already
+given. The hand-off is the one notes use: same page, same endpoints, same pairing table.
 The pairing names the report or the app it's for.
 
 ## Choices
 
-- **No names.** Accounts are anonymous TV accounts, so reviews show stars, text and date only,
-  like "Is it working?" notes. Moderators can see the account.
+- **A name is optional** (changed by the owner, `20261224005000_review_names_and_breakdown.sql`). It's typed
+  on the phone, filtered like the text, and belongs to that review: accounts stay anonymous, so it proves
+  nothing about who wrote it. Moderators can see the account.
 - **Brand names are allowed** in reviews, as in notes. Links, blocked terms and 18+ words aren't.
 - **Limits:** 10 ratings a minute, 50 a day, and 10 apps in an account's first day.
   Accounts are free, so the last one limits how far one person can push an average.

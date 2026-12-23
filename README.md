@@ -58,7 +58,7 @@ Installing always happens on the TV: every app has a short code to type in FreeS
 ## What works today
 
 **TV app** (`tv-app/`, Kotlin + Compose for TV + Material 3 Expressive 1.5, Android 7.0+)
-- Home (full-bleed immersive featured carousel, "Most liked" & category banner rows, end-of-row
+- Home (full-bleed immersive featured carousel, "Top favorites" & category banner rows, end-of-row
   "See all" cards), Apps (unified catalog with category `FilterChip`s), Charts (this week / this
   month / all time / rising), Search (accent-insensitive server-backed search), Enter code
   (on-screen keypad or the remote's number keys), My apps.

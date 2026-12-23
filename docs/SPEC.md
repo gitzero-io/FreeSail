@@ -55,10 +55,17 @@ FreeSail lists and installs apps. It never hosts, streams or links to media cont
   icon, permissions, signing certificate SHA-256, file SHA-256.
 
 ### 4.2 Likes
+The TV app calls these **favorites** (since 2026-12-22); the database and API still say likes.
+App cards show the star average and the number of reviews; the favorites count is on the app's
+page, and in Charts, which ranks by it.
+
 - One like per user per app. Unliking is allowed.
 - `apps.like_count` is kept by trigger.
 
 ### 4.3 "Is it working?" reports
+**Since 2026-12-22 the TV app has no reports: star ratings replaced them** (4.2, decision 0014). The server
+still takes them from TV apps already out there, and the website shows them.
+
 - A signed-in user reports `working` or `broken` for an app, optionally with a
   short note. Device model and Android version are attached by the TV app.
   The report's timestamp is set by the server, never by the client.
@@ -69,7 +76,8 @@ FreeSail lists and installs apps. It never hosts, streams or links to media cont
   the first such report (since 2026-12-22; it was 5); NULL while there are none
   ("No reports yet"). This is because old reports go stale when a new version ships.
 - Abuse reports (malware, illegal content, impersonation) use the same table
-  with `kind = 'abuse'` and a reason. They never affect `working_pct`.
+  with `kind = 'abuse'` and a reason. They never affect `working_pct`. The TV app's page has a
+  Report button for them (`report_app`; the owner gets an alert: `docs/runbooks/app-reports.md`).
 - The app page shows recent working/broken reports (note, device, version)
   **without** saying who filed them. Abuse reports are never shown publicly.
 

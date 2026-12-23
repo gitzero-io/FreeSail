@@ -21,4 +21,12 @@ class LikeLimitTest {
         assertFalse(isLikeLimit(postgrest("like_rate_limited_x")))
         assertFalse(isLikeLimit("Server error 409: duplicate key value violates unique constraint \"likes_pkey\""))
     }
+
+    /** A TV whose clock is days behind thinks its session is still good; the server's answer decides. */
+    @Test fun aRefusedSessionIsReplacedWhateverTheClockSays() {
+        assertTrue(app.freesail.tv.data.sessionUsable("token", expiresAt = 5_000, now = 1_000))
+        assertFalse(app.freesail.tv.data.sessionUsable("token", expiresAt = 5_000, now = 4_950))
+        assertFalse(app.freesail.tv.data.sessionUsable("token", expiresAt = 5_000, now = 1_000, refused = "token"))
+        assertTrue(app.freesail.tv.data.sessionUsable("new", expiresAt = 5_000, now = 1_000, refused = "token"))
+    }
 }

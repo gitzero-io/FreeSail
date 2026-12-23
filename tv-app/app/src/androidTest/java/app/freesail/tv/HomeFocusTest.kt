@@ -64,7 +64,6 @@ class HomeFocusTest {
             tags = listOf("video"),
             developerName = "Dev One",
             likeCount = 120,
-            workingPct = 95.0,
             packageName = "com.example.alpha",
             certSha256 = "cert-1",
         ),
@@ -75,7 +74,6 @@ class HomeFocusTest {
             tags = listOf("music"),
             developerName = "Dev Two",
             likeCount = 90,
-            workingPct = 92.0,
             packageName = "com.example.beta",
             certSha256 = "cert-2",
         ),
@@ -86,7 +84,6 @@ class HomeFocusTest {
             tags = listOf("tools"),
             developerName = "Dev Three",
             likeCount = 75,
-            workingPct = 90.0,
             packageName = "com.example.gamma",
             certSha256 = "cert-3",
         ),
@@ -100,7 +97,6 @@ class HomeFocusTest {
             developerName = app.developerName,
             likeCount = app.likeCount,
             periodLikes = app.likeCount.toLong(),
-            workingPct = app.workingPct,
         )
     }
 
@@ -111,7 +107,6 @@ class HomeFocusTest {
             description = app.description,
             developerName = app.developerName,
             likeCount = app.likeCount,
-            workingPct = app.workingPct,
             packageName = app.packageName,
             certSha256 = app.certSha256,
             tags = app.tags,
@@ -195,6 +190,54 @@ class HomeFocusTest {
         card("app-1").assertIsFocused()
         assertEquals(0, listState.firstVisibleItemIndex)
         assertEquals(0, listState.firstVisibleItemScrollOffset)
+    }
+
+    @Test
+    fun topRatedSitsBetweenTheBannersAndTheFavorites() {
+        val listState = LazyListState()
+        composeRule.setContent {
+            FreeSailTheme {
+                HomeContent(
+                    featured = featuredApps,
+                    rows = leaderRows,
+                    topRated = catalogApps,
+                    allApps = catalogApps,
+                    likedIds = emptySet(),
+                    weekly = true,
+                    onToggleLike = {},
+                    onOpenApp = {},
+                    onInstall = {},
+                    onSeeAll = {},
+                    onChooseCategory = {},
+                    listState = listState,
+                    autoScrollDurationMillis = 60_000L,
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("hero-action-app-1").requestFocus()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("hero-action-app-1").assertIsFocused()
+
+        composeRule.onNodeWithTag("hero-action-app-1").performKeyInput {
+            pressKey(Key.DirectionDown)
+        }
+        composeRule.waitForIdle()
+
+        fun rated(id: String) = composeRule.onNode(hasAnyAncestor(hasTestTag("rated-$id")) and isFocusable())
+        rated("app-1").assertIsFocused()
+        assertEquals(0, listState.firstVisibleItemIndex)
+        assertEquals(0, listState.firstVisibleItemScrollOffset)
+
+        rated("app-1").performKeyInput { pressKey(Key.DirectionDown) }
+        composeRule.waitForIdle()
+        card("app-1").assertIsFocused()
+        card("app-1").performKeyInput { pressKey(Key.DirectionUp) }
+        composeRule.waitForIdle()
+        rated("app-1").assertIsFocused()
+        rated("app-1").performKeyInput { pressKey(Key.DirectionUp) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("hero-action-app-1").assertIsFocused()
     }
 
     @Test

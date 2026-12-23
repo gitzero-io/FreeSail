@@ -1,18 +1,11 @@
 package app.freesail.tv.ui
 
 import android.graphics.Bitmap
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -140,6 +133,7 @@ import app.freesail.tv.util.Loader
 import app.freesail.tv.util.byCategory
 import app.freesail.tv.util.formatCount
 import app.freesail.tv.util.formatLikesLabel
+import app.freesail.tv.util.topRated
 import app.freesail.tv.util.resolveStorageUrl
 import app.freesail.tv.util.t
 import app.freesail.tv.util.tn
@@ -174,14 +168,19 @@ data class HomeData(
     val rows: List<LeaderRow>,
     val featured: List<AppDetail>,
     val weekly: Boolean,
-    /** Community picks that aren't in the row above. Empty when there are too few, or they couldn't be loaded. */
+    /** The best rated apps, best first; empty while there are too few for a row. */
+    val topRated: List<AppSummary> = emptyList(),
+    /** Community picks that aren't in the rows above. Empty when there are too few, or they couldn't be loaded. */
     val picks: List<LeaderRow> = emptyList(),
 )
 
-/** [picks] without the apps in the "Most liked" row; nothing if that leaves too few for a row. */
-internal fun homePicks(picks: List<LeaderRow>, rows: List<LeaderRow>): List<LeaderRow> {
+internal fun homeTopRated(apps: List<AppSummary>): List<AppSummary> = topRated(apps, HOME_TOP_RATED).takeIf { it.size >= HOME_ROW_MIN }.orEmpty()
+
+/** [picks] without the apps in the two rows above; nothing if that leaves too few for a row. */
+internal fun homePicks(picks: List<LeaderRow>, rows: List<LeaderRow>, topRated: List<AppSummary> = emptyList()): List<LeaderRow> {
     val shown = rows.take(HOME_POPULAR).mapTo(HashSet()) { it.appId }
-    return picks.filter { it.appId !in shown }.take(HOME_PICKS).takeIf { it.size >= 3 }.orEmpty()
+    topRated.mapTo(shown) { it.id }
+    return picks.filter { it.appId !in shown }.take(HOME_PICKS).takeIf { it.size >= HOME_ROW_MIN }.orEmpty()
 }
 
 /** The whole catalog, only for Home's Categories row (names and counts). It arrives on its own. */
@@ -197,11 +196,13 @@ internal fun cachedHomeData(catalog: CatalogRepository): HomeData? {
     val rows = if (weekly) week else (catalog.cachedLeaderboard(Period.All) ?: return null)
     val featured = rows.take(5).mapNotNull { catalog.cachedApp(it.appId) }
     if (rows.isNotEmpty() && featured.isEmpty()) return null
+    val topRated = homeTopRated(catalog.cachedRatedApps().orEmpty())
     return HomeData(
         rows = rows,
         featured = featured,
         weekly = weekly,
-        picks = homePicks(catalog.cachedCommunityPicks().orEmpty(), rows),
+        topRated = topRated,
+        picks = homePicks(catalog.cachedCommunityPicks().orEmpty(), rows, topRated),
     )
 }
 
@@ -224,15 +225,8 @@ internal class HomeController(
     ) {
         loadCategories() // at the same time, but the banners don't wait for the whole catalog
         // Home shows without them if they fail.
-        val picks = scope.async {
-            try {
-                catalog.communityPicks()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Throwable) {
-                catalog.cachedCommunityPicks().orEmpty()
-            }
-        }
+        val picks = scope.async { orCached({ catalog.communityPicks() }, catalog::cachedCommunityPicks) }
+        val rated = scope.async { orCached({ catalog.ratedApps() }, catalog::cachedRatedApps) }
         val week = catalog.leaderboard(Period.Week)
         val weekly = week.isNotEmpty()
         val rows = if (weekly) week else catalog.leaderboard(Period.All)
@@ -257,7 +251,8 @@ internal class HomeController(
             detailResults.firstNotNullOfOrNull { it.exceptionOrNull() }?.let { throw it }
         }
         likedIds = liked
-        HomeData(rows = rows, featured = details, weekly = weekly, picks = homePicks(picks.await(), rows))
+        val topRated = homeTopRated(rated.await())
+        HomeData(rows = rows, featured = details, weekly = weekly, topRated = topRated, picks = homePicks(picks.await(), rows, topRated))
     }
 
     fun load() = loader.load()
@@ -293,6 +288,14 @@ internal class HomeController(
                 picks = data.picks.map { if (it.appId == appId) it.copy(likeCount = it.likeCount + delta) else it },
             )
         }
+    }
+
+    private suspend fun <T> orCached(fetch: suspend () -> List<T>, cached: () -> List<T>?): List<T> = try {
+        fetch()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Throwable) {
+        cached().orEmpty()
     }
 
     private companion object {
@@ -338,6 +341,10 @@ private const val HERO_DETAILS_KEY = "hero-details:"
 /** How many apps the first "Most liked" row has, and Community picks. */
 private const val HOME_POPULAR = 6
 private const val HOME_PICKS = 10
+private const val HOME_TOP_RATED = 10
+/** A row with fewer apps than this isn't shown. */
+private const val HOME_ROW_MIN = 3
+private const val RATED_KEY = "rated-"
 private const val PICK_KEY = "pick-"
 
 /** How many favorites Home shows; the rest are under My apps. */
@@ -416,6 +423,7 @@ fun HomeScreen(
             likedIds = vm.likedIds,
             favorites = remember(Services.account.likes, vm.categories) { Services.account.favorites() },
             onSeeFavorites = onSeeFavorites,
+            topRated = data.topRated,
             picks = data.picks,
             weekly = data.weekly,
             onToggleLike = vm::toggleLike,
@@ -454,6 +462,7 @@ internal fun HomeContent(
     /** The apps this TV likes; null while they load. */
     favorites: List<AppSummary>? = emptyList(),
     onSeeFavorites: () -> Unit = {},
+    topRated: List<AppSummary> = emptyList(),
     picks: List<LeaderRow> = emptyList(),
     carouselState: CarouselState? = null,
     listState: LazyListState = rememberLazyListState(),
@@ -488,7 +497,11 @@ internal fun HomeContent(
     }
     var carouselBoxFocused by remember { mutableStateOf(false) }
     var carouselHasFocus by remember { mutableStateOf(false) }
-    var popularRowHasFocus by remember { mutableStateOf(false) }
+    // The row right under the banners: Up goes back to the banner shown, and Home doesn't scroll for it.
+    var firstRowHasFocus by remember(topRated.isEmpty()) { mutableStateOf(false) }
+    val firstRow = Modifier
+        .onFocusChanged { firstRowHasFocus = it.hasFocus }
+        .focusProperties { up = activeHeroFocus }
     val scrolled by remember {
         derivedStateOf { isHomeScrolled(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset) }
     }
@@ -517,7 +530,7 @@ internal fun HomeContent(
             override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float =
                 if (shouldSuppressHomeBringIntoView(
                         carouselHasFocus,
-                        popularRowHasFocus,
+                        firstRowHasFocus,
                         listState.firstVisibleItemIndex,
                         listState.firstVisibleItemScrollOffset,
                     )
@@ -614,6 +627,44 @@ internal fun HomeContent(
                 }
             }
 
+            if (topRated.isNotEmpty()) {
+                item(key = "rated-row") {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.px)) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = FsSpacing.ScreenHorizontal),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.px),
+                        ) {
+                            Icon(Icons.Rounded.Star, contentDescription = null, tint = FsColors.Star, modifier = Modifier.size(22.px))
+                            Text(t(R.string.top_rated), style = FsType.Heading)
+                        }
+                        CompositionLocalProvider(LocalBringIntoViewSpec provides defaultSpec) {
+                            LazyRow(
+                                modifier = Modifier.focusRestorer().then(firstRow),
+                                contentPadding = PaddingValues(horizontal = FsSpacing.ScreenHorizontal, vertical = 10.px),
+                                horizontalArrangement = Arrangement.spacedBy(18.px),
+                            ) {
+                                items(topRated, key = { it.id }) { a ->
+                                    AppBannerCard(
+                                        name = a.name,
+                                        developer = a.developerName,
+                                        icon = a.iconUrl,
+                                        cover = a.coverUrl,
+                                        rating = a.ratingAvg,
+                                        reviews = a.ratingCount,
+                                        modifier = Modifier.width(236.px).returnFocusTarget(RATED_KEY + a.id).testTag("rated-${a.id}"),
+                                        onClick = {
+                                            onOpenApp(a.id)
+                                            returnFocus.value = RATED_KEY + a.id // the app can be in another row too
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             item(key = "popular-row") {
                 Column(verticalArrangement = Arrangement.spacedBy(12.px)) {
                     Row(
@@ -627,10 +678,7 @@ internal fun HomeContent(
 
                     CompositionLocalProvider(LocalBringIntoViewSpec provides defaultSpec) {
                         LazyRow(
-                            modifier = Modifier
-                                .focusRestorer()
-                                .onFocusChanged { popularRowHasFocus = it.hasFocus }
-                                .focusProperties { up = activeHeroFocus },
+                            modifier = Modifier.focusRestorer().then(if (topRated.isEmpty()) firstRow else Modifier),
                             contentPadding = PaddingValues(horizontal = FsSpacing.ScreenHorizontal, vertical = 10.px),
                             horizontalArrangement = Arrangement.spacedBy(18.px),
                         ) {
@@ -640,11 +688,9 @@ internal fun HomeContent(
                                     developer = r.developerName,
                                     icon = r.iconUrl,
                                     cover = r.coverUrl,
-                                    likes = if (weekly) r.periodLikes.toInt() else r.likeCount,
-                                    pct = r.workingPct,
                                     rating = r.ratingAvg,
+                                    reviews = r.ratingCount,
                                     modifier = Modifier.width(236.px).returnFocusTarget(r.appId).testTag("popular-card-${r.appId}"),
-                                    isPeriodLikes = weekly,
                                     onClick = { onOpenApp(r.appId) },
                                 )
                             }
@@ -687,9 +733,8 @@ internal fun HomeContent(
                                         developer = a.developerName,
                                         icon = a.iconUrl,
                                         cover = a.coverUrl,
-                                        likes = a.likeCount,
-                                        pct = a.workingPct,
                                         rating = a.ratingAvg,
+                                        reviews = a.ratingCount,
                                         modifier = Modifier.width(236.px).returnFocusTarget(FAVORITE_KEY + a.id).testTag("favorite-${a.id}"),
                                         onClick = {
                                             onOpenApp(a.id)
@@ -728,9 +773,8 @@ internal fun HomeContent(
                                         developer = r.developerName,
                                         icon = r.iconUrl,
                                         cover = r.coverUrl,
-                                        likes = r.likeCount,
-                                        pct = r.workingPct,
                                         rating = r.ratingAvg,
+                                        reviews = r.ratingCount,
                                         modifier = Modifier.width(236.px).returnFocusTarget(PICK_KEY + r.appId).testTag("pick-${r.appId}"),
                                         onClick = {
                                             onOpenApp(r.appId)
@@ -807,11 +851,9 @@ internal fun HomeContent(
                                         developer = r.developerName,
                                         icon = r.iconUrl,
                                         cover = r.coverUrl,
-                                        likes = if (weekly) r.periodLikes.toInt() else r.likeCount,
-                                        pct = r.workingPct,
                                         rating = r.ratingAvg,
+                                        reviews = r.ratingCount,
                                         modifier = Modifier.width(236.px).returnFocusTarget(r.appId),
-                                        isPeriodLikes = weekly,
                                         onClick = { onOpenApp(r.appId) },
                                     )
                                 }
@@ -1117,12 +1159,7 @@ private fun ImmersiveHeroSlide(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.widthIn(max = 520.px),
                 )
-                if (app.workingPct != null || app.ratingAvg != null) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.px)) {
-                        RatingLabel(app.ratingAvg, app.ratingCount)
-                        if (app.workingPct != null) WorkingDot(app.workingPct)
-                    }
-                }
+                RatingLabel(app.ratingAvg, app.ratingCount)
                 Row(
                     Modifier.padding(top = 6.px).focusRestorer(entryFocus).upToTopBar(),
                     horizontalArrangement = Arrangement.spacedBy(12.px),
@@ -1200,7 +1237,6 @@ private fun ImmersiveHeroSlide(
                         Row(
                             modifier = Modifier
                                 .fillMaxHeight()
-                                .animateContentSize(animationSpec = FsMotion.spatial())
                                 .padding(horizontal = 18.px),
                             horizontalArrangement = Arrangement.spacedBy(8.px),
                             verticalAlignment = Alignment.CenterVertically,
@@ -1280,26 +1316,6 @@ private fun ImmersiveHeroSlide(
                                             },
                                     )
                                 }
-                            }
-                            AnimatedContent(
-                                targetState = app.likeCount,
-                                transitionSpec = {
-                                    val up = targetState > initialState
-                                    val enter = slideInVertically(animationSpec = FsMotion.spatial()) { h -> if (up) h / 2 else -h / 2 } +
-                                        fadeIn(animationSpec = FsMotion.effects())
-                                    val exit = slideOutVertically(animationSpec = FsMotion.spatial()) { h -> if (up) -h / 2 else h / 2 } +
-                                        fadeOut(animationSpec = FsMotion.fastEffects())
-                                    (enter togetherWith exit).using(SizeTransform(clip = false) { _, _ -> FsMotion.spatial() })
-                                },
-                                label = "likeCount",
-                            ) { count ->
-                                Text(
-                                    formatCount(count),
-                                    style = FsType.Button,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    softWrap = false,
-                                )
                             }
                         }
                     }
@@ -1642,13 +1658,12 @@ private fun LeaderRowItem(
         },
         supportingContent = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.px)) {
-                RatingLabel(row.ratingAvg)
+                CardRating(row.ratingAvg, row.ratingCount)
                 Text(row.developerName, style = FsType.Small, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         },
         trailingContent = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.px)) {
-                WorkingChip(row.workingPct)
                 Row(
                     Modifier.width(116.px),
                     horizontalArrangement = Arrangement.End,
@@ -1712,15 +1727,6 @@ internal fun LeaderPanel(
                     }
                 }
             }
-            Column(verticalArrangement = Arrangement.spacedBy(FsSpacing.Xs)) {
-                val pct = f.workingPct
-                if (pct == null) Text(t(R.string.no_reports_short), style = FsType.Small)
-                else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(t(R.string.pct_working_label, pct.toInt()), style = FsType.Small.copy(fontWeight = FontWeight(600), color = FsColors.Working))
-                    Text(t(R.string.pct_broken_label, 100 - pct.toInt()), style = FsType.Small.copy(fontWeight = FontWeight(600), color = FsColors.Broken))
-                }
-                SplitBar(pct, 8)
-            }
             RatingLabel(f.ratingAvg, f.ratingCount)
             Box(Modifier.fillMaxWidth().height(1.px).background(FsColors.OutlineVariant))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -1782,6 +1788,6 @@ internal fun LeaderPanel(
                 )
             }
         }
-        f.shortCode?.let { code -> if (sharing) ShareDialog(code, f.name, iconUrl = f.iconUrl, likeCount = f.likeCount, workingPct = f.workingPct, onClose = { sharing = false }) }
+        f.shortCode?.let { code -> if (sharing) ShareDialog(code, f.name, iconUrl = f.iconUrl, likeCount = f.likeCount, onClose = { sharing = false }) }
     }
 }
