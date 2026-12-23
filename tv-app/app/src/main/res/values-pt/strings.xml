@@ -297,6 +297,15 @@
     <string name="report_app_fake">Falso ou copiado</string>
     <string name="report_app_illegal">Ilegal ou ofensivo</string>
     <string name="report_app_other">Outro motivo</string>
+    <string name="whats_new">Novidades</string>
+    <string name="information">Informações</string>
+    <string name="info_developer">Desenvolvedor</string>
+    <string name="info_category">Categoria</string>
+    <string name="info_size">Tamanho do download</string>
+    <string name="info_requires">Requer</string>
+    <string name="info_website">Site</string>
+    <string name="info_package">Pacote</string>
+    <string name="info_signature">Assinatura (SHA-256)</string>
     <!-- Version card -->
     <string name="ver_title">Versão</string>
     <string name="ver_not_installed">Não instalado nesta TV.</string>

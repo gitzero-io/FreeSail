@@ -1,5 +1,7 @@
 package app.freesail.tv.data.repo
 
+import app.freesail.tv.data.RatingCount
+import app.freesail.tv.util.ReleaseNotes
 import app.freesail.tv.data.AppDetail
 import app.freesail.tv.data.AppSummary
 import app.freesail.tv.data.CodeHit
@@ -25,6 +27,9 @@ interface CatalogSource {
     suspend fun appSource(appId: String): SourceInfo?
     /** Written reviews, newest first; [after] is the last one of the page before. */
     suspend fun reviews(appId: String, limit: Int, after: Review?): List<Review>
+    /** How the ratings split over the stars. */
+    suspend fun reviewBreakdown(appId: String): List<RatingCount> = emptyList()
+    suspend fun releaseNotes(apkUrl: String): ReleaseNotes? = null
     suspend fun lookupCode(code: String): CodeHit?
     /**
      * One page of search_apps; [cursor] is the last row's cursor of the page before.
@@ -61,6 +66,7 @@ class CatalogRepository(
     private val apps = MemoryCache<Unit, List<AppSummary>>(ttlMs, clock)
     private val details = MemoryCache<String, AppDetail>(ttlMs, clock)
     private val home = MemoryCache<Unit, HomeFeed>(ttlMs, clock)
+    private val notes = MemoryCache<String, List<ReleaseNotes>>(Long.MAX_VALUE, clock)
     private val searches = MemoryCache<PageKey, SearchPage>(ttlMs, clock)
 
     suspend fun leaderboard(period: Period, limit: Int = 50): List<LeaderRow> =
@@ -96,6 +102,10 @@ class CatalogRepository(
 
     suspend fun appSource(appId: String): SourceInfo? = api.appSource(appId)
     suspend fun reviews(appId: String, after: Review? = null): List<Review> = api.reviews(appId, REVIEW_PAGE, after)
+    suspend fun reviewBreakdown(appId: String): List<RatingCount> = api.reviewBreakdown(appId)
+
+    /** Kept until the app closes: a release's notes hardly change, and GitHub limits how often we may ask. */
+    suspend fun releaseNotes(apkUrl: String): ReleaseNotes? = notes.get(apkUrl) { listOfNotNull(api.releaseNotes(apkUrl)) }.firstOrNull()
     suspend fun lookupCode(code: String): CodeHit? = api.lookupCode(code)
 
     /** A like or unlike went through: every cached copy of the app's count moves by [change]. */

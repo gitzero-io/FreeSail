@@ -1,5 +1,7 @@
 package app.freesail.tv.ui
 
+import androidx.compose.ui.draw.clip
+import app.freesail.tv.data.RatingCount
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -167,6 +169,8 @@ internal fun ReviewsSection(
                     }
                 }
             }
+            // Only when it adds up: a review saved a moment ago may not be in the average yet.
+            if (avg != null && m.breakdown.sumOf { it.ratings } == count) Breakdown(m.breakdown, count)
             Box(Modifier.padding(vertical = 4.px).fillMaxWidth().height(1.px).background(FsColors.OutlineVariant))
             val mine = m.mine
             Text(t(R.string.your_rating), style = FsType.CardTitle)
@@ -204,6 +208,26 @@ internal fun ReviewsSection(
 
     if (writing) writeDialog { writing = false }
     if (deleting) ConfirmDelete(onDelete = { deleted = true; deleting = false; m.delete() }, onClose = { deleting = false })
+}
+
+/** How the ratings split over the stars, five first. */
+@Composable
+internal fun Breakdown(split: List<RatingCount>, total: Int) {
+    Column(Modifier.fillMaxWidth().testTag("breakdown"), verticalArrangement = Arrangement.spacedBy(3.px)) {
+        for (s in 5 downTo 1) {
+            val n = split.firstOrNull { it.stars == s }?.ratings ?: 0
+            val label = t(R.string.stars_of_5, s) + ": " + ratingsText(n)
+            Row(
+                Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = label },
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.px),
+            ) {
+                Text(s.toString(), style = FsType.Small.copy(color = FsColors.TextDim), modifier = Modifier.width(12.px))
+                Box(Modifier.weight(1f).height(8.px).clip(FsShapes.Pill).background(FsColors.OutlineVariant)) {
+                    if (n > 0 && total > 0) Box(Modifier.fillMaxWidth(n / total.toFloat()).fillMaxHeight().clip(FsShapes.Pill).background(FsColors.Star))
+                }
+            }
+        }
+    }
 }
 
 /** Five stars to press. They fill up to the focused one, and go back to the saved rating when focus leaves. */
@@ -293,6 +317,7 @@ private fun ReviewRow(r: Review, own: Boolean, modifier: Modifier, onClick: () -
         Column(Modifier.fillMaxWidth().padding(horizontal = 18.px, vertical = 14.px), verticalArrangement = Arrangement.spacedBy(6.px)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.px)) {
                 Stars(r.stars.toDouble(), 18)
+                r.author?.let { Text(it, style = FsType.Small.copy(fontWeight = FontWeight(600), color = FsColors.TextNav), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false)) }
                 Text(ageLabel(r.updatedAt), style = FsType.Small)
                 if (own) Text(t(R.string.your_review), style = FsType.Small.copy(fontWeight = FontWeight(600), color = FsColors.Accent))
             }
@@ -324,6 +349,7 @@ internal fun ReadReviewDialog(r: Review, report: suspend (ReviewReportReason) ->
             Text(t(R.string.review_one), style = FsType.Eyebrow)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.px)) {
                 Stars(r.stars.toDouble(), 28)
+                r.author?.let { Text(it, style = FsType.Label, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false)) }
                 Text(ageLabel(r.updatedAt), style = FsType.Small)
             }
             DialogBody { Text(r.body, style = FsType.Body.copy(color = FsColors.Text)) }

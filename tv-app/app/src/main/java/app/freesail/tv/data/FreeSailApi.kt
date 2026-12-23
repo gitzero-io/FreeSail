@@ -1,5 +1,8 @@
 package app.freesail.tv.data
 
+import app.freesail.tv.util.releaseApi
+import app.freesail.tv.util.plainNotes
+import app.freesail.tv.util.ReleaseNotes
 import android.content.Context
 import app.freesail.tv.BuildConfig
 import app.freesail.tv.install.InstallCoordinator
@@ -256,6 +259,24 @@ class FreeSailApi(context: Context) : app.freesail.tv.data.repo.CatalogSource, a
             "p_app_id" to appId, "p_limit" to limit,
             after?.let { "p_before" to it.updatedAt }, after?.let { "p_before_id" to it.id },
         ).toTypedArray())
+
+    override suspend fun reviewBreakdown(appId: String): List<RatingCount> = rpcGet("review_breakdown", "p_app_id" to appId)
+
+    /**
+     * What the developer wrote about this version, from GitHub (null: not a GitHub release, or nothing written).
+     * GitHub gets no key or id of ours, and allows 60 of these an hour per address.
+     */
+    override suspend fun releaseNotes(apkUrl: String): ReleaseNotes? {
+        val url = releaseApi(apkUrl) ?: return null
+        return withContext(Dispatchers.IO) {
+            http.newCall(Request.Builder().url(url).header("Accept", "application/vnd.github+json").build()).execute().use { res ->
+                if (res.code == 404) return@use null
+                if (!res.isSuccessful) throw ApiException("GitHub error ${res.code}")
+                val r = json.decodeFromString<GithubRelease>(res.body?.string().orEmpty())
+                plainNotes(r.body.orEmpty()).takeIf { it.isNotEmpty() }?.let { ReleaseNotes(it, r.publishedAt) }
+            }
+        }
+    }
 
     /** One page of Search or Browse (roadmap 0.10 items 16 and 17), over GET like the other read RPCs. */
     override suspend fun search(query: String, limit: Int, cursor: String?, category: String?, sort: String?): List<SearchHit> =

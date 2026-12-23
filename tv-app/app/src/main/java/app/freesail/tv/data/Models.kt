@@ -129,9 +129,17 @@ data class SearchHit(
     )
 }
 
-/** Someone's written review (app_reviews). The server doesn't say whose. */
+/** Someone's written review (app_reviews), with the name they gave, if any. */
 @Serializable
-data class Review(val id: String, val stars: Int, val body: String, val updatedAt: String)
+data class Review(val id: String, val stars: Int, val body: String, val updatedAt: String, val author: String? = null)
+
+/** How many reviews gave this many stars (review_breakdown). */
+@Serializable
+data class RatingCount(val stars: Int, val ratings: Int)
+
+/** A GitHub release, as its API describes it. */
+@Serializable
+data class GithubRelease(val body: String? = null, val publishedAt: String? = null)
 
 /** This TV's own review of an app (my_review, rate_app): stars, and text if it wrote any. [hidden]: a moderator hid the text. */
 @Serializable

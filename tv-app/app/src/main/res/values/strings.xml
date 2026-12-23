@@ -298,6 +298,15 @@
     <string name="report_app_fake">Fake or a copy</string>
     <string name="report_app_illegal">Illegal or offensive</string>
     <string name="report_app_other">Something else</string>
+    <string name="whats_new">What\'s new</string>
+    <string name="information">Information</string>
+    <string name="info_developer">Developer</string>
+    <string name="info_category">Category</string>
+    <string name="info_size">Download size</string>
+    <string name="info_requires">Requires</string>
+    <string name="info_website">Website</string>
+    <string name="info_package">Package</string>
+    <string name="info_signature">Signature (SHA-256)</string>
     <!-- Version card -->
     <string name="ver_title">Version</string>
     <string name="ver_not_installed">Not installed on this TV.</string>

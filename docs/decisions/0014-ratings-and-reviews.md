@@ -22,8 +22,9 @@ The pairing names the report or the app it's for.
 
 ## Choices
 
-- **No names.** Accounts are anonymous TV accounts, so reviews show stars, text and date only,
-  like "Is it working?" notes. Moderators can see the account.
+- **A name is optional** (changed by the owner, `20261224005000_review_names_and_breakdown.sql`). It's typed
+  on the phone, filtered like the text, and belongs to that review: accounts stay anonymous, so it proves
+  nothing about who wrote it. Moderators can see the account.
 - **Brand names are allowed** in reviews, as in notes. Links, blocked terms and 18+ words aren't.
 - **Limits:** 10 ratings a minute, 50 a day, and 10 apps in an account's first day.
   Accounts are free, so the last one limits how far one person can push an average.

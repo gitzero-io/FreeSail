@@ -1,5 +1,7 @@
 package app.freesail.tv.ui
 
+import app.freesail.tv.util.breakdownAfter
+import app.freesail.tv.data.RatingCount
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -46,6 +48,14 @@ class ReviewsModel(
     private var wanted by mutableStateOf<Int?>(null)
     val stars: Int get() = wanted ?: mine?.stars ?: 0
 
+    /** How the ratings split over the stars; empty until known. */
+    var breakdown by mutableStateOf<List<RatingCount>>(emptyList()); private set
+
+    private fun rated(old: Int?, new: Int?) {
+        onRated(old, new)
+        if (breakdown.isNotEmpty() || old == null) breakdown = breakdownAfter(breakdown, old, new)
+    }
+
     private var atEnd = false
     private var paging: Job? = null
     /** Rating or deleting. */
@@ -53,6 +63,8 @@ class ReviewsModel(
 
     fun load() {
         list.load()
+        // Servers without review_breakdown yet: the page goes without the bars.
+        scope.launch { attempt { catalog.reviewBreakdown(appId()) }.onSuccess { breakdown = it } }
         scope.launch {
             val r = attempt { account.myReview(appId()) }
             if (r.isSuccess && saving?.isActive != true) {
@@ -100,7 +112,7 @@ class ReviewsModel(
                     break
                 }
                 mine = saved
-                onRated(old, saved.stars)
+                rated(old, saved.stars)
                 if (wanted == target) { wanted = null; note = ReviewNote.Saved }
             }
             if (mine?.body != null) list.refresh() // the review in the list shows the new stars
@@ -122,7 +134,7 @@ class ReviewsModel(
         val old = mine?.stars
         mine = new
         account.reviewed(id, old, new.stars)
-        onRated(old, new.stars)
+        rated(old, new.stars)
         list.refresh()
     }
 
@@ -134,7 +146,7 @@ class ReviewsModel(
                 .onSuccess {
                     mine = null
                     note = ReviewNote.Hint
-                    onRated(old.stars, null)
+                    rated(old.stars, null)
                     list.update { l -> l.filter { it.id != old.id } }
                 }
                 .onFailure { note = ReviewNote.Failed }

@@ -1,5 +1,11 @@
 package app.freesail.tv.ui
 
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.border
+import androidx.compose.material.icons.rounded.NewReleases
+import app.freesail.tv.util.ageLabel
+import app.freesail.tv.util.githubProject
+import app.freesail.tv.util.ReleaseNotes
 import androidx.tv.material3.LocalTextStyle
 import app.freesail.tv.data.AppReportReason
 import kotlinx.coroutines.CancellationException
@@ -151,6 +157,8 @@ class AppVm(app: Application) : AndroidViewModel(app) {
             source = runCatching { Services.catalog.appSource(id) }.getOrNull()
             liked = Services.account.isLiked(id) ?: liked
         }
+        // Without notes, or without an answer, the page just goes without "What's new".
+        viewModelScope.launch { notes = d.latest?.let { runCatching { Services.catalog.releaseNotes(it.apkUrl) }.getOrNull() } }
         reviews.load()
         d
     }
@@ -161,6 +169,8 @@ class AppVm(app: Application) : AndroidViewModel(app) {
     val detail: AppDetail? get() = page.value
     /** The tracked source (kind and domain), when FreeSail follows one. */
     var source by mutableStateOf<SourceInfo?>(null); private set
+    /** What the developer wrote about this version. */
+    var notes by mutableStateOf<ReleaseNotes?>(null); private set
     var liked by mutableStateOf(false); private set
     var state by mutableStateOf<InstallState>(InstallState.NotInstalled); private set
     /** This TV's copy, when it's installed. */
@@ -273,7 +283,7 @@ private fun AppPage(vm: AppVm, d: AppDetail, primaryFocus: FocusRequester, autoI
     Pages(Modifier.topBarDownTarget(existing = primaryFocus), first = {
         Hero(vm, d, primaryFocus, onBack, startInstall, onReviews = { runCatching { rateFocus.requestFocus() } })
         Row(Modifier.fillMaxWidth().weight(1f).padding(bottom = FsSpacing.ScreenBottom), horizontalArrangement = Arrangement.spacedBy(18.px)) {
-            Card(weight = 1.15f) { VersionCard(d, vm.state, vm.installed) }
+            Card(weight = 1.15f) { VersionCard(d, vm.state, vm.installed, vm.notes) }
             Card(weight = 1.3f) { TrustCard(d, vm.state, vm.source) }
         }
     }, rest = buildList {
@@ -282,6 +292,7 @@ private fun AppPage(vm: AppVm, d: AppDetail, primaryFocus: FocusRequester, autoI
             val installed = vm.state == InstallState.UpToDate || vm.state == InstallState.UpdateAvailable
             ReviewsSection(vm.reviews, d.name, d.ratingAvg, d.ratingCount, canReview = installed, rateFocus, Modifier.fillMaxSize().padding(bottom = FsSpacing.ScreenBottom))
         }
+        add { AboutPage(d, vm.notes, Modifier.fillMaxSize().padding(bottom = FsSpacing.ScreenBottom)) }
     })
 }
 
@@ -770,10 +781,89 @@ internal fun ScreenshotsPage(shots: List<String>, modifier: Modifier = Modifier)
     viewing?.let { ScreenshotViewer(shots, it, onClose = { viewing = null }) }
 }
 
+/** The last screenful: what changed in this version, when its developer says, and the app's facts. */
+@Composable
+internal fun AboutPage(d: AppDetail, notes: ReleaseNotes?, modifier: Modifier = Modifier) {
+    var reading by rememberSaveable(d.id) { mutableStateOf(false) }
+    val notesFocus = remember { FocusRequester() }
+    RestoreFocusOnClose(reading, notesFocus)
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(18.px)) {
+        if (notes != null) TonalSurface(
+            onClick = { reading = true },
+            modifier = Modifier.weight(1.2f).fillMaxHeight().focusRequester(notesFocus).testTag("notes-card"),
+            shape = FsShapes.Hero,
+            container = FsColors.SurfaceContainer,
+            focusedContainer = FsColors.SurfaceContainerHigh,
+            focusedScale = 1.01f,
+        ) {
+            Column(Modifier.fillMaxSize().padding(28.px), verticalArrangement = Arrangement.spacedBy(FsSpacing.Sm)) {
+                CardTitle(t(R.string.whats_new), Icons.Rounded.NewReleases)
+                notesLine(d, notes)?.let { Text(it, style = FsType.Small, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                Text(notes.text, style = FsType.Body, overflow = TextOverflow.Ellipsis, maxLines = 40, modifier = Modifier.weight(1f, fill = false))
+            }
+        }
+        // Nothing to press here, but the remote has to be able to reach it.
+        var focused by remember { mutableStateOf(false) }
+        Column(
+            Modifier.weight(1f).fillMaxHeight().tonalCard(FsShapes.Hero, FsColors.SurfaceContainerLow)
+                .border(2.px, if (focused) FsColors.Accent else Color.Transparent, FsShapes.Hero)
+                .onFocusChanged { focused = it.isFocused }.focusable().testTag("information").padding(28.px),
+            verticalArrangement = Arrangement.spacedBy(16.px),
+        ) {
+            CardTitle(t(R.string.information), Icons.Rounded.Info)
+            WholeItems(gap = 14.px) {
+                appFacts(d).forEach { (label, value) ->
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.px)) {
+                        Text(t(label), style = FsType.Small.copy(color = FsColors.TextDim))
+                        Text(value, style = FsType.Body.copy(color = FsColors.Text), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        }
+    }
+    if (reading && notes != null) NotesDialog(d, notes, onClose = { reading = false })
+}
+
+/** What is known about the app; a fact it doesn't have is left out. */
+internal fun appFacts(d: AppDetail): List<Pair<Int, String>> = listOfNotNull(
+    d.developerName.trim().takeIf { it.isNotEmpty() }?.let { R.string.info_developer to it },
+    d.tags.filter { it.isNotBlank() }.takeIf { it.isNotEmpty() }?.let { R.string.info_category to it.joinToString(", ", transform = ::tagLabel) },
+    d.latest?.fileSize?.takeIf { it > 0 }?.let { R.string.info_size to formatSize(it) },
+    d.latest?.minSdk?.let { R.string.info_requires to t(R.string.trust_min_android, androidVersionName(it)) },
+    githubProject(d.latest?.apkUrl)?.let { R.string.info_website to it },
+    R.string.info_package to d.packageName,
+    d.certSha256.takeIf { it.length == 64 }?.let { R.string.info_signature to it.take(16).uppercase().chunked(4).joinToString(" ") + "…" },
+)
+
+/** "v2.44.0 · 3d ago". */
+private fun notesLine(d: AppDetail, notes: ReleaseNotes): String? =
+    listOfNotNull(versionLabel(d.latest?.versionName), notes.publishedAt?.let(::ageLabel)?.takeIf { it.isNotBlank() }).joinToString(" · ").takeIf { it.isNotEmpty() }
+
+@Composable
+private fun NotesDialog(d: AppDetail, notes: ReleaseNotes, onClose: () -> Unit) {
+    val close = remember { FocusRequester() }
+    FsDialogShell(onDismissRequest = onClose) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.px)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.px)) {
+                Icon(Icons.Rounded.NewReleases, contentDescription = null, tint = FsColors.Accent, modifier = Modifier.size(18.px))
+                Text(t(R.string.whats_new), style = FsType.Eyebrow)
+            }
+            Text(d.name, style = grotesk(36, 700, tracking = -0.02f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            notesLine(d, notes)?.let { Text(it, style = FsType.Small) }
+            DialogBody { Text(notes.text, style = FsType.Body) }
+            FsButton(t(R.string.close), onClose, Modifier.padding(top = 6.px).focusRequester(close), icon = Icons.Rounded.Close)
+        }
+    }
+    LaunchedEffect(Unit) { delay(50); runCatching { close.requestFocus() } }
+}
+
 /** The listing's version against this TV's, and whether it suits this TV: most useful line first, whole lines only. */
 @Composable
-internal fun ColumnScope.VersionCard(d: AppDetail, state: InstallState, installed: InstalledInfo?) {
+internal fun ColumnScope.VersionCard(d: AppDetail, state: InstallState, installed: InstalledInfo?, notes: ReleaseNotes? = null) {
     val v = d.latest
+    var readingNotes by rememberSaveable(d.id) { mutableStateOf(false) }
+    val notesFocus = remember { FocusRequester() }
+    RestoreFocusOnClose(readingNotes, notesFocus)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.px), verticalAlignment = Alignment.CenterVertically) {
         CardTitle(t(R.string.ver_title), Icons.Rounded.SystemUpdate)
         Text(
@@ -787,7 +877,24 @@ internal fun ColumnScope.VersionCard(d: AppDetail, state: InstallState, installe
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
+        if (notes != null) TonalSurface(
+            onClick = { readingNotes = true },
+            modifier = Modifier.focusRequester(notesFocus).testTag("whats-new"),
+            shape = FsShapes.Pill,
+            container = FsColors.SurfaceContainerHigh,
+            focusedContainer = FsColors.SurfaceContainerHighest,
+            focusedScale = 1.03f,
+        ) {
+            Text(
+                t(R.string.whats_new),
+                style = FsType.Small.copy(fontWeight = FontWeight(600), color = FsColors.TextNav),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 12.px, vertical = 3.px),
+            )
+        }
     }
+    if (readingNotes && notes != null) NotesDialog(d, notes, onClose = { readingNotes = false })
     if (v == null) {
         Text(t(R.string.not_available), style = FsType.Small)
         return

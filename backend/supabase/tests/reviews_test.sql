@@ -104,10 +104,10 @@ set local role service_role;
 select results_eq(format('select user_id, report_id, review_app_id from public.resolve_post_pairing(%L, null, %L)', (select v from t where k = 'tok'), '1.2.3.4'),
   $$ values (md5('rv-b')::uuid, null::uuid, md5('rv-app')::uuid) $$, 'the pairing carries its account and app');
 select results_eq($$ select * from public.review_target(md5('rv-new')::uuid, md5('rv-app')::uuid) $$,
-  $$ values ('Review App'::text, null::int, null::text) $$, 'the phone page starts empty');
+  $$ values ('Review App'::text, null::int, null::text, null::text) $$, 'the phone page starts empty');
 select is(pg_temp.save('rv-b', 5, '  Smooth and simple '), '5 Smooth and simple', 'stars and text are saved together, trimmed');
 select results_eq($$ select * from public.review_target(md5('rv-b')::uuid, md5('rv-app')::uuid) $$,
-  $$ values ('Review App'::text, 5, 'Smooth and simple'::text) $$, 'and are there to change');
+  $$ values ('Review App'::text, 5, 'Smooth and simple'::text, null::text) $$, 'and are there to change');
 select throws_ok($$ select pg_temp.save('rv-b', 5, repeat('x', 501)) $$, 'P0001', 'review_too_long', 'at most 500 characters');
 reset role;
 
