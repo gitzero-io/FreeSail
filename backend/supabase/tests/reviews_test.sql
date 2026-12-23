@@ -1,4 +1,4 @@
--- Star ratings and reviews (migration 20261223001000, decision 0014).
+-- Star ratings and reviews (migrations 20261223001000 and 20261223002000, decision 0014).
 begin;
 create extension if not exists pgtap with schema extensions;
 select no_plan();
@@ -24,33 +24,29 @@ create function pg_temp.app() returns uuid language sql immutable as $$ select m
 create function pg_temp.totals() returns text language sql as $$
   select rating_count || ' ' || rating_sum || ' ' || coalesce(rating_avg::text, '-') from public.apps where id = md5('rv-app')::uuid;
 $$;
+-- What the Edge Function does with the phone's answer.
+create function pg_temp.save(name text, stars int, body text default null, app uuid default md5('rv-app')::uuid) returns text language sql as $$
+  select r.stars || ' ' || coalesce(r.note, '-') from public.save_review(md5(name)::uuid, app, stars, body) r;
+$$;
 grant execute on all functions in schema pg_temp to authenticated, anon, service_role;
 
 -- ---------------------------------------------------------------- rating
 select is(pg_temp.totals(), '0 0 -', 'an unrated app has no average');
 
-set local role anon;
-select throws_ok($$ select * from public.rate_app(md5('rv-app')::uuid, 5) $$, '42501', null, 'rating needs an account');
-reset role;
-
-set local role authenticated;
-select pg_temp.act('rv-a');
-select results_eq($$ select stars, body, hidden from public.rate_app(md5('rv-app')::uuid, 4) $$,
-  $$ values (4, null::text, false) $$, 'rating returns the new review');
-select throws_ok($$ select * from public.rate_app(md5('rv-app')::uuid, 0) $$, 'P0001', 'invalid_stars', 'no 0 stars');
-select throws_ok($$ select * from public.rate_app(md5('rv-app')::uuid, 6) $$, 'P0001', 'invalid_stars', 'no 6 stars');
-select throws_ok($$ select * from public.rate_app(md5('rv-app')::uuid, null) $$, 'P0001', 'invalid_stars', 'no empty rating');
-select throws_ok($$ select * from public.rate_app(md5('rv-draft')::uuid, 5) $$, '42501', null, 'only public apps can be rated');
-select pg_temp.act('rv-b');
-select lives_ok($$ select * from public.rate_app(md5('rv-app')::uuid, 5) $$, 'a second account rates');
-select pg_temp.act('rv-c');
-select lives_ok($$ select * from public.rate_app(md5('rv-app')::uuid, 1) $$, 'and a third');
+set local role service_role;
+select is(pg_temp.save('rv-a', 4), '4 -', 'stars alone are a review');
+select throws_ok($$ select pg_temp.save('rv-a', 0) $$, 'P0001', 'invalid_stars', 'no 0 stars');
+select throws_ok($$ select pg_temp.save('rv-a', 6) $$, 'P0001', 'invalid_stars', 'no 6 stars');
+select throws_ok($$ select pg_temp.save('rv-a', null, 'words') $$, 'P0001', 'invalid_stars', 'no text without stars');
+select throws_ok($$ select pg_temp.save('rv-a', 5, null, md5('rv-draft')::uuid) $$, 'P0001', 'review_app_gone', 'only public apps can be reviewed');
+select throws_ok($$ select pg_temp.save('rv-a', 5, null, md5('nothing')::uuid) $$, 'P0001', 'review_app_gone', 'nor one that doesn''t exist');
+select is(pg_temp.save('rv-b', 5), '5 -', 'a second account rates');
+select is(pg_temp.save('rv-c', 1), '1 -', 'and a third');
 reset role;
 select is(pg_temp.totals(), '3 10 3.33', 'the count and average follow');
 
-set local role authenticated;
-select pg_temp.act('rv-c');
-select is((select stars from public.rate_app(pg_temp.app(), 2)), 2, 'rating again changes the rating');
+set local role service_role;
+select is(pg_temp.save('rv-c', 2), '2 -', 'rating again changes the rating');
 reset role;
 select is(pg_temp.totals(), '3 11 3.67', 'without counting twice');
 select is((select count(*)::int from public.reviews where user_id = md5('rv-c')::uuid), 1, 'one row per account and app');
@@ -65,40 +61,37 @@ set local role authenticated;
 select pg_temp.act('rv-a');
 insert into t select 'a', id::text from public.my_review(pg_temp.app());
 select is((select count(*)::int from public.reviews), 1, 'an account reads only its own row');
-select throws_ok($$ insert into public.reviews (user_id, app_id, stars) values (md5('rv-new')::uuid, md5('rv-app')::uuid, 1) $$,
-  '42501', null, 'nobody rates as someone else');
-select throws_ok($$ insert into public.reviews (user_id, app_id, stars, body) values (md5('rv-a')::uuid, md5('rv-app')::uuid, 1, 'x') $$,
-  '42501', null, 'text can''t be written directly');
-select throws_ok($$ update public.reviews set body = 'unfiltered' $$, '42501', null, 'nor changed directly');
-select throws_ok($$ update public.reviews set created_at = now() $$, '42501', null, 'nor the date');
+select throws_ok($$ insert into public.reviews (user_id, app_id, stars) values (md5('rv-a')::uuid, md5('rv-app')::uuid, 1) $$,
+  '42501', null, 'no client writes a review directly');
+select throws_ok($$ update public.reviews set stars = 1 $$, '42501', null, 'nor changes the stars');
+select throws_ok($$ update public.reviews set body = 'unfiltered' $$, '42501', null, 'nor the text');
 select throws_ok($$ update public.apps set rating_sum = 99 $$, '42501', null, 'nor the totals');
-update public.reviews set stars = 1 where user_id = md5('rv-b')::uuid;
 delete from public.reviews where user_id = md5('rv-b')::uuid;
-select throws_ok($$ select public.set_review_body(md5('x')::uuid, 'x') $$, '42501', null, 'clients can''t call set_review_body');
+select throws_ok($$ select * from public.save_review(md5('rv-a')::uuid, md5('rv-app')::uuid, 5, 'x') $$, '42501', null, 'clients can''t skip the filter');
 select throws_ok($$ select * from private.review_reports $$, '42501', null, 'reports are not readable');
 reset role;
-select is((select stars::int from public.reviews where user_id = md5('rv-b')::uuid), 5, 'someone else''s rating can''t be changed or deleted');
+select is((select stars::int from public.reviews where user_id = md5('rv-b')::uuid), 5, 'someone else''s rating can''t be deleted');
 
 -- ---------------------------------------------------------------- text, through a pairing
 set local role authenticated;
 select pg_temp.act('rv-b');
 insert into t select 'b', id::text from public.my_review(pg_temp.app());
-select throws_ok(format('select * from public.start_review_pairing(%L)', (select v from t where k = 'a')),
-  'P0001', 'review_not_found', 'no pairing for someone else''s review');
+select throws_ok($$ select * from public.start_review_pairing(md5('rv-draft')::uuid) $$, 'P0001', 'review_app_gone', 'no code for an app that isn''t public');
 insert into t select 'post', token from public.start_post_pairing();
-insert into t select 'tok', token from public.start_review_pairing((select v::uuid from t where k = 'b'));
+insert into t select 'tok', token from public.start_review_pairing(pg_temp.app());
 select is((select count(*)::int from public.post_pairing_status()), 1, 'the posting screen still finds its own pairing');
 reset role;
 select is((select count(*)::int from private.post_pairings where user_id = md5('rv-b')::uuid), 2, 'a review pairing leaves a posting one alone');
 
 set local role service_role;
-select results_eq(format('select report_id, review_id::text from public.resolve_post_pairing(%L, null, %L)', (select v from t where k = 'tok'), '1.2.3.4'),
-  format('values (null::uuid, %L)', (select v from t where k = 'b')), 'the pairing carries its review');
-select results_eq(format('select * from public.review_target(%L)', (select v from t where k = 'b')),
-  $$ values ('Review App'::text, 5, null::text) $$, 'what the phone page shows');
-select is(public.set_review_body((select v::uuid from t where k = 'b'), '  Smooth and simple '), 'Smooth and simple', 'the text is saved, trimmed');
-select throws_ok(format('select public.set_review_body(%L, %L)', (select v from t where k = 'b'), repeat('x', 501)),
-  'P0001', 'review_too_long', 'at most 500 characters');
+select results_eq(format('select user_id, report_id, review_app_id from public.resolve_post_pairing(%L, null, %L)', (select v from t where k = 'tok'), '1.2.3.4'),
+  $$ values (md5('rv-b')::uuid, null::uuid, md5('rv-app')::uuid) $$, 'the pairing carries its account and app');
+select results_eq($$ select * from public.review_target(md5('rv-new')::uuid, md5('rv-app')::uuid) $$,
+  $$ values ('Review App'::text, null::int, null::text) $$, 'the phone page starts empty');
+select is(pg_temp.save('rv-b', 5, '  Smooth and simple '), '5 Smooth and simple', 'stars and text are saved together, trimmed');
+select results_eq($$ select * from public.review_target(md5('rv-b')::uuid, md5('rv-app')::uuid) $$,
+  $$ values ('Review App'::text, 5, 'Smooth and simple'::text) $$, 'and are there to change');
+select throws_ok($$ select pg_temp.save('rv-b', 5, repeat('x', 501)) $$, 'P0001', 'review_too_long', 'at most 500 characters');
 reset role;
 
 set local role anon;
@@ -111,9 +104,9 @@ select results_eq($$ select rating_avg, rating_count from public.search_apps('Re
   $$ values (3.67::numeric, 3) $$, 'so does search');
 reset role;
 
-set local role authenticated;
-select pg_temp.act('rv-b');
-select is((select body from public.rate_app(pg_temp.app(), 3)), 'Smooth and simple', 'changing the stars keeps the text');
+set local role service_role;
+select is(pg_temp.save('rv-b', 3, '  '), '3 -', 'sending no text removes it and keeps the stars');
+select is(pg_temp.save('rv-b', 3, 'Smooth and simple'), '3 Smooth and simple', 'and it can be written again');
 reset role;
 
 -- Paging: older rows, no repeats.
@@ -148,16 +141,18 @@ set local role authenticated;
 select pg_temp.act('rv-b');
 select is((select hidden from public.my_review(pg_temp.app())), true, 'its author is told');
 delete from public.reviews where user_id = md5('rv-b')::uuid;
-insert into t select 'b2', id::text from public.rate_app(pg_temp.app(), 5);
-select throws_ok(format('select * from public.start_review_pairing(%L)', (select v from t where k = 'b2')),
-  'P0001', 'review_locked', 'deleting and rating again doesn''t get round it');
+select throws_ok($$ select * from public.start_review_pairing(md5('rv-app')::uuid) $$, 'P0001', 'review_locked', 'deleting it doesn''t get round that');
 reset role;
 set local role service_role;
-select throws_ok(format('select public.set_review_body(%L, %L)', (select v from t where k = 'b2'), 'again'),
-  'P0001', 'review_locked', 'nor does an open pairing');
+select throws_ok($$ select pg_temp.save('rv-b', 5, 'again') $$, 'P0001', 'review_locked', 'nor does an open pairing');
+reset role;
+-- Moderators act on a row: the lock is lifted through one.
+insert into public.reviews (user_id, app_id, stars) values (md5('rv-b')::uuid, md5('rv-app')::uuid, 5);
+insert into t select 'b2', id::text from public.reviews where user_id = md5('rv-b')::uuid;
+set local role service_role;
 select set_config('request.jwt.claims', '{"role":"service_role"}', true);
 select lives_ok(format('select public.moderate_review(%L, false)', (select v from t where k = 'b2')), 'it can be allowed again');
-select is(public.set_review_body((select v::uuid from t where k = 'b2'), 'Sorry'), 'Sorry', 'and then written');
+select is(pg_temp.save('rv-b', 5, 'Sorry'), '5 Sorry', 'and then written');
 reset role;
 
 -- ---------------------------------------------------------------- delete
@@ -176,19 +171,18 @@ select is(pg_temp.totals(), '0 0 -', 'the nightly job repairs drift');
 -- ---------------------------------------------------------------- limits
 delete from private.rating_events;
 create temp table many as select id, row_number() over (order by id) n from public.apps where status = 'live' and not is_adult limit 12;
-grant select on many to authenticated;
-set local role authenticated;
-select pg_temp.act('rv-new');
-select lives_ok($$ select r.* from many, lateral public.rate_app(many.id, 5) r where n <= 10 $$, '10 ratings in a minute');
-select throws_ok($$ select r.* from many, lateral public.rate_app(many.id, 5) r where n = 11 $$, 'P0001', 'rating_rate_limited', 'not 11');
+grant select on many to service_role;
+set local role service_role;
+select lives_ok($$ select pg_temp.save('rv-new', 5, null, many.id) from many where n <= 10 $$, '10 ratings in a minute');
+select throws_ok($$ select pg_temp.save('rv-new', 5, null, many.id) from many where n = 11 $$, 'P0001', 'rating_rate_limited', 'not 11');
+select lives_ok($$ select pg_temp.save('rv-new', 5, 'Better words', many.id) from many where n = 1 $$, 'changing only the text isn''t a rating');
 reset role;
 select is((select count(*)::int from private.rating_events), 10, 'each rating is counted once');
 update private.rating_events set at = now() - interval '5 minutes';
-set local role authenticated;
-select pg_temp.act('rv-new');
-select throws_ok($$ select r.* from many, lateral public.rate_app(many.id, 5) r where n = 11 $$, 'P0001', 'rating_new_account_limit',
+set local role service_role;
+select throws_ok($$ select pg_temp.save('rv-new', 5, null, many.id) from many where n = 11 $$, 'P0001', 'rating_new_account_limit',
   'a new account rates at most 10 apps');
-select lives_ok($$ select r.* from many, lateral public.rate_app(many.id, 4) r where n = 1 $$, 'but can still change a rating');
+select lives_ok($$ select pg_temp.save('rv-new', 4, null, many.id) from many where n = 1 $$, 'but can still change a rating');
 reset role;
 
 select * from finish();

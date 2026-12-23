@@ -7,23 +7,20 @@ import app.freesail.tv.data.LeaderRow
 import app.freesail.tv.data.MyReport
 import app.freesail.tv.data.MyReview
 import app.freesail.tv.data.Period
-import app.freesail.tv.data.RatingLimitedException
 import app.freesail.tv.data.Report
 import app.freesail.tv.data.Review
 import app.freesail.tv.data.ReviewReportReason
 import app.freesail.tv.data.SearchHit
 import app.freesail.tv.data.SourceInfo
-import app.freesail.tv.data.isRatingLimit
 import app.freesail.tv.data.repo.AccountRepository
 import app.freesail.tv.data.repo.AccountSource
 import app.freesail.tv.data.repo.CatalogRepository
 import app.freesail.tv.data.repo.CatalogSource
-import app.freesail.tv.ui.RatingNote
+import app.freesail.tv.ui.ReviewNote
 import app.freesail.tv.ui.ReviewsModel
 import app.freesail.tv.util.LoadState
 import app.freesail.tv.util.Rating
 import app.freesail.tv.util.ratingAfter
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -40,8 +37,6 @@ class ReviewsTest {
         var all = (1..45).map { Review("r$it", 5, "Review $it", "2026-12-22T00:00:00Z") }
         var mine: MyReview? = null
         var fail: Exception? = null
-        var gate: CompletableDeferred<Unit>? = null
-        val rated = mutableListOf<Int>()
         var pages = 0
         override suspend fun reviews(appId: String, limit: Int, after: Review?): List<Review> {
             fail?.let { throw it }
@@ -49,12 +44,6 @@ class ReviewsTest {
             return all.drop(if (after == null) 0 else all.indexOf(after) + 1).take(limit)
         }
         override suspend fun myReview(appId: String) = mine
-        override suspend fun rate(appId: String, stars: Int): MyReview {
-            gate?.await()
-            fail?.let { throw it }
-            rated += stars
-            return (mine?.copy(stars = stars) ?: MyReview("mine", stars)).also { mine = it }
-        }
         override suspend fun deleteReview(appId: String) { fail?.let { throw it }; mine = null }
         override suspend fun reportReview(reviewId: String, reason: ReviewReportReason) { fail?.let { throw it } }
         override suspend fun leaderboard(period: Period, limit: Int) = emptyList<LeaderRow>()
@@ -84,57 +73,30 @@ class ReviewsTest {
         assertEquals(Rating(4.0, 3), ratingAfter(3.67, 3, 1, 2)) // 11 stars, rounded on the way here
     }
 
-    @Test fun limitsAreRecognised() {
-        assertTrue(isRatingLimit("""Server error 400: {"message":"rating_rate_limited"}"""))
-        assertTrue(isRatingLimit("rating_new_account_limit"))
-        assertFalse(isRatingLimit("like_rate_limited"))
-        assertFalse(isRatingLimit(null))
-    }
-
-    @Test fun ratingShowsAtOnceAndIsSaved() {
-        server.gate = CompletableDeferred()
+    @Test fun theTotalsFollowWhatThePhoneSaved() {
         model.load()
-        model.rate(4, installed = true)
-        assertEquals(4, model.stars)
-        assertEquals(RatingNote.Saving, model.note)
-        assertTrue(changes.isEmpty()) // the average waits for the server
-        server.gate!!.complete(Unit)
-        assertEquals(RatingNote.Saved, model.note)
-        assertEquals(listOf<Pair<Int?, Int?>>(null to 4), changes)
+        model.saved(MyReview("mine", 4))
+        model.saved(MyReview("mine", 2, "Changed my mind"))
+        assertEquals("Changed my mind", model.mine?.body)
+        assertEquals(listOf<Pair<Int?, Int?>>(null to 4, 4 to 2), changes)
+        assertEquals(3, server.pages) // the list was fetched again each time
     }
 
-    @Test fun quickPressesSaveTheLastOne() {
-        val gate = CompletableDeferred<Unit>().also { server.gate = it }
-        model.rate(2, true); model.rate(3, true); model.rate(5, true)
-        assertEquals(5, model.stars)
-        gate.complete(Unit)
-        assertEquals(listOf(5), server.rated.takeLast(1))
-        assertEquals(5, model.mine?.stars)
-        assertEquals(5, model.stars)
-        assertEquals(RatingNote.Saved, model.note)
-    }
-
-    @Test fun aRefusedRatingGoesBackToTheSavedOne() {
-        model.rate(3, true)
-        server.fail = RatingLimitedException()
-        model.rate(5, true)
-        assertEquals(3, model.stars)
-        assertEquals(RatingNote.SlowDown, model.note)
-        server.fail = IOException("offline")
-        model.rate(1, true)
-        assertEquals(3, model.stars)
-        assertEquals(RatingNote.Failed, model.note)
-        assertEquals(listOf<Pair<Int?, Int?>>(null to 3), changes)
-    }
-
-    @Test fun ratingNeedsTheAppUnlessItIsAlreadyRated() {
-        model.rate(3, installed = false)
-        assertEquals(RatingNote.NotInstalled, model.note)
-        assertTrue(server.rated.isEmpty())
+    @Test fun reviewingNeedsTheAppUnlessItIsAlreadyReviewed() {
+        assertFalse(model.mayWrite(installed = false))
+        assertEquals(ReviewNote.NotInstalled, model.note)
+        assertTrue(model.mayWrite(installed = true))
+        assertEquals(ReviewNote.Hint, model.note)
         server.mine = MyReview("mine", 2)
         model.load()
-        model.rate(3, installed = false) // uninstalled since: can still change it
-        assertEquals(listOf(3), server.rated)
+        assertTrue(model.mayWrite(installed = false)) // uninstalled since: can still change it
+    }
+
+    @Test fun aHiddenReviewCannotBeChanged() {
+        server.mine = MyReview("mine", 1, hidden = true)
+        model.load()
+        assertEquals(ReviewNote.Hidden, model.note)
+        assertFalse(model.mayWrite(installed = true))
     }
 
     @Test fun deletingTakesTheRatingAndTheReviewAway() {
@@ -142,7 +104,6 @@ class ReviewsTest {
         model.load()
         model.delete()
         assertNull(model.mine)
-        assertEquals(0, model.stars)
         assertEquals(listOf<Pair<Int?, Int?>>(5 to null), changes)
         assertTrue(model.list.value!!.none { it.id == "r2" })
     }
@@ -152,8 +113,8 @@ class ReviewsTest {
         model.load()
         server.fail = IOException("offline")
         model.delete()
-        assertEquals(5, model.stars)
-        assertEquals(RatingNote.Failed, model.note)
+        assertEquals(5, model.mine?.stars)
+        assertEquals(ReviewNote.Failed, model.note)
     }
 
     @Test fun pagesAddUpWithoutRepeats() {

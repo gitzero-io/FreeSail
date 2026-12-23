@@ -149,7 +149,7 @@ data class MyReport(val id: String, val kind: String, val note: String? = null)
 @Serializable
 data class Review(val id: String, val stars: Int, val body: String, val updatedAt: String)
 
-/** This TV's own rating of an app (my_review, rate_app), with its text if it wrote one. [hidden]: a moderator hid the text. */
+/** This TV's own review of an app (my_review): stars, and text if it wrote any. [hidden]: a moderator hid the text. */
 @Serializable
 data class MyReview(val id: String, val stars: Int, val body: String? = null, val updatedAt: String = "", val hidden: Boolean = false)
 

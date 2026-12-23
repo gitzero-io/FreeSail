@@ -42,7 +42,10 @@ export const MESSAGES: Record<string, string> = {
   report_not_found: "That report was changed or removed. Press Add a note on your TV again.",
   note_too_long: "Notes can be at most 280 characters.",
   // reviews
-  review_not_found: "That review was removed. Rate the app on your TV again.",
+  review_app_gone: "That app isn't on FreeSail any more.",
+  invalid_stars: "Pick 1 to 5 stars.",
+  rating_rate_limited: "Too many ratings just now. Try again later.",
+  rating_new_account_limit: "A new TV can rate 10 apps on its first day. Try again tomorrow.",
   review_too_long: "Reviews can be at most 500 characters.",
   review_locked: "A moderator hid this review, so it can't be changed.",
   name_missing: "This APK has no name in it. Type the app name.",

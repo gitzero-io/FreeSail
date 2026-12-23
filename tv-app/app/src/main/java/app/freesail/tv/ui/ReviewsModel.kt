@@ -5,7 +5,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.freesail.tv.R
 import app.freesail.tv.data.MyReview
-import app.freesail.tv.data.RatingLimitedException
 import app.freesail.tv.data.Review
 import app.freesail.tv.data.ReviewReportReason
 import app.freesail.tv.data.repo.AccountRepository
@@ -16,15 +15,15 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-/** What the line under the stars says. */
-enum class RatingNote(val text: Int, val isProblem: Boolean = false) {
-    Hint(R.string.rate_hint), Saving(R.string.rating_saving), Saved(R.string.rating_saved),
-    NotInstalled(R.string.install_to_rate, true), Failed(R.string.save_failed, true), SlowDown(R.string.rating_slow_down, true),
+/** What the line under this TV's review says. */
+enum class ReviewNote(val text: Int, val isProblem: Boolean = false) {
+    Hint(R.string.rate_hint), NotInstalled(R.string.install_to_rate, true),
+    Hidden(R.string.review_hidden, true), Failed(R.string.save_failed, true),
 }
 
 /**
- * One app's written reviews, and this TV's own rating of it. [onRated] hears about
- * every change of the rating (null: none), so the page's average moves with it.
+ * One app's written reviews, and this TV's own review of it. [onRated] hears about
+ * every change of its stars (null: none), so the page's average moves with it.
  */
 class ReviewsModel(
     private val scope: CoroutineScope,
@@ -39,20 +38,20 @@ class ReviewsModel(
         catalog.reviews(appId()).also { atEnd = it.size < CatalogRepository.REVIEW_PAGE }
     }
     var mine by mutableStateOf<MyReview?>(null); private set
-    var note by mutableStateOf(RatingNote.Hint); private set
-    /** The stars pressed but not saved yet. */
-    private var wanted by mutableStateOf<Int?>(null)
-    val stars: Int get() = wanted ?: mine?.stars ?: 0
+    var note by mutableStateOf(ReviewNote.Hint); private set
 
     private var atEnd = false
     private var paging: Job? = null
-    private var saving: Job? = null
+    private var deleting: Job? = null
 
     fun load() {
         list.load()
         scope.launch {
             val r = attempt { account.myReview(appId()) }
-            if (r.isSuccess && saving?.isActive != true) mine = r.getOrNull()
+            if (r.isSuccess && deleting?.isActive != true) {
+                mine = r.getOrNull()
+                if (mine?.hidden == true) note = ReviewNote.Hidden
+            }
         }
     }
 
@@ -71,51 +70,38 @@ class ReviewsModel(
         }
     }
 
-    /** Shows the stars at once. Pressing others while saving saves the last ones pressed. */
-    fun rate(stars: Int, installed: Boolean) {
-        if (!installed && mine == null) { note = RatingNote.NotInstalled; return }
-        if (stars == this.stars) return
-        wanted = stars
-        if (saving?.isActive == true) return
-        note = RatingNote.Saving
-        saving = scope.launch {
-            while (true) {
-                val target = wanted ?: break
-                val old = mine?.stars
-                val r = attempt { account.rate(appId(), target, old) }
-                val saved = r.getOrNull()
-                if (saved == null) {
-                    wanted = null // back to the saved rating
-                    note = if (r.exceptionOrNull() is RatingLimitedException) RatingNote.SlowDown else RatingNote.Failed
-                    break
-                }
-                mine = saved
-                onRated(old, saved.stars)
-                if (wanted == target) { wanted = null; note = RatingNote.Saved }
-            }
-            if (mine?.body != null) list.refresh() // the review in the list shows the new stars
+    /** Whether to show the phone's code; if not, [note] says why. An app already reviewed can be uninstalled since. */
+    fun mayWrite(installed: Boolean): Boolean {
+        note = when {
+            mine?.hidden == true -> ReviewNote.Hidden
+            !installed && mine == null -> ReviewNote.NotInstalled
+            else -> ReviewNote.Hint
         }
+        return note == ReviewNote.Hint
+    }
+
+    /** The phone saved the review. */
+    fun saved(new: MyReview) {
+        val old = mine?.stars
+        mine = new
+        account.reviewed(id, old, new.stars)
+        onRated(old, new.stars)
+        list.refresh()
     }
 
     fun delete() {
         val old = mine ?: return
-        if (saving?.isActive == true) return
-        saving = scope.launch {
+        if (deleting?.isActive == true) return
+        deleting = scope.launch {
             attempt { account.deleteReview(appId(), old.stars) }
                 .onSuccess {
                     mine = null
-                    note = RatingNote.Hint
+                    note = ReviewNote.Hint
                     onRated(old.stars, null)
                     list.update { l -> l.filter { it.id != old.id } }
                 }
-                .onFailure { note = RatingNote.Failed }
+                .onFailure { note = ReviewNote.Failed }
         }
-    }
-
-    /** The phone saved the text, or removed it. */
-    fun textSaved(text: String?) {
-        mine = mine?.copy(body = text)
-        list.refresh()
     }
 
     suspend fun report(id: String, reason: ReviewReportReason): Boolean = attempt { account.reportReview(id, reason) }.isSuccess

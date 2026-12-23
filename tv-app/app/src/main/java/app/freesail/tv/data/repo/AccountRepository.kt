@@ -16,8 +16,6 @@ interface AccountSource {
     suspend fun report(appId: String, versionId: String, working: Boolean): MyReport
     suspend fun myReport(versionId: String): MyReport?
     suspend fun myReview(appId: String): MyReview?
-    /** Throws RatingLimitedException when the server refuses. */
-    suspend fun rate(appId: String, stars: Int): MyReview
     suspend fun deleteReview(appId: String)
     suspend fun reportReview(reviewId: String, reason: ReviewReportReason)
 }
@@ -68,9 +66,8 @@ class AccountRepository(
 
     suspend fun myReview(appId: String): MyReview? = api.myReview(appId)
 
-    /** Rates [appId]; [old] is this account's rating until now. Every cached average follows. */
-    suspend fun rate(appId: String, stars: Int, old: Int?): MyReview =
-        api.rate(appId, stars).also { catalog?.ratingChanged(appId, old, it.stars) }
+    /** The phone saved this account's review; [old] is its rating until now. Every cached average follows. */
+    fun reviewed(appId: String, old: Int?, stars: Int) { catalog?.ratingChanged(appId, old, stars) }
 
     suspend fun deleteReview(appId: String, old: Int) {
         api.deleteReview(appId)
