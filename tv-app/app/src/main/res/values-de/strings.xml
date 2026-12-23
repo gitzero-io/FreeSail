@@ -284,7 +284,11 @@
     <string name="ratings_n">%1$s Bewertungen</string>
     <string name="no_ratings">Noch keine Bewertungen</string>
     <string name="stars_of_5">%1$s von 5 Sternen</string>
-    <string name="rate_hint">Scanne einen Code mit dem Handy, vergib Sterne und schreib, wenn du magst, ein paar Worte.</string>
+    <string name="rate_hint">Wähle mit der Fernbedienung deine Sterne. Für eine Rezension scannst du einen Code mit dem Handy.</string>
+    <string name="your_rating">Deine Bewertung</string>
+    <string name="rating_saved">Gespeichert. Danke fürs Bewerten.</string>
+    <string name="rating_saving">Wird gespeichert…</string>
+    <string name="rating_slow_down">Langsamer: Gerade waren es zu viele Bewertungen. Versuch es später noch einmal.</string>
     <string name="install_to_rate">Installiere sie zuerst, um sie zu bewerten.</string>
     <string name="write_review">Rezension schreiben</string>
     <string name="edit_review">Rezension ändern</string>

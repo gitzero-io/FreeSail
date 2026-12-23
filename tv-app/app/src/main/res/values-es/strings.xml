@@ -284,7 +284,11 @@
     <string name="ratings_n">%1$s valoraciones</string>
     <string name="no_ratings">Aún no hay valoraciones</string>
     <string name="stars_of_5">%1$s de 5 estrellas</string>
-    <string name="rate_hint">Escanea un código con el móvil para elegir tus estrellas y, si quieres, escribir unas palabras.</string>
+    <string name="rate_hint">Pulsa una estrella para valorarla. Para escribir una reseña, escanea un código con el móvil.</string>
+    <string name="your_rating">Tu valoración</string>
+    <string name="rating_saved">Guardado. Gracias por valorarla.</string>
+    <string name="rating_saving">Guardando…</string>
+    <string name="rating_slow_down">Más despacio: demasiadas valoraciones seguidas. Vuelve a intentarlo más tarde.</string>
     <string name="install_to_rate">Instálala primero para valorarla.</string>
     <string name="write_review">Escribir reseña</string>
     <string name="edit_review">Editar reseña</string>

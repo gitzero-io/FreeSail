@@ -284,7 +284,11 @@
     <string name="ratings_n">%1$s notes</string>
     <string name="no_ratings">Pas encore de notes</string>
     <string name="stars_of_5">%1$s étoiles sur 5</string>
-    <string name="rate_hint">Scannez un code avec votre téléphone pour choisir vos étoiles et, si vous voulez, écrire quelques mots.</string>
+    <string name="rate_hint">Appuyez sur une étoile pour la noter. Pour écrire un avis, scannez un code avec votre téléphone.</string>
+    <string name="your_rating">Votre note</string>
+    <string name="rating_saved">Enregistré. Merci pour votre note.</string>
+    <string name="rating_saving">Enregistrement…</string>
+    <string name="rating_slow_down">Doucement : trop de notes d\'un coup. Réessayez plus tard.</string>
     <string name="install_to_rate">Installez-la d\'abord pour la noter.</string>
     <string name="write_review">Écrire un avis</string>
     <string name="edit_review">Modifier l\'avis</string>

@@ -56,6 +56,23 @@ select throws_ok($$ update public.reviews set stars = 9 where user_id = md5('rv-
 select is((select updated_at from public.apps where id = pg_temp.app()), (select updated_at from before_rating),
   'a rating isn''t a listing update');
 
+-- ---------------------------------------------------------------- stars from the TV
+set local role service_role;
+select is(pg_temp.save('rv-c', 2, 'Some words'), '2 Some words', 'words from the phone');
+set local role authenticated;
+select pg_temp.act('rv-c');
+select results_eq($$ select stars, body, hidden from public.rate_app(pg_temp.app(), 3) $$, $$ values (3, 'Some words', false) $$,
+  'the remote changes the stars and keeps the words');
+select throws_ok($$ select * from public.rate_app(pg_temp.app(), 6) $$, 'P0001', 'invalid_stars', 'with the same checks');
+select throws_ok($$ select * from public.rate_app(md5('rv-draft')::uuid, 3) $$, 'P0001', 'review_app_gone', 'and only for public apps');
+select is((select stars from public.rate_app(pg_temp.app(), 2)), 2, 'and back');
+reset role;
+select is(pg_temp.totals(), '3 11 3.67', 'counted once');
+set local role anon;
+select throws_ok($$ select * from public.rate_app(pg_temp.app(), 3) $$, '42501', null, 'not without an account');
+reset role;
+update public.reviews set body = null where user_id = md5('rv-c')::uuid;
+
 -- ---------------------------------------------------------------- ownership
 set local role authenticated;
 select pg_temp.act('rv-a');
@@ -142,6 +159,7 @@ select pg_temp.act('rv-b');
 select is((select hidden from public.my_review(pg_temp.app())), true, 'its author is told');
 delete from public.reviews where user_id = md5('rv-b')::uuid;
 select throws_ok($$ select * from public.start_review_pairing(md5('rv-app')::uuid) $$, 'P0001', 'review_locked', 'deleting it doesn''t get round that');
+select throws_ok($$ select * from public.rate_app(md5('rv-app')::uuid, 5) $$, 'P0001', 'review_locked', 'nor does the remote');
 reset role;
 set local role service_role;
 select throws_ok($$ select pg_temp.save('rv-b', 5, 'again') $$, 'P0001', 'review_locked', 'nor does an open pairing');

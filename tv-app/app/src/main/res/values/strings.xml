@@ -285,7 +285,11 @@
     <string name="ratings_n">%1$s ratings</string>
     <string name="no_ratings">No ratings yet</string>
     <string name="stars_of_5">%1$s of 5 stars</string>
-    <string name="rate_hint">Scan a code with your phone to pick your stars and, if you like, write a few words.</string>
+    <string name="rate_hint">Press a star to rate it. To write a review too, scan a code with your phone.</string>
+    <string name="your_rating">Your rating</string>
+    <string name="rating_saved">Saved. Thanks for rating it.</string>
+    <string name="rating_saving">Saving…</string>
+    <string name="rating_slow_down">Slow down: too many ratings just now. Try again later.</string>
     <string name="install_to_rate">Install it first to rate it.</string>
     <string name="write_review">Write a review</string>
     <string name="edit_review">Edit review</string>

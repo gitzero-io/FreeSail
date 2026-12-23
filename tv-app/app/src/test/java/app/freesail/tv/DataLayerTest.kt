@@ -6,6 +6,7 @@ import app.freesail.tv.data.CodeHit
 import app.freesail.tv.data.LeaderRow
 import app.freesail.tv.data.LikeLimitedException
 import app.freesail.tv.data.MyReport
+import app.freesail.tv.data.MyReview
 import app.freesail.tv.data.Period
 import app.freesail.tv.data.Report
 import app.freesail.tv.data.SourceInfo
@@ -195,6 +196,7 @@ class DataLayerTest {
         override suspend fun report(appId: String, versionId: String, working: Boolean) = MyReport("r", if (working) "works" else "broken")
         override suspend fun myReport(versionId: String): MyReport? = null
         override suspend fun myReview(appId: String): app.freesail.tv.data.MyReview? = null
+        override suspend fun rate(appId: String, stars: Int) = MyReview("x", stars)
         override suspend fun deleteReview(appId: String) {}
         override suspend fun reportReview(reviewId: String, reason: app.freesail.tv.data.ReviewReportReason) {}
     }

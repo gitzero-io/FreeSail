@@ -301,10 +301,10 @@ private fun AppPage(vm: AppVm, d: AppDetail, primaryFocus: FocusRequester, autoI
         }
     }
 
-    val reviewFocus = remember { FocusRequester() }
+    val rateFocus = remember { FocusRequester() }
     val shots = remember(d.previewUrls) { galleryImages(null, d.previewUrls) }
     Pages(Modifier.topBarDownTarget(existing = primaryFocus), first = {
-        Hero(vm, d, primaryFocus, onBack, startInstall, onReviews = { runCatching { reviewFocus.requestFocus() } })
+        Hero(vm, d, primaryFocus, onBack, startInstall, onReviews = { runCatching { rateFocus.requestFocus() } })
         Row(Modifier.fillMaxWidth().weight(1f).padding(bottom = FsSpacing.ScreenBottom), horizontalArrangement = Arrangement.spacedBy(18.px)) {
             Card(weight = 1.15f) { VersionCard(d, vm.state, vm.installed, vm.reports) }
             Card(weight = 1f) { Working(vm, d) }
@@ -314,7 +314,7 @@ private fun AppPage(vm: AppVm, d: AppDetail, primaryFocus: FocusRequester, autoI
         if (shots.isNotEmpty()) add { ScreenshotsPage(shots, Modifier.fillMaxSize().padding(bottom = FsSpacing.ScreenBottom)) }
         add {
             val installed = vm.state == InstallState.UpToDate || vm.state == InstallState.UpdateAvailable
-            ReviewsSection(vm.reviews, d.name, d.ratingAvg, d.ratingCount, canReview = installed, reviewFocus, Modifier.fillMaxSize().padding(bottom = FsSpacing.ScreenBottom))
+            ReviewsSection(vm.reviews, d.name, d.ratingAvg, d.ratingCount, canReview = installed, rateFocus, Modifier.fillMaxSize().padding(bottom = FsSpacing.ScreenBottom))
         }
     })
 }

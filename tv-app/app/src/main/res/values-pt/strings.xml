@@ -284,7 +284,11 @@
     <string name="ratings_n">%1$s notas</string>
     <string name="no_ratings">Ainda sem notas</string>
     <string name="stars_of_5">%1$s de 5 estrelas</string>
-    <string name="rate_hint">Escaneie um código com o celular para escolher suas estrelas e, se quiser, escrever algumas palavras.</string>
+    <string name="rate_hint">Aperte uma estrela para dar sua nota. Para escrever uma avaliação, escaneie um código com o celular.</string>
+    <string name="your_rating">Sua nota</string>
+    <string name="rating_saved">Salvo. Obrigado pela nota.</string>
+    <string name="rating_saving">Salvando…</string>
+    <string name="rating_slow_down">Mais devagar: notas demais agora. Tente de novo mais tarde.</string>
     <string name="install_to_rate">Instale primeiro para dar uma nota.</string>
     <string name="write_review">Escrever avaliação</string>
     <string name="edit_review">Editar avaliação</string>

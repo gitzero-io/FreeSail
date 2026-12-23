@@ -31,7 +31,7 @@ import java.util.UUID
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLHandshakeException
 
-class ApiException(message: String) : Exception(message)
+open class ApiException(message: String) : Exception(message)
 
 /** The server refused a like: too many too fast, the same app again and again, or a new account's cap (roadmap PR 11). */
 class LikeLimitedException : Exception("like_limited")
@@ -42,6 +42,23 @@ fun isLikeLimit(message: String?): Boolean =
 
 /** How this TV names itself in "Is it working?" reports. */
 val DEVICE_MODEL: String = "${Build.MANUFACTURER} ${Build.MODEL}".take(100)
+
+/** The server didn't accept the session (HTTP 401). */
+class UnauthorizedException(message: String) : ApiException(message)
+
+/** Whether a stored session can be used: not about to expire by this TV's clock, and not just [refused] by the server. */
+internal fun sessionUsable(access: String, expiresAt: Long, now: Long, refused: String? = null): Boolean =
+    access != refused && expiresAt - 60 > now
+
+/** The server refused a rating: too many too fast, or a new account's cap. */
+class RatingLimitedException : Exception("rating_limited")
+
+/** A moderator hid this account's review of the app, so it can't be changed. */
+class ReviewLockedException : Exception("review_locked")
+
+/** Whether a server error is one of the rating limits. */
+fun isRatingLimit(message: String?): Boolean =
+    message != null && Regex("\\brating_(rate_limited|new_account_limit)\\b").containsMatchIn(message)
 
 /**
  * Should a failed install record be sent again? Only when the request
@@ -148,12 +165,15 @@ class FreeSailApi(context: Context) : app.freesail.tv.data.repo.CatalogSource, a
         return s
     }
 
-    /** A valid session, creating the device account or refreshing as needed. */
-    private suspend fun session(): Session = authLock.withLock {
+    /**
+     * A valid session, creating the device account or refreshing as needed. [refused] is an access
+     * token the server just turned down: it is replaced, whatever this TV's clock says.
+     */
+    private suspend fun session(refused: String? = null): Session = authLock.withLock {
         withContext(Dispatchers.IO) {
             val now = System.currentTimeMillis() / 1000
             storedSession()?.let { s ->
-                if (s.expiresAt - 60 > now) return@withContext s
+                if (sessionUsable(s.access, s.expiresAt, now, refused)) return@withContext s
                 val res = http.newCall(
                     Request.Builder().url("$base/auth/v1/token?grant_type=refresh_token")
                         .header("apikey", anonKey)
@@ -184,14 +204,25 @@ class FreeSailApi(context: Context) : app.freesail.tv.data.repo.CatalogSource, a
         client: OkHttpClient = http,
     ): String = withContext(Dispatchers.IO) {
         val token = if (signedIn) session().access else anonKey
+        try {
+            send(path, method, body, token, prefer, client)
+        } catch (e: UnauthorizedException) {
+            // A TV whose clock runs behind keeps an expired session. The request wasn't carried out, so it's safe to repeat.
+            if (!signedIn) throw e
+            send(path, method, body, session(refused = token).access, prefer, client)
+        }
+    }
+
+    private fun send(path: String, method: String, body: String?, token: String, prefer: String?, client: OkHttpClient): String {
         val req = Request.Builder().url("$base$path")
             .header("apikey", anonKey)
             .header("Authorization", "Bearer $token")
             .apply { prefer?.let { header("Prefer", it) } }
             .method(method, body?.toRequestBody(jsonType))
             .build()
-        client.newCall(req).execute().use { res ->
+        return client.newCall(req).execute().use { res ->
             val text = res.body?.string().orEmpty()
+            if (res.code == 401) throw UnauthorizedException("Server error 401: ${text.take(200)}")
             if (!res.isSuccessful) throw ApiException("Server error ${res.code}: ${text.take(200)}")
             text
         }
@@ -323,6 +354,18 @@ class FreeSailApi(context: Context) : app.freesail.tv.data.repo.CatalogSource, a
     override suspend fun myReview(appId: String): MyReview? =
         json.decodeFromString<List<MyReview>>(call("/rest/v1/rpc/my_review", "POST",
             buildJsonObject { put("p_app_id", appId) }.toString(), signedIn = true)).firstOrNull()
+
+    /** Rates an app with the remote, or changes the stars; text written on the phone stays. */
+    override suspend fun rate(appId: String, stars: Int): MyReview = try {
+        json.decodeFromString<List<MyReview>>(call("/rest/v1/rpc/rate_app", "POST",
+            buildJsonObject { put("p_app_id", appId); put("p_stars", stars) }.toString(), signedIn = true)).first()
+    } catch (e: ApiException) {
+        throw when {
+            isRatingLimit(e.message) -> RatingLimitedException()
+            e.message?.contains("review_locked") == true -> ReviewLockedException()
+            else -> e
+        }
+    }
 
     /** Removes this TV's review: the stars and the text. */
     override suspend fun deleteReview(appId: String) {

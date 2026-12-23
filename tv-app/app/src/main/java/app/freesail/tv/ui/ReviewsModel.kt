@@ -5,7 +5,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.freesail.tv.R
 import app.freesail.tv.data.MyReview
+import app.freesail.tv.data.RatingLimitedException
 import app.freesail.tv.data.Review
+import app.freesail.tv.data.ReviewLockedException
 import app.freesail.tv.data.ReviewReportReason
 import app.freesail.tv.data.repo.AccountRepository
 import app.freesail.tv.data.repo.CatalogRepository
@@ -15,10 +17,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-/** What the line under this TV's review says. */
+/** What the line under this TV's stars says. */
 enum class ReviewNote(val text: Int, val isProblem: Boolean = false) {
-    Hint(R.string.rate_hint), NotInstalled(R.string.install_to_rate, true),
-    Hidden(R.string.review_hidden, true), Failed(R.string.save_failed, true),
+    Hint(R.string.rate_hint), Saving(R.string.rating_saving), Saved(R.string.rating_saved), NotInstalled(R.string.install_to_rate, true),
+    Hidden(R.string.review_hidden, true), Failed(R.string.save_failed, true), SlowDown(R.string.rating_slow_down, true),
 }
 
 /**
@@ -40,15 +42,20 @@ class ReviewsModel(
     var mine by mutableStateOf<MyReview?>(null); private set
     var note by mutableStateOf(ReviewNote.Hint); private set
 
+    /** The stars pressed but not saved yet. */
+    private var wanted by mutableStateOf<Int?>(null)
+    val stars: Int get() = wanted ?: mine?.stars ?: 0
+
     private var atEnd = false
     private var paging: Job? = null
-    private var deleting: Job? = null
+    /** Rating or deleting. */
+    private var saving: Job? = null
 
     fun load() {
         list.load()
         scope.launch {
             val r = attempt { account.myReview(appId()) }
-            if (r.isSuccess && deleting?.isActive != true) {
+            if (r.isSuccess && saving?.isActive != true) {
                 mine = r.getOrNull()
                 if (mine?.hidden == true) note = ReviewNote.Hidden
             }
@@ -70,7 +77,37 @@ class ReviewsModel(
         }
     }
 
-    /** Whether to show the phone's code; if not, [note] says why. An app already reviewed can be uninstalled since. */
+    /** From the remote. Shows the stars at once. Pressing others while saving saves the last ones pressed. */
+    fun rate(stars: Int, installed: Boolean) {
+        if (!mayWrite(installed)) return
+        if (stars == this.stars) return
+        wanted = stars
+        note = ReviewNote.Saving
+        if (saving?.isActive == true) return
+        saving = scope.launch {
+            while (true) {
+                val target = wanted ?: break
+                val old = mine?.stars
+                val r = attempt { account.rate(appId(), target, old) }
+                val saved = r.getOrNull()
+                if (saved == null) {
+                    wanted = null // back to the saved rating
+                    note = when (r.exceptionOrNull()) {
+                        is RatingLimitedException -> ReviewNote.SlowDown
+                        is ReviewLockedException -> ReviewNote.Hidden
+                        else -> ReviewNote.Failed
+                    }
+                    break
+                }
+                mine = saved
+                onRated(old, saved.stars)
+                if (wanted == target) { wanted = null; note = ReviewNote.Saved }
+            }
+            if (mine?.body != null) list.refresh() // the review in the list shows the new stars
+        }
+    }
+
+    /** Whether this TV may rate or show the phone's code; if not, [note] says why. An app already reviewed can be uninstalled since. */
     fun mayWrite(installed: Boolean): Boolean {
         note = when {
             mine?.hidden == true -> ReviewNote.Hidden
@@ -91,8 +128,8 @@ class ReviewsModel(
 
     fun delete() {
         val old = mine ?: return
-        if (deleting?.isActive == true) return
-        deleting = scope.launch {
+        if (saving?.isActive == true) return
+        saving = scope.launch {
             attempt { account.deleteReview(appId(), old.stars) }
                 .onSuccess {
                     mine = null

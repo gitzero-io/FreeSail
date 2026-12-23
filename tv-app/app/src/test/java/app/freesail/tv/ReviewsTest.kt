@@ -7,11 +7,14 @@ import app.freesail.tv.data.LeaderRow
 import app.freesail.tv.data.MyReport
 import app.freesail.tv.data.MyReview
 import app.freesail.tv.data.Period
+import app.freesail.tv.data.RatingLimitedException
 import app.freesail.tv.data.Report
 import app.freesail.tv.data.Review
+import app.freesail.tv.data.ReviewLockedException
 import app.freesail.tv.data.ReviewReportReason
 import app.freesail.tv.data.SearchHit
 import app.freesail.tv.data.SourceInfo
+import app.freesail.tv.data.isRatingLimit
 import app.freesail.tv.data.repo.AccountRepository
 import app.freesail.tv.data.repo.AccountSource
 import app.freesail.tv.data.repo.CatalogRepository
@@ -21,6 +24,7 @@ import app.freesail.tv.ui.ReviewsModel
 import app.freesail.tv.util.LoadState
 import app.freesail.tv.util.Rating
 import app.freesail.tv.util.ratingAfter
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -38,12 +42,20 @@ class ReviewsTest {
         var mine: MyReview? = null
         var fail: Exception? = null
         var pages = 0
+        var gate: CompletableDeferred<Unit>? = null
+        val rated = mutableListOf<Int>()
         override suspend fun reviews(appId: String, limit: Int, after: Review?): List<Review> {
             fail?.let { throw it }
             pages++
             return all.drop(if (after == null) 0 else all.indexOf(after) + 1).take(limit)
         }
         override suspend fun myReview(appId: String) = mine
+        override suspend fun rate(appId: String, stars: Int): MyReview {
+            gate?.await()
+            fail?.let { throw it }
+            rated += stars
+            return (mine?.copy(stars = stars) ?: MyReview("mine", stars)).also { mine = it }
+        }
         override suspend fun deleteReview(appId: String) { fail?.let { throw it }; mine = null }
         override suspend fun reportReview(reviewId: String, reason: ReviewReportReason) { fail?.let { throw it } }
         override suspend fun leaderboard(period: Period, limit: Int) = emptyList<LeaderRow>()
@@ -71,6 +83,70 @@ class ReviewsTest {
         assertEquals(Rating(4.0, 1), ratingAfter(3.0, 2, 2, null))
         assertEquals(Rating(null, 0), ratingAfter(4.0, 1, 4, null))
         assertEquals(Rating(4.0, 3), ratingAfter(3.67, 3, 1, 2)) // 11 stars, rounded on the way here
+    }
+
+    @Test fun limitsAreRecognised() {
+        assertTrue(isRatingLimit("""Server error 400: {"message":"rating_rate_limited"}"""))
+        assertTrue(isRatingLimit("rating_new_account_limit"))
+        assertFalse(isRatingLimit("like_rate_limited"))
+        assertFalse(isRatingLimit(null))
+    }
+
+    @Test fun ratingShowsAtOnceAndIsSaved() {
+        server.gate = CompletableDeferred()
+        model.load()
+        model.rate(4, installed = true)
+        assertEquals(4, model.stars)
+        assertEquals(ReviewNote.Saving, model.note)
+        assertTrue(changes.isEmpty()) // the average waits for the server
+        server.gate!!.complete(Unit)
+        assertEquals(ReviewNote.Saved, model.note)
+        assertEquals(listOf<Pair<Int?, Int?>>(null to 4), changes)
+    }
+
+    @Test fun quickPressesSaveTheLastOne() {
+        val gate = CompletableDeferred<Unit>().also { server.gate = it }
+        model.rate(2, true); model.rate(3, true); model.rate(5, true)
+        assertEquals(5, model.stars)
+        gate.complete(Unit)
+        assertEquals(listOf(5), server.rated.takeLast(1))
+        assertEquals(5, model.mine?.stars)
+        assertEquals(5, model.stars)
+        assertEquals(ReviewNote.Saved, model.note)
+    }
+
+    @Test fun aRefusedRatingGoesBackToTheSavedOne() {
+        model.rate(3, true)
+        server.fail = RatingLimitedException()
+        model.rate(5, true)
+        assertEquals(3, model.stars)
+        assertEquals(ReviewNote.SlowDown, model.note)
+        server.fail = IOException("offline")
+        model.rate(1, true)
+        assertEquals(3, model.stars)
+        assertEquals(ReviewNote.Failed, model.note)
+        assertEquals(listOf<Pair<Int?, Int?>>(null to 3), changes)
+    }
+
+    @Test fun ratingNeedsTheAppUnlessItIsAlreadyRated() {
+        model.rate(3, installed = false)
+        assertEquals(ReviewNote.NotInstalled, model.note)
+        assertTrue(server.rated.isEmpty())
+        server.mine = MyReview("mine", 2)
+        model.load()
+        model.rate(3, installed = false) // uninstalled since: can still change it
+        assertEquals(listOf(3), server.rated)
+    }
+
+    @Test fun theRemoteKeepsTheWordsAndStopsAtAHiddenReview() {
+        server.mine = MyReview("mine", 2, "Some words")
+        model.load()
+        model.rate(5, true)
+        assertEquals("Some words", model.mine?.body)
+        server.fail = ReviewLockedException()
+        model.rate(1, true)
+        assertEquals(5, model.stars)
+        assertEquals(ReviewNote.Hidden, model.note)
     }
 
     @Test fun theTotalsFollowWhatThePhoneSaved() {

@@ -240,7 +240,7 @@ select results_eq(
        and has_function_privilege('authenticated', p.oid, 'execute')
      order by 1 $$,
   array['app_reviews', 'app_source', 'approve_post', 'claim_referral', 'community_picks', 'hide_note', 'is_moderator', 'is_pattern_code', 'is_public_app', 'is_reserved_code',
-        'leaderboard', 'lookup_code', 'mark_active', 'moderate_review', 'my_review', 'normalize_name', 'post_pairing_status', 'recent_reports', 'record_share',
+        'leaderboard', 'lookup_code', 'mark_active', 'moderate_review', 'my_review', 'normalize_name', 'post_pairing_status', 'rate_app', 'recent_reports', 'record_share',
         'reject_post', 'remove_app', 'report_review', 'report_source_changed', 'reported_reviews', 'search_apps', 'search_fold', 'search_key', 'start_note_pairing', 'start_post_pairing', 'start_review_pairing', 'top_sharers'],
   'signed-in users can additionally call only moderation (role checked inside), sharing, pairing and recheck functions'
 );
