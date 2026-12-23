@@ -39,6 +39,9 @@ class LikeLimitedException : Exception("like_limited")
 fun isLikeLimit(message: String?): Boolean =
     message != null && Regex("\\blike_(rate_limited|churn|new_account_limit)\\b").containsMatchIn(message)
 
+/** How this TV names itself in "Is it working?" reports. */
+val DEVICE_MODEL: String = "${Build.MANUFACTURER} ${Build.MODEL}".take(100)
+
 /** The server refused a rating: too many too fast, or a new account's cap. */
 class RatingLimitedException : Exception("rating_limited")
 
@@ -223,7 +226,7 @@ class FreeSailApi(context: Context) : app.freesail.tv.data.repo.CatalogSource, a
         rpcGet<List<CodeHit>>("lookup_code", "p_code" to code).firstOrNull()
 
     override suspend fun recentReports(appId: String): List<Report> =
-        rpcGet("recent_reports", "p_app_id" to appId, "p_limit" to 8)
+        rpcGet("recent_reports", "p_app_id" to appId, "p_limit" to 50) // enough to find those from this TV's model
 
     /** Written reviews, newest first; [after] is the last one of the page before. */
     override suspend fun reviews(appId: String, limit: Int, after: Review?): List<Review> =
@@ -287,7 +290,7 @@ class FreeSailApi(context: Context) : app.freesail.tv.data.repo.CatalogSource, a
         val me = session().userId
         val fields = buildJsonObject {
             put("kind", if (working) "working" else "broken")
-            put("device_model", "${Build.MANUFACTURER} ${Build.MODEL}".take(100))
+            put("device_model", DEVICE_MODEL)
             put("android_sdk", Build.VERSION.SDK_INT)
         }
         val updated = json.decodeFromString<List<MyReport>>(call(

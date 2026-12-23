@@ -177,7 +177,6 @@
     <string name="update">Update</string>
     <string name="screenshots">Screenshots</string>
     <string name="n_of_m">%1$s of %2$s</string>
-    <string name="no_screenshots">No screenshots yet</string>
     <string name="is_it_working">Is it working?</string>
     <string name="works_on">Working on %1$s</string>
     <string name="broken_on">Broken on %1$s</string>
@@ -312,4 +311,14 @@
     <string name="report_abusive">Abusive</string>
     <string name="report_off_topic">Not about this app</string>
     <string name="report_sent">Thanks. We\'ll take a look.</string>
+    <!-- Version card -->
+    <string name="ver_title">Version</string>
+    <string name="ver_not_installed">Not installed on this TV.</string>
+    <string name="ver_update">You have %1$s. An update is ready.</string>
+    <string name="ver_other_source">You have %1$s, from another source.</string>
+    <string name="ver_newer">You have %1$s, newer than this one.</string>
+    <string name="ver_android_ok">Needs Android %1$s; this TV has %2$s.</string>
+    <string name="ver_android_old">Needs Android %1$s or newer. This TV has %2$s.</string>
+    <string name="ver_model">From this TV\'s model: %1$s working, %2$s broken.</string>
+    <string name="ver_model_none">No reports from this TV\'s model yet.</string>
 </resources>

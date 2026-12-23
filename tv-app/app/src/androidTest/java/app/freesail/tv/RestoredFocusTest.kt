@@ -277,7 +277,7 @@ class RestoredFocusTest {
                 Box(Modifier.width(283.px).height(room.px)) {
                     TrustFacts(
                         TrustLine(R.string.trust_scan_clean, tone = Tone.Good), TrustLine(R.string.trust_scan_none),
-                        "Can access the microphone, your contacts and 2 more.", "Downloaded from github.com/someone/something", "v1 · Android 7+",
+                        "Can access the microphone, your contacts and 2 more.", "Downloaded from github.com/someone/something",
                     )
                 }
             }

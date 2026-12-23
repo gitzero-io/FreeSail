@@ -53,7 +53,7 @@ fun copyVerifying(input: InputStream, output: OutputStream, expectedSha256: Stri
 fun hashMatches(actualHex: String, expectedHex: String): Boolean =
     expectedHex.length == 64 && actualHex.equals(expectedHex, ignoreCase = true)
 
-data class InstalledInfo(val versionCode: Long, val certSha256: String?)
+data class InstalledInfo(val versionCode: Long, val certSha256: String?, val versionName: String? = null)
 
 sealed interface InstallState {
     data object NotInstalled : InstallState

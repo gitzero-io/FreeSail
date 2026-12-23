@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,6 +27,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.zIndex
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.offset
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -97,6 +106,7 @@ import app.freesail.tv.BuildConfig
 import app.freesail.tv.R
 import app.freesail.tv.Services
 import app.freesail.tv.data.AppDetail
+import app.freesail.tv.data.DEVICE_MODEL
 import app.freesail.tv.data.MyReport
 import app.freesail.tv.data.Report
 import app.freesail.tv.data.SourceInfo
@@ -104,6 +114,7 @@ import app.freesail.tv.data.Version
 import app.freesail.tv.install.InstallState
 import app.freesail.tv.install.Progress
 import app.freesail.tv.install.Installed
+import app.freesail.tv.install.InstalledInfo
 import app.freesail.tv.install.PackageChanges
 import app.freesail.tv.install.UnknownSources
 import app.freesail.tv.install.UserException
@@ -115,6 +126,10 @@ import app.freesail.tv.util.Tone
 import app.freesail.tv.util.TrustLine
 import app.freesail.tv.util.ageLabel
 import app.freesail.tv.util.ageOf
+import app.freesail.tv.util.androidLine
+import app.freesail.tv.util.installedLine
+import app.freesail.tv.util.sameModelLine
+import app.freesail.tv.util.versionLabel
 import app.freesail.tv.util.joinNames
 import app.freesail.tv.util.permissionFacts
 import app.freesail.tv.util.scanLine
@@ -162,6 +177,8 @@ class AppVm(app: Application) : AndroidViewModel(app) {
     var source by mutableStateOf<SourceInfo?>(null); private set
     var liked by mutableStateOf(false); private set
     var state by mutableStateOf<InstallState>(InstallState.NotInstalled); private set
+    /** This TV's copy, when it's installed. */
+    var installed by mutableStateOf<InstalledInfo?>(null); private set
     /** The download and install run in [Services.installs], so they carry on after Back; this page just shows them. */
     val progress: Progress get() = detail?.let { Services.installs.progress(it.packageName) } ?: Progress.Idle
     var reported by mutableStateOf<String?>(null); private set
@@ -176,7 +193,8 @@ class AppVm(app: Application) : AndroidViewModel(app) {
 
     fun refreshInstalled(d: AppDetail? = detail) {
         val v = d?.latest ?: return
-        state = installState(Services.installed.info(d.packageName), v.versionCode, d.certSha256)
+        installed = Services.installed.info(d.packageName)
+        state = installState(installed, v.versionCode, d.certSha256)
     }
 
     fun install() {
@@ -275,17 +293,21 @@ private fun AppPage(vm: AppVm, d: AppDetail, primaryFocus: FocusRequester, autoI
     }
 
     val rateFocus = remember { FocusRequester() }
-    TwoPages(Modifier.topBarDownTarget(existing = primaryFocus), first = {
+    val shots = remember(d.previewUrls) { galleryImages(null, d.previewUrls) }
+    Pages(Modifier.topBarDownTarget(existing = primaryFocus), first = {
         Hero(vm, d, primaryFocus, onBack, startInstall, onReviews = { runCatching { rateFocus.requestFocus() } })
         Row(Modifier.fillMaxWidth().weight(1f).padding(bottom = FsSpacing.ScreenBottom), horizontalArrangement = Arrangement.spacedBy(18.px)) {
-            Card(weight = 1.2f) { Screenshots(d) }
+            Card(weight = 1.15f) { VersionCard(d, vm.state, vm.installed, vm.reports) }
             Card(weight = 1f) { Working(vm, d) }
             Card(weight = 1.3f) { TrustCard(d, vm.state, vm.source) }
         }
-    }) {
-        val installed = vm.state == InstallState.UpToDate || vm.state == InstallState.UpdateAvailable
-        ReviewsSection(vm.reviews, d.name, d.ratingAvg, d.ratingCount, canRate = installed, rateFocus, Modifier.fillMaxSize().padding(bottom = FsSpacing.ScreenBottom))
-    }
+    }, rest = buildList {
+        if (shots.isNotEmpty()) add { ScreenshotsPage(shots, Modifier.fillMaxSize().padding(bottom = FsSpacing.ScreenBottom)) }
+        add {
+            val installed = vm.state == InstallState.UpToDate || vm.state == InstallState.UpdateAvailable
+            ReviewsSection(vm.reviews, d.name, d.ratingAvg, d.ratingCount, canRate = installed, rateFocus, Modifier.fillMaxSize().padding(bottom = FsSpacing.ScreenBottom))
+        }
+    })
 }
 
 @Composable
@@ -377,23 +399,26 @@ private fun Hero(vm: AppVm, d: AppDetail, focus: FocusRequester, onBack: () -> U
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(FsSpacing.Xs)) {
-            TonalSurface(
-                onClick = onBack,
-                shape = FsShapes.Pill,
-                container = FsColors.SurfaceContainerHigh,
-                focusedContainer = FsColors.SurfaceContainerHighest,
-                focusedScale = 1.03f,
-            ) {
-                Row(
-                    Modifier.padding(horizontal = 14.px, vertical = 7.px),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.px),
+            // One line, to leave the cards below more room.
+            Row(horizontalArrangement = Arrangement.spacedBy(FsSpacing.Sm), verticalAlignment = Alignment.CenterVertically) {
+                TonalSurface(
+                    onClick = onBack,
+                    shape = FsShapes.Pill,
+                    container = FsColors.SurfaceContainerHigh,
+                    focusedContainer = FsColors.SurfaceContainerHighest,
+                    focusedScale = 1.03f,
                 ) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null, tint = FsColors.TextNav, modifier = Modifier.size(16.px))
-                    Text(t(R.string.back_link), style = FsType.Button.copy(color = FsColors.TextNav))
+                    Row(
+                        Modifier.padding(horizontal = 14.px, vertical = 7.px),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.px),
+                    ) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null, tint = FsColors.TextNav, modifier = Modifier.size(16.px))
+                        Text(t(R.string.back_link), style = FsType.Button.copy(color = FsColors.TextNav))
+                    }
                 }
+                HeroBadges(d.modifiedOf?.let { t(R.string.modified_version, it.name) }, d.tags)
             }
-            HeroBadges(d.modifiedOf?.let { t(R.string.modified_version, it.name) }, d.tags)
             val titlePx = when {
                 d.name.length > 30 -> 36
                 d.name.length > 20 -> 44
@@ -419,43 +444,44 @@ private fun Hero(vm: AppVm, d: AppDetail, focus: FocusRequester, onBack: () -> U
                             style = FsType.Small.copy(fontWeight = FontWeight(500), color = FsColors.TextNav),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
                         )
                     }
-                }
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(6.px)) {
-                Text(
-                    descriptionText,
-                    style = FsType.Body,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    onTextLayout = { result -> descriptionOverflows = result.hasVisualOverflow },
-                    modifier = Modifier.widthIn(max = 760.px),
-                )
-                if (descriptionOverflows) {
-                    TonalSurface(
-                        onClick = { readingMore = true },
-                        modifier = Modifier.focusRequester(readMoreFocus),
-                        shape = FsShapes.Pill,
-                        container = FsColors.SurfaceContainerHigh,
-                        focusedContainer = FsColors.SurfaceContainerHighest,
-                        focusedScale = 1.03f,
-                    ) {
-                        Row(
-                            Modifier.padding(horizontal = 12.px, vertical = 5.px),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.px),
+                    if (descriptionOverflows) {
+                        TonalSurface(
+                            onClick = { readingMore = true },
+                            modifier = Modifier.focusRequester(readMoreFocus),
+                            shape = FsShapes.Pill,
+                            container = FsColors.SurfaceContainerHigh,
+                            focusedContainer = FsColors.SurfaceContainerHighest,
+                            focusedScale = 1.03f,
                         ) {
-                            Icon(Icons.Rounded.Info, contentDescription = null, tint = FsColors.Accent, modifier = Modifier.size(14.px))
-                            Text(t(R.string.read_more), style = FsType.Small.copy(fontWeight = FontWeight(600), color = FsColors.TextNav))
+                            Row(
+                                Modifier.padding(horizontal = 12.px, vertical = 5.px),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.px),
+                            ) {
+                                Icon(Icons.Rounded.Info, contentDescription = null, tint = FsColors.Accent, modifier = Modifier.size(14.px))
+                                Text(t(R.string.read_more), style = FsType.Small.copy(fontWeight = FontWeight(600), color = FsColors.TextNav))
+                            }
                         }
                     }
                 }
             }
-            Row(
+            Text(
+                descriptionText,
+                style = FsType.Body,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                onTextLayout = { result -> descriptionOverflows = result.hasVisualOverflow },
+                modifier = Modifier.widthIn(max = 760.px),
+            )
+            // On two lines when the language or an update's extra buttons need it.
+            FlowRow(
                 Modifier.padding(top = FsSpacing.Xs),
                 horizontalArrangement = Arrangement.spacedBy(FsSpacing.Sm),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalArrangement = Arrangement.spacedBy(FsSpacing.Xs),
+                itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 InstallButtons(vm.state, vm.progress, d, focus, onInstall, vm::cancelDownload)
                 FsButton(
@@ -482,14 +508,7 @@ private fun Hero(vm: AppVm, d: AppDetail, focus: FocusRequester, onBack: () -> U
                 Text(t(R.string.other_source), style = FsType.Small)
             }
         }
-        Box(
-            Modifier
-                .tonalCard(RoundedCornerShape(52.px), FsColors.SurfaceContainerHigh)
-                .padding(12.px),
-            contentAlignment = Alignment.Center,
-        ) {
-            AppIcon(d.iconUrl, d.name, 196.px, radius = 44.px)
-        }
+        HeroArt(d)
     }
     if (readingMore) {
         DescriptionDialog(
@@ -616,50 +635,155 @@ internal fun CardTitle(text: String, icon: ImageVector) {
     }
 }
 
+/** The app's cover with its icon over the corner, as on Home; pressing it shows every picture. Just the icon when there's no picture. */
 @Composable
-private fun ColumnScope.Screenshots(d: AppDetail) {
-    val shots = remember(d.id) { galleryImages(d.coverUrl, d.previewUrls) }
-    var focused by remember { mutableIntStateOf(0) }
-    var viewing by rememberSaveable(d.id) { mutableStateOf<Int?>(null) }
-    val rowFocus = remember { FocusRequester() }
-    RestoreFocusOnClose(viewing != null, rowFocus)
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        CardTitle(t(R.string.screenshots), Icons.Rounded.PhotoLibrary)
-        if (shots.size > 1) Text(t(R.string.n_of_m, focused + 1, shots.size), style = FsType.Small)
-    }
-    if (shots.isEmpty()) {
-        Box(Modifier.fillMaxWidth().weight(1f).clip(FsShapes.Media).background(FsColors.SurfaceContainerLowest), contentAlignment = Alignment.Center) {
-            Text(t(R.string.no_screenshots), style = FsType.Small)
+private fun HeroArt(d: AppDetail) {
+    val pictures = remember(d.coverUrl, d.previewUrls) { galleryImages(d.coverUrl, d.previewUrls) }
+    if (pictures.isEmpty()) {
+        Box(
+            Modifier.tonalCard(RoundedCornerShape(52.px), FsColors.SurfaceContainerHigh).padding(12.px),
+            contentAlignment = Alignment.Center,
+        ) {
+            AppIcon(d.iconUrl, d.name, 196.px, radius = 44.px)
         }
         return
     }
-    LazyRow(
-        Modifier.fillMaxWidth().weight(1f).focusRequester(rowFocus).focusRestorer(),
-        horizontalArrangement = Arrangement.spacedBy(FsSpacing.Sm),
-        contentPadding = PaddingValues(vertical = 4.px, horizontal = 6.px),
-    ) {
-        itemsIndexed(shots) { i, url ->
-            TonalSurface(
-                onClick = { viewing = i },
-                modifier = Modifier
-                    .fillParentMaxHeight()
-                    .aspectRatio(16f / 9f, matchHeightConstraintsFirst = true)
-                    .onFocusChanged { if (it.isFocused) focused = i },
-                shape = FsShapes.Media,
-                container = FsColors.SurfaceContainerLowest,
-                focusedContainer = FsColors.SurfaceContainerLowest,
-                focusedScale = 1.03f,
-            ) {
-                AsyncImage(
-                    resolveStorageUrl(url, BuildConfig.SUPABASE_URL),
-                    null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize().clip(FsShapes.Media),
-                )
+    var viewing by rememberSaveable(d.id) { mutableStateOf(false) }
+    val focus = remember { FocusRequester() }
+    RestoreFocusOnClose(viewing, focus)
+    // Room on the left and below for the icon, which hangs over the corner.
+    Box(Modifier.padding(start = 24.px, bottom = 20.px)) {
+        val label = t(R.string.screenshots)
+        TonalSurface(
+            onClick = { viewing = true },
+            modifier = Modifier.size(340.px, 191.px).focusRequester(focus).semantics { contentDescription = label }.testTag("hero-art"),
+            shape = FsShapes.Media,
+            container = FsColors.SurfaceContainerLowest,
+            focusedContainer = FsColors.SurfaceContainerLowest,
+            focusedScale = 1.03f,
+        ) {
+            AsyncImage(
+                resolveStorageUrl(pictures.first(), BuildConfig.SUPABASE_URL),
+                null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().clip(FsShapes.Media),
+            )
+            if (pictures.size > 1) {
+                Row(
+                    Modifier.align(Alignment.BottomEnd).padding(10.px).tonalCard(FsShapes.Pill, FsColors.SurfaceContainerHigh).padding(horizontal = 10.px, vertical = 4.px),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.px),
+                ) {
+                    Icon(Icons.Rounded.PhotoLibrary, contentDescription = null, tint = FsColors.TextNav, modifier = Modifier.size(14.px))
+                    Text(pictures.size.toString(), style = FsType.Small.copy(fontWeight = FontWeight(600), color = FsColors.Text))
+                }
+            }
+        }
+        Box(
+            // Above the picture, which grows when focused.
+            Modifier.zIndex(1f).align(Alignment.BottomStart).offset(x = (-24).px, y = 20.px)
+                .tonalCard(RoundedCornerShape(26.px), FsColors.SurfaceContainer).padding(5.px),
+        ) {
+            AppIcon(d.iconUrl, d.name, 80.px, radius = 21.px)
+        }
+    }
+    if (viewing) ScreenshotViewer(pictures, 0, onClose = { viewing = false })
+}
+
+/** Keeps the focused picture in the middle, its neighbours showing on both sides. */
+@OptIn(ExperimentalFoundationApi::class)
+private val CenterFocused = object : BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float) = offset - (containerSize - size) / 2
+}
+
+/** The app's screenshots, large enough to judge it by. Only for apps that have some. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun ScreenshotsPage(shots: List<String>, modifier: Modifier = Modifier) {
+    var focused by remember { mutableIntStateOf(0) }
+    var viewing by rememberSaveable { mutableStateOf<Int?>(null) }
+    val firstFocus = remember { FocusRequester() }
+    val rowFocus = remember { FocusRequester() }
+    RestoreFocusOnClose(viewing != null, rowFocus)
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(FsSpacing.Sm)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            CardTitle(t(R.string.screenshots), Icons.Rounded.PhotoLibrary)
+            if (shots.size > 1) Text(t(R.string.n_of_m, focused + 1, shots.size), style = FsType.Small)
+        }
+        CompositionLocalProvider(LocalBringIntoViewSpec provides CenterFocused) { LazyRow(
+            // Coming in starts at the first picture, or the one last looked at.
+            Modifier.fillMaxWidth().weight(1f).focusRequester(rowFocus).focusRestorer(firstFocus),
+            horizontalArrangement = Arrangement.spacedBy(FsSpacing.Md),
+            // Room for the focused picture's outline and growth.
+            contentPadding = PaddingValues(vertical = 10.px, horizontal = 14.px),
+        ) {
+            itemsIndexed(shots) { i, url ->
+                TonalSurface(
+                    onClick = { viewing = i },
+                    modifier = Modifier
+                        .fillParentMaxHeight()
+                        .aspectRatio(16f / 9f, matchHeightConstraintsFirst = true)
+                        .onFocusChanged { if (it.isFocused) focused = i }
+                        .then(if (i == 0) Modifier.focusRequester(firstFocus) else Modifier)
+                        .testTag("screenshot-$i"),
+                    shape = FsShapes.Media,
+                    container = FsColors.SurfaceContainerLowest,
+                    focusedContainer = FsColors.SurfaceContainerLowest,
+                    focusedScale = 1.02f,
+                ) {
+                    AsyncImage(
+                        resolveStorageUrl(url, BuildConfig.SUPABASE_URL),
+                        t(R.string.n_of_m, i + 1, shots.size),
+                        contentScale = ContentScale.Fit, // whole, whatever its shape
+                        modifier = Modifier.fillMaxSize().clip(FsShapes.Media),
+                    )
+                }
+            }
+        } }
+    }
+    viewing?.let { ScreenshotViewer(shots, it, onClose = { viewing = null }) }
+}
+
+/** The listing's version against this TV's, and whether it suits this TV: most useful line first, whole lines only. */
+@Composable
+internal fun ColumnScope.VersionCard(d: AppDetail, state: InstallState, installed: InstalledInfo?, reports: List<Report>) {
+    val v = d.latest
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.px), verticalAlignment = Alignment.CenterVertically) {
+        CardTitle(t(R.string.ver_title), Icons.Rounded.SystemUpdate)
+        Text(
+            buildAnnotatedString {
+                withStyle(SpanStyle(color = FsColors.Text, fontWeight = FontWeight.Bold)) { append(versionLabel(v?.versionName).orEmpty()) }
+                v?.let(::updatedText)?.let { append(if (length > 0) " · $it" else it) }
+            },
+            style = FsType.Small,
+            textAlign = TextAlign.End,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+    }
+    if (v == null) {
+        Text(t(R.string.not_available), style = FsType.Small)
+        return
+    }
+    val android = androidLine(v.minSdk, Build.VERSION.SDK_INT)
+    val lines = listOfNotNull(installedLine(state, installed, v.versionCode), android, sameModelLine(reports, DEVICE_MODEL))
+        .sortedByDescending { it === android && it.tone == Tone.Warn }
+    Box(Modifier.weight(1f)) {
+        WholeItems(gap = 8.px) {
+            lines.forEach { line ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.px)) {
+                    Icon(
+                        when (line.tone) { Tone.Good -> Icons.Rounded.Check; Tone.Warn, Tone.Bad -> Icons.Rounded.WarningAmber; Tone.Neutral -> Icons.Rounded.Info },
+                        contentDescription = null,
+                        tint = when (line.tone) { Tone.Good -> FsColors.Accent; Tone.Neutral -> FsColors.TextDim; else -> toneColor(line.tone) },
+                        modifier = Modifier.padding(top = 2.px).size(16.px),
+                    )
+                    Text(line.str(), style = FsType.Small.copy(color = if (line.tone == Tone.Neutral) FsColors.TextNav else FsColors.Text), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
             }
         }
     }
-    viewing?.let { ScreenshotViewer(shots, it, onClose = { viewing = null }) }
 }
 
 @Composable
@@ -691,7 +815,6 @@ internal fun WorkingCard(
 ) = KeepLast(modifier, gap = FsSpacing.Sm, flexible = {
     val shown = reports.take(if (canReport) 2 else 3)
     WholeItems(gap = 10.px) {
-        if (shown.isEmpty()) Text(t(R.string.no_reports), style = FsType.Small)
         shown.forEach { r ->
             val ok = r.kind == "working"
             Row(horizontalArrangement = Arrangement.spacedBy(8.px), verticalAlignment = Alignment.CenterVertically) {
@@ -722,10 +845,10 @@ internal fun WorkingCard(
         }
     }
 }, top = {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.px), verticalAlignment = Alignment.CenterVertically) {
         CardTitle(t(R.string.is_it_working), Icons.Rounded.CheckCircle)
-        if (pct != null) Text(t(R.string.pct_working, pct.toInt()), style = FsType.Small.copy(fontWeight = FontWeight(700), color = workingColor(pct)))
-        else Text(t(R.string.not_enough_reports), style = FsType.Small)
+        if (pct != null) Text(t(R.string.pct_working, pct.toInt()), style = FsType.Small.copy(fontWeight = FontWeight(700), color = workingColor(pct)), textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+        else Text(t(if (reports.isEmpty()) R.string.no_reports else R.string.not_enough_reports), style = FsType.Small, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
     }
     SplitBar(pct, 6)
 }) {
@@ -804,7 +927,7 @@ private fun ReportFilterChip(
 
 /**
  * Trust check (docs/designs/3-app-page.html, roadmap PR 8): the scan and the
- * signer, what the app can access, where the file comes from, and the version.
+ * signer, what the app can access, and where the file comes from. The version has its own card.
  */
 @Composable
 internal fun ColumnScope.TrustCard(d: AppDetail, state: InstallState, posted: SourceInfo?) {
@@ -849,7 +972,7 @@ internal fun ColumnScope.TrustCard(d: AppDetail, state: InstallState, posted: So
             }
         }
     }
-    TrustFacts(scan, signer, permissionText(v.permissions), source.str(), version, Modifier.weight(1f), onCut = { cut = it })
+    TrustFacts(scan, signer, permissionText(v.permissions), source.str(), Modifier.weight(1f), onCut = { cut = it })
 
     if (viewingDetails) {
         TrustDetailsDialog(
@@ -904,17 +1027,16 @@ private fun TrustDetailsDialog(
     LaunchedEffect(Unit) { delay(50); runCatching { close.requestFocus() } }
 }
 
-/** How the trust card's lines share its height: the most lines each may take, and whether the version shows. */
-internal data class TrustLayout(val scan: Int, val permissions: Int, val source: Int, val gap: Int = 6, val version: Boolean = true)
+/** How the trust card's lines share its height: the most lines each may take. */
+internal data class TrustLayout(val scan: Int, val permissions: Int, val source: Int, val gap: Int = 6)
 
 /**
- * Roomiest first. The version goes first and the spacing next, so the scan, the signer, the
+ * Roomiest first. The spacing goes first, so the scan, the signer, the
  * permissions and the source keep their full lines as long as they can ("Details" has the rest).
  */
 internal val trustLayouts = listOf(
-    TrustLayout(2, 3, 2), TrustLayout(2, 3, 2, version = false), TrustLayout(2, 3, 2, gap = 3, version = false),
-    TrustLayout(2, 2, 2, gap = 3, version = false), TrustLayout(1, 2, 2, gap = 3, version = false),
-    TrustLayout(1, 2, 1, gap = 3, version = false), TrustLayout(1, 1, 1, gap = 3, version = false),
+    TrustLayout(2, 3, 2), TrustLayout(2, 3, 2, gap = 3), TrustLayout(2, 2, 2, gap = 3), TrustLayout(1, 2, 2, gap = 3),
+    TrustLayout(1, 2, 1, gap = 3), TrustLayout(1, 1, 1, gap = 3),
 )
 
 /** The first of [trustLayouts] that [fits]; the smallest if none does. */
@@ -930,7 +1052,6 @@ internal fun TrustFacts(
     signer: TrustLine,
     permissions: String,
     source: String,
-    version: String,
     modifier: Modifier = Modifier,
     onCut: (Boolean) -> Unit = {},
 ) = BoxWithConstraints(modifier.fillMaxWidth()) {
@@ -947,10 +1068,10 @@ internal fun TrustFacts(
         measurer.measure(text, base.merge(FsType.Small), TextOverflow.Ellipsis, maxLines = max, constraints = Constraints(maxWidth = (width - inset).coerceAtLeast(0)))
     val layout = trustLayout { l ->
         val used = lines(scanText, l.scan, iconSpace).size.height + lines(AnnotatedString(permissions), l.permissions).size.height +
-            lines(AnnotatedString(source), l.source).size.height + if (l.version) lines(AnnotatedString(version), 1).size.height else 0
-        used + with(density) { l.gap.px.roundToPx() } * (if (l.version) 3 else 2) <= room
+            lines(AnnotatedString(source), l.source).size.height
+        used + with(density) { l.gap.px.roundToPx() } * 2 <= room
     }
-    val isCut = !layout.version || lines(scanText, layout.scan, iconSpace).hasVisualOverflow ||
+    val isCut = lines(scanText, layout.scan, iconSpace).hasVisualOverflow ||
         lines(AnnotatedString(permissions), layout.permissions).hasVisualOverflow || lines(AnnotatedString(source), layout.source).hasVisualOverflow
     LaunchedEffect(isCut) { onCut(isCut) }
 
@@ -963,10 +1084,6 @@ internal fun TrustFacts(
         }
         Text(permissions, style = FsType.Small.copy(color = FsColors.TextNav), maxLines = layout.permissions, overflow = TextOverflow.Ellipsis)
         Text(source, style = FsType.Small.copy(color = FsColors.TextDim), maxLines = layout.source, overflow = TextOverflow.Ellipsis)
-        if (layout.version) {
-            Spacer(Modifier.weight(1f))
-            Text(version, style = FsType.Small, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
     }
 }
 
@@ -1020,9 +1137,12 @@ private fun fullPermissionText(raw: List<String>): String {
 
 /** "v29.4 · Android 5.0+ · updated 3d ago". */
 private fun versionFooter(v: Version): String = listOfNotNull(
-    v.versionName?.trim()?.takeIf { it.isNotEmpty() }?.let { if (it.startsWith("v", ignoreCase = true)) it else "v$it" },
+    versionLabel(v.versionName),
     v.minSdk?.let { t(R.string.trust_min_android, androidVersionName(it)) },
-    v.createdAt?.let { iso ->
-        ageOf(iso)?.let { a -> if (a.unit == R.string.age_now) t(R.string.trust_updated_now) else t(R.string.trust_updated, t(a.unit, a.n)) }
-    },
+    updatedText(v),
 ).joinToString(" · ")
+
+/** "updated 3d ago". */
+private fun updatedText(v: Version): String? = v.createdAt?.let(::ageOf)?.let { a ->
+    if (a.unit == R.string.age_now) t(R.string.trust_updated_now) else t(R.string.trust_updated, t(a.unit, a.n))
+}

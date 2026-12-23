@@ -1,14 +1,9 @@
 package app.freesail.tv.ui
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.BringIntoViewSpec
-import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -22,8 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
@@ -35,7 +28,6 @@ import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material.icons.rounded.StarHalf
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -51,7 +43,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -118,37 +109,6 @@ internal fun RatingButton(avg: Double?, count: Int, onClick: () -> Unit) {
             else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.px)) {
                 Icon(Icons.Rounded.StarBorder, contentDescription = null, tint = FsColors.Star, modifier = Modifier.size(16.px))
                 Text(t(R.string.rate_it), style = FsType.Small.copy(fontWeight = FontWeight(600), color = FsColors.TextNav), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
-    }
-}
-
-/**
- * Two screenfuls, one above the other. The page shows whichever has focus, whole:
- * it never stops half way, and [first] keeps the size it has on its own.
- */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-internal fun TwoPages(modifier: Modifier = Modifier, first: @Composable ColumnScope.() -> Unit, second: @Composable () -> Unit) {
-    BoxWithConstraints(modifier.fillMaxSize()) {
-        val page = maxHeight
-        val pagePx = with(LocalDensity.current) { page.roundToPx() }
-        val scroll = rememberScrollState()
-        var shown by rememberSaveable { mutableIntStateOf(0) }
-        LaunchedEffect(shown, pagePx) { scroll.animateScrollTo(shown * pagePx, FsMotion.spatial()) }
-        // Focus moves whole pages (above); the rows and lists inside still scroll by themselves.
-        val normal = LocalBringIntoViewSpec.current
-        val still = remember { object : BringIntoViewSpec { override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float) = 0f } }
-        CompositionLocalProvider(LocalBringIntoViewSpec provides still) {
-            Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
-                CompositionLocalProvider(LocalBringIntoViewSpec provides normal) {
-                    Column(
-                        Modifier.fillMaxWidth().height(page).onFocusChanged { if (it.hasFocus) shown = 0 },
-                        verticalArrangement = Arrangement.spacedBy(20.px),
-                        content = first,
-                    )
-                    Box(Modifier.fillMaxWidth().height(page).onFocusChanged { if (it.hasFocus) shown = 1 }) { second() }
-                }
             }
         }
     }
