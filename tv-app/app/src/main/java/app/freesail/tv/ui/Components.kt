@@ -641,7 +641,7 @@ fun workingColor(pct: Double) = if (pct >= 50) FsColors.Working else FsColors.Br
 @Composable
 fun WorkingDot(pct: Double?, sizePx: Int = 16) {
     if (pct == null) {
-        Text(t(R.string.not_enough_reports_yet), style = inter(sizePx, 400, FsColors.TextFaint))
+        Text(t(R.string.no_reports_short), style = inter(sizePx, 400, FsColors.TextFaint))
         return
     }
     val ok = pct >= 50

@@ -106,6 +106,17 @@ class CatalogRepository(
         searches.updateAll { p -> p.copy(apps = p.apps.map { if (it.id == appId) it.copy(likeCount = it.likeCount + change) else it }) }
     }
 
+    /** Reports moved an app's "Is it working?" to [pct]: every cached copy follows. */
+    fun workingChanged(appId: String, pct: Double?) {
+        fun LeaderRow.moved() = if (this.appId == appId) copy(workingPct = pct) else this
+        details.update(appId) { it.copy(workingPct = pct) }
+        apps.updateAll { list -> list.map { if (it.id == appId) it.copy(workingPct = pct) else it } }
+        boards.updateAll { list -> list.map { it.moved() } }
+        picks.updateAll { list -> list.map { it.moved() } }
+        home.update(Unit) { f -> f.copy(rows = f.rows.map { it.moved() }, hero = f.hero?.let { if (it.id == appId) it.copy(workingPct = pct) else it }) }
+        searches.updateAll { p -> p.copy(apps = p.apps.map { if (it.id == appId) it.copy(workingPct = pct) else it }) }
+    }
+
     /** This TV's rating went from [old] to [new] stars (null: none): every cached copy of the app's average follows. */
     fun ratingChanged(appId: String, old: Int?, new: Int?) {
         fun AppDetail.rated() = if (id != appId) this else ratingAfter(ratingAvg, ratingCount, old, new).let { copy(ratingAvg = it.avg, ratingCount = it.count) }
@@ -150,5 +161,7 @@ class CatalogRepository(
         /** Results per page: five rows of six tiles. */
         const val SEARCH_PAGE = 30
         const val REVIEW_PAGE = 20
+        /** How many "Is it working?" reports are fetched for an app (the server's most). */
+        const val REPORTS = 50
     }
 }

@@ -1,7 +1,7 @@
 -- pgTAP tests for counters (migration 03). Run: supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(22);
+select plan(23);
 
 -- Six users, one live app with one live version.
 insert into auth.users (id)
@@ -70,11 +70,12 @@ select is((pg_temp.app()).updated_at, '2026-01-01'::timestamptz, 'likes do not c
 -- ---------------------------------------------------------------------------
 -- working_pct
 -- ---------------------------------------------------------------------------
+select is((pg_temp.app()).working_pct, null, 'no reports, no percentage');
 select pg_temp.report(1, 'working');
+select is((pg_temp.app()).working_pct, 100.00::numeric, 'the first report shows');
 select pg_temp.report(2, 'working');
 select pg_temp.report(3, 'working');
 select pg_temp.report(4, 'working');
-select is((pg_temp.app()).working_pct, null, 'under 5 reports, working_pct is NULL');
 
 select pg_temp.report(5, 'broken');
 select is((pg_temp.app()).working_pct, 80.00::numeric, '4 working + 1 broken = 80%');
@@ -92,7 +93,7 @@ select is(
 
 update public.reports set created_at = now() - interval '31 days'
 where user_id = '00000000-0000-0000-0000-000000000002';
-select is((pg_temp.app()).working_pct, null, 'reports older than 30 days drop out (back under 5)');
+select is((pg_temp.app()).working_pct, 50.00::numeric, 'reports older than 30 days drop out');
 
 select throws_ok(
   $$ insert into public.reports (user_id, app_id, version_id, kind)

@@ -1,5 +1,6 @@
 package app.freesail.tv.data
 
+import app.freesail.tv.data.repo.CatalogRepository
 import android.content.Context
 import android.os.Build
 import app.freesail.tv.BuildConfig
@@ -221,7 +222,7 @@ class FreeSailApi(context: Context) : app.freesail.tv.data.repo.CatalogSource, a
         rpcGet<List<CodeHit>>("lookup_code", "p_code" to code).firstOrNull()
 
     override suspend fun recentReports(appId: String): List<Report> =
-        rpcGet("recent_reports", "p_app_id" to appId, "p_limit" to 50) // enough to find those from this TV's model
+        rpcGet("recent_reports", "p_app_id" to appId, "p_limit" to CatalogRepository.REPORTS) // enough to find those from this TV's model
 
     /** Written reviews, newest first; [after] is the last one of the page before. */
     override suspend fun reviews(appId: String, limit: Int, after: Review?): List<Review> =

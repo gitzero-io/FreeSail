@@ -42,10 +42,15 @@ fun androidVersionName(sdk: Int): String = ANDROID_NAMES[sdk] ?: if (sdk < 21) "
 /** How long ago, as a number and the unit's string ("%1$sh"). */
 data class Age(val n: Long, val unit: Int)
 
-/** From a Postgres timestamp like 2026-12-09T14:52:47.12+00:00 (Supabase returns UTC). Null when unreadable. */
-fun ageOf(iso: String, nowMillis: Long = System.currentTimeMillis()): Age? {
+/** The time in a Postgres timestamp like 2026-12-09T14:52:47.12+00:00 (Supabase returns UTC). Null when unreadable. */
+fun isoMillis(iso: String): Long? {
     val fmt = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }
-    val then = runCatching { fmt.parse(iso.take(19))!!.time }.getOrNull() ?: return null
+    return runCatching { fmt.parse(iso.take(19))!!.time }.getOrNull()
+}
+
+/** How long ago a Postgres timestamp was. Null when unreadable. */
+fun ageOf(iso: String, nowMillis: Long = System.currentTimeMillis()): Age? {
+    val then = isoMillis(iso) ?: return null
     val mins = ((nowMillis - then) / 60_000).coerceAtLeast(0)
     return when {
         mins < 1 -> Age(0, R.string.age_now)

@@ -65,9 +65,9 @@ FreeSail lists and installs apps. It never hosts, streams or links to media cont
 - **[DEFAULT]** One active report per user per app per version; a new report
   replaces the old one.
 - **[DEFAULT]** `apps.working_pct` = share of `working` reports **on the latest
-  live version, from the last 30 days**. Shown only when there are at least 5
-  such reports; otherwise NULL ("Not enough reports yet"). This is because old
-  reports go stale when a new version ships.
+  live version, from the last 30 days**. Shown from
+  the first such report (since 2026-12-22; it was 5); NULL while there are none
+  ("No reports yet"). This is because old reports go stale when a new version ships.
 - Abuse reports (malware, illegal content, impersonation) use the same table
   with `kind = 'abuse'` and a reason. They never affect `working_pct`.
 - The app page shows recent working/broken reports (note, device, version)
