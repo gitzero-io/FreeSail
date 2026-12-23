@@ -8,7 +8,7 @@ A community app store for Android TV and Google TV.
 
 Anyone can post a sideloadable app (by APK link, GitHub repo or upload) and get a short numeric
 code for it. People find apps on the TV by browsing, by the charts, or by typing the code
-with the remote. Then they like the app, report whether it works on their TV, and install it.
+with the remote. Then they install it, rate it, and add it to their favorites.
 Think of it as a better Downloader, with discovery and social proof.
 
 FreeSail lists and installs apps. It never hosts, streams or links to media content.
@@ -17,8 +17,8 @@ FreeSail lists and installs apps. It never hosts, streams or links to media cont
 
 <img src="docs/qr-landing.svg" alt="QR code for gitzero-io.github.io/FreeSail" width="150" align="right">
 
-**[Download FreeSail 0.9.0](https://github.com/gitzero-io/FreeSail/releases/latest/download/FreeSail.apk)**
-(2.9 MB, Android TV / Google TV, Android 10 or newer). On Android 6 to 9, use
+**[Download FreeSail 0.10.0](https://github.com/gitzero-io/FreeSail/releases/latest/download/FreeSail.apk)**
+(3.0 MB, Android TV / Google TV, Android 10 or newer). On Android 6 to 9, use
 [FreeSail 0.8.5](https://github.com/gitzero-io/FreeSail/releases/download/v0.8.5/FreeSail.apk).
 
 With the **Downloader** app on your TV, enter the code **4644450** (or open
@@ -33,7 +33,7 @@ Installing always happens on the TV: every app has a short code to type in FreeS
 
 <br clear="right">
 
-> **Status:** the TV app is released and runs against the hosted backend: browse, like, report,
+> **Status:** the TV app is released and runs against the hosted backend: browse, rate, report,
 > install, and post apps from your phone or the web store (new posts are checked by a person
 > before they go live). FreeSail keeps itself up to date from Settings. Apps can be shared with a
 > QR code and a web page. Signing in on the TV comes later.
@@ -64,7 +64,7 @@ Installing always happens on the TV: every app has a short code to type in FreeS
   (on-screen keypad or the remote's number keys), My apps.
 - App page with a trust check: malware scan status, signer, sensitive permissions in plain language,
   and where the file comes from (for a tracked app, the source's kind and domain only).
-- "Is it working?" reports from other people's TVs, with short notes written on a phone, likes, and
+- Star ratings from the remote, reviews written on a phone, favorites, a report button on every app, and
   one-press install. Every screenshot, with a full-screen viewer.
 - Safe installs: the APK is downloaded and its SHA-256 must match the listing (otherwise it's
   deleted); then it goes through Android's own installer. "Update available" only appears when
