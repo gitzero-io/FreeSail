@@ -17,6 +17,8 @@ data class AppSummary(
     val coverUrl: String? = null,
     val likeCount: Int = 0,
     val workingPct: Double? = null,
+    val ratingAvg: Double? = null,
+    val ratingCount: Int = 0,
     val packageName: String = "",
     val certSha256: String = "",
     val tags: List<String> = emptyList(),
@@ -39,6 +41,8 @@ data class LeaderRow(
     val periodLikes: Long = 0,
     val score: Double = 0.0,
     val workingPct: Double? = null,
+    val ratingAvg: Double? = null,
+    val ratingCount: Int = 0,
 )
 
 @Serializable
@@ -73,6 +77,8 @@ data class AppDetail(
     val previewUrls: List<String> = emptyList(),
     val likeCount: Int = 0,
     val workingPct: Double? = null,
+    val ratingAvg: Double? = null,
+    val ratingCount: Int = 0,
     val packageName: String,
     val certSha256: String,
     /** apk_url, github or upload: how it was posted. */
@@ -122,6 +128,8 @@ data class SearchHit(
     val coverUrl: String? = null,
     val likeCount: Int = 0,
     val workingPct: Double? = null,
+    val ratingAvg: Double? = null,
+    val ratingCount: Int = 0,
     val packageName: String = "",
     val certSha256: String = "",
     val tags: List<String> = emptyList(),
@@ -130,12 +138,23 @@ data class SearchHit(
 ) {
     fun toSummary() = AppSummary(
         id, shortCode, name, description, developerName, iconUrl, coverUrl, likeCount, workingPct,
-        packageName, certSha256, tags, latestVersionCode?.let(::LatestCode),
+        ratingAvg, ratingCount, packageName, certSha256, tags, latestVersionCode?.let(::LatestCode),
     )
 }
 
 @Serializable
 data class MyReport(val id: String, val kind: String, val note: String? = null)
+
+/** Someone's written review (app_reviews). The server doesn't say whose. */
+@Serializable
+data class Review(val id: String, val stars: Int, val body: String, val updatedAt: String)
+
+/** This TV's own rating of an app (my_review, rate_app), with its text if it wrote one. [hidden]: a moderator hid the text. */
+@Serializable
+data class MyReview(val id: String, val stars: Int, val body: String? = null, val updatedAt: String = "", val hidden: Boolean = false)
+
+/** Why a review is reported (review_report_reason). */
+enum class ReviewReportReason(val api: String) { Spam("spam"), Abusive("abusive"), OffTopic("off_topic") }
 
 @Serializable
 data class PairingStatus(

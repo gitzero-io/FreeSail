@@ -279,4 +279,36 @@
         <item quantity="other">%1$s apps</item>
     </plurals>
     <string name="share_to_app">Compartilhar em um app</string>
+    <!-- Ratings and reviews -->
+    <string name="ratings_reviews">Notas e avaliações</string>
+    <string name="rate_it">Avaliar</string>
+    <string name="rating_one">1 nota</string>
+    <string name="ratings_n">%1$s notas</string>
+    <string name="no_ratings">Ainda sem notas</string>
+    <string name="stars_of_5">%1$s de 5 estrelas</string>
+    <string name="your_rating">Sua nota</string>
+    <string name="rate_hint">Escolha quantas estrelas.</string>
+    <string name="rating_saved">Salvo. Obrigado pela nota.</string>
+    <string name="rating_saving">Salvando…</string>
+    <string name="install_to_rate">Instale primeiro para dar uma nota.</string>
+    <string name="rating_slow_down">Mais devagar: notas demais agora. Tente de novo mais tarde.</string>
+    <string name="write_review">Escrever avaliação</string>
+    <string name="edit_review">Editar avaliação</string>
+    <string name="delete">Excluir</string>
+    <string name="delete_review">Excluir sua nota?</string>
+    <string name="delete_review_text">Suas estrelas e o que você escreveu são removidos.</string>
+    <string name="cancel_delete">Manter</string>
+    <string name="review_phone_text">Escaneie com o celular e diga o que achou. Até 500 caracteres; todos veem, sem o seu nome.</string>
+    <string name="review_up">Obrigado, sua avaliação está no ar</string>
+    <string name="review_removed">Sua avaliação foi removida</string>
+    <string name="review_hidden">Um moderador ocultou sua avaliação.</string>
+    <string name="your_review">Sua avaliação</string>
+    <string name="review_one">Avaliação</string>
+    <string name="no_reviews">Ainda não há avaliações escritas.</string>
+    <string name="report">Denunciar</string>
+    <string name="report_why">Qual é o problema desta avaliação?</string>
+    <string name="report_spam">Spam ou propaganda</string>
+    <string name="report_abusive">Ofensiva</string>
+    <string name="report_off_topic">Não é sobre este app</string>
+    <string name="report_sent">Obrigado. Vamos analisar.</string>
 </resources>

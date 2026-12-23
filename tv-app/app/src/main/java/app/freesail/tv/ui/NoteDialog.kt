@@ -40,12 +40,57 @@ import app.freesail.tv.util.t
 import app.freesail.tv.util.typeableAddress
 import kotlinx.coroutines.delay
 
+/** Writing a note on this TV's own "Is it working?" report, from a phone. */
 @Composable
 fun NoteDialog(
     appName: String,
     versionId: String,
     reportId: String,
     oldNote: String?,
+    onSaved: (String?) -> Unit,
+    onClose: () -> Unit,
+) = PhoneTextDialog(
+    appName = appName,
+    words = PhoneTextWords(R.string.add_note, R.string.note_text, R.string.note_up, R.string.note_removed),
+    oldText = oldNote,
+    startPairing = { Services.api.startNotePairing(reportId) },
+    current = { Services.account.myReport(versionId)?.let { PhoneText(it.id == reportId, it.note) } },
+    onSaved = onSaved,
+    onClose = onClose,
+)
+
+/** Writing the text of this TV's own review, from a phone. */
+@Composable
+fun ReviewTextDialog(
+    appName: String,
+    appId: String,
+    reviewId: String,
+    oldText: String?,
+    onSaved: (String?) -> Unit,
+    onClose: () -> Unit,
+) = PhoneTextDialog(
+    appName = appName,
+    words = PhoneTextWords(R.string.write_review, R.string.review_phone_text, R.string.review_up, R.string.review_removed),
+    oldText = oldText,
+    startPairing = { Services.api.startReviewPairing(reviewId) },
+    current = { Services.account.myReview(appId)?.let { PhoneText(it.id == reviewId, it.body) } },
+    onSaved = onSaved,
+    onClose = onClose,
+)
+
+private class PhoneTextWords(val title: Int, val explain: Int, val saved: Int, val removed: Int)
+
+/** The text on the server now; [same] is false when what it belongs to was replaced. */
+private class PhoneText(val same: Boolean, val text: String?)
+
+/** A QR code and a typed code for the phone page, then what was written there. */
+@Composable
+private fun PhoneTextDialog(
+    appName: String,
+    words: PhoneTextWords,
+    oldText: String?,
+    startPairing: suspend () -> Pairing,
+    current: suspend () -> PhoneText?,
     onSaved: (String?) -> Unit,
     onClose: () -> Unit,
 ) {
@@ -58,7 +103,7 @@ fun NoteDialog(
 
     LaunchedEffect(attempt) {
         error = null
-        runCatching { Services.api.startNotePairing(reportId) }
+        runCatching { startPairing() }
             .onSuccess { pairing = it }
             .onFailure { error = t(R.string.note_no_code) }
     }
@@ -66,9 +111,9 @@ fun NoteDialog(
         if (pairing == null) return@LaunchedEffect
         while (!done) {
             delay(3_000)
-            val r = runCatching { Services.account.myReport(versionId) }.getOrNull() ?: continue
-            if (r.id != reportId) break
-            if (r.note != oldNote) { saved = r.note; done = true; onSaved(r.note) }
+            val r = runCatching { current() }.getOrNull() ?: continue
+            if (!r.same) break
+            if (r.text != oldText) { saved = r.text; done = true; onSaved(r.text) }
         }
     }
 
@@ -91,12 +136,12 @@ fun NoteDialog(
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.px)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.px)) {
                 Icon(Icons.Rounded.EditNote, contentDescription = null, tint = FsColors.Accent, modifier = Modifier.size(18.px))
-                Text(t(R.string.add_note), style = FsType.Eyebrow)
+                Text(t(words.title), style = FsType.Eyebrow)
             }
             Text(appName, style = grotesk(40, 700, tracking = -0.02f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             when {
                 done -> {
-                    Text(if (saved != null) t(R.string.note_up) else t(R.string.note_removed), style = inter(20, 700))
+                    Text(t(if (saved != null) words.saved else words.removed), style = inter(20, 700))
                     saved?.let {
                         Text("“$it”", style = FsType.Body, maxLines = 5, overflow = TextOverflow.Ellipsis)
                     }
@@ -107,7 +152,7 @@ fun NoteDialog(
                 }
                 p == null -> Text(t(R.string.getting_code), style = FsType.Body)
                 else -> {
-                    Text(t(R.string.note_text), style = FsType.Body)
+                    Text(t(words.explain), style = FsType.Body)
                     Text(
                         t(R.string.note_no_camera, typeableAddress(BuildConfig.NOTE_PAGE_URL)),
                         style = FsType.Small.copy(color = FsColors.TextDim),

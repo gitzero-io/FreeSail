@@ -6,11 +6,13 @@ import app.freesail.tv.data.CodeHit
 import app.freesail.tv.data.LeaderRow
 import app.freesail.tv.data.Period
 import app.freesail.tv.data.Report
+import app.freesail.tv.data.Review
 import app.freesail.tv.data.SearchHit
 import app.freesail.tv.data.SourceInfo
 import app.freesail.tv.util.BrowseSort
 import app.freesail.tv.util.Category
 import app.freesail.tv.util.SearchQuery
+import app.freesail.tv.util.ratingAfter
 
 /** The server's read API for the catalog (FreeSailApi; a fake in tests). */
 interface CatalogSource {
@@ -19,6 +21,8 @@ interface CatalogSource {
     suspend fun app(id: String): AppDetail?
     suspend fun appSource(appId: String): SourceInfo?
     suspend fun recentReports(appId: String): List<Report>
+    /** Written reviews, newest first; [after] is the last one of the page before. */
+    suspend fun reviews(appId: String, limit: Int, after: Review?): List<Review>
     suspend fun lookupCode(code: String): CodeHit?
     /**
      * One page of search_apps; [cursor] is the last row's cursor of the page before.
@@ -41,7 +45,7 @@ data class HomeFeed(val rows: List<LeaderRow>, val weekly: Boolean, val hero: Ap
  * minute still gets fresh data, while screens opened in between share one fetch
  * (My apps and Charts read the same app list; Browse and Search load pages).
  *
- * Reports, codes and the tracked source aren't cached: they change with the
+ * Reports, reviews, codes and the tracked source aren't cached: they change with the
  * person's own actions, or are looked up once.
  */
 class CatalogRepository(
@@ -81,6 +85,7 @@ class CatalogRepository(
 
     suspend fun appSource(appId: String): SourceInfo? = api.appSource(appId)
     suspend fun recentReports(appId: String): List<Report> = api.recentReports(appId)
+    suspend fun reviews(appId: String, after: Review? = null): List<Review> = api.reviews(appId, REVIEW_PAGE, after)
     suspend fun lookupCode(code: String): CodeHit? = api.lookupCode(code)
 
     /** A like or unlike went through: every cached copy of the app's count moves by [change]. */
@@ -92,6 +97,18 @@ class CatalogRepository(
         }
         home.update(Unit) { f -> f.copy(hero = f.hero?.let { if (it.id == appId) it.copy(likeCount = it.likeCount + change) else it }) }
         searches.updateAll { p -> p.copy(apps = p.apps.map { if (it.id == appId) it.copy(likeCount = it.likeCount + change) else it }) }
+    }
+
+    /** This TV's rating went from [old] to [new] stars (null: none): every cached copy of the app's average follows. */
+    fun ratingChanged(appId: String, old: Int?, new: Int?) {
+        fun AppDetail.rated() = if (id != appId) this else ratingAfter(ratingAvg, ratingCount, old, new).let { copy(ratingAvg = it.avg, ratingCount = it.count) }
+        fun AppSummary.rated() = if (id != appId) this else ratingAfter(ratingAvg, ratingCount, old, new).let { copy(ratingAvg = it.avg, ratingCount = it.count) }
+        fun LeaderRow.rated() = if (this.appId != appId) this else ratingAfter(ratingAvg, ratingCount, old, new).let { copy(ratingAvg = it.avg, ratingCount = it.count) }
+        details.update(appId) { it.rated() }
+        apps.updateAll { list -> list.map { it.rated() } }
+        boards.updateAll { list -> list.map { it.rated() } }
+        home.update(Unit) { f -> f.copy(rows = f.rows.map { it.rated() }, hero = f.hero?.rated()) }
+        searches.updateAll { p -> p.copy(apps = p.apps.map { it.rated() }) }
     }
 
     /**
@@ -122,5 +139,6 @@ class CatalogRepository(
         const val HOME_ROWS = 6
         /** Results per page: five rows of six tiles. */
         const val SEARCH_PAGE = 30
+        const val REVIEW_PAGE = 20
     }
 }
