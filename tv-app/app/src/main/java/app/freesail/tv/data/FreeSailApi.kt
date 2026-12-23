@@ -215,6 +215,8 @@ class FreeSailApi(context: Context) : app.freesail.tv.data.repo.CatalogSource, a
     override suspend fun leaderboard(period: Period, limit: Int): List<LeaderRow> =
         rpcGet("leaderboard", "p_period" to period.api, "p_limit" to limit)
 
+    override suspend fun communityPicks(limit: Int): List<LeaderRow> = rpcGet("community_picks", "p_limit" to limit)
+
     override suspend fun lookupCode(code: String): CodeHit? =
         rpcGet<List<CodeHit>>("lookup_code", "p_code" to code).firstOrNull()
 

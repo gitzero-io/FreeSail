@@ -12,6 +12,7 @@ import app.freesail.tv.data.repo.CatalogRepository
 import app.freesail.tv.data.repo.CatalogSource
 import app.freesail.tv.ui.HomeController
 import app.freesail.tv.ui.HomeData
+import app.freesail.tv.ui.homePicks
 import app.freesail.tv.util.LoadState
 import app.freesail.tv.util.Loader
 import kotlinx.coroutines.CompletableDeferred
@@ -43,6 +44,8 @@ class HomeLoaderTest {
             AppSummary("a1", name = "App a1", tags = listOf("video")),
             AppSummary("a2", name = "App a2", tags = listOf("music")),
         )
+        var picks: List<LeaderRow> = emptyList()
+        var failPicks = false
         var failLeaderboard = false
         var failAllApps = false
         var failDetails: MutableSet<String> = mutableSetOf()
@@ -56,6 +59,11 @@ class HomeLoaderTest {
         override suspend fun leaderboard(period: Period, limit: Int): List<LeaderRow> {
             if (failLeaderboard) throw IOException("leaderboard offline")
             return if (period == Period.Week) weekRows else allRows
+        }
+
+        override suspend fun communityPicks(limit: Int): List<LeaderRow> {
+            if (failPicks) throw IOException("no such function")
+            return picks
         }
 
         override suspend fun allApps(): List<AppSummary> {
@@ -92,6 +100,24 @@ class HomeLoaderTest {
             clock = { now },
         )
         return ctrl to repo
+    }
+
+    @Test fun communityPicksLeaveOutWhatMostLikedShows() {
+        val api = FakeHomeCatalog().apply { picks = listOf("a1", "b", "c", "a2", "d").mapIndexed { i, id -> leaderRow(id, i + 1, 3) } }
+        val (ctrl, _) = controller(api)
+        ctrl.load()
+        assertEquals(listOf("b", "c", "d"), ctrl.loader.value!!.picks.map { it.appId })
+        ctrl.applyLikeChange("c", currentlyLiked = false)
+        assertEquals(4, ctrl.loader.value!!.picks[1].likeCount)
+        assertTrue(homePicks(api.picks.take(3), api.weekRows).isEmpty()) // two cards don't make a row
+    }
+
+    @Test fun homeShowsWithoutCommunityPicksWhenTheyFail() {
+        val api = FakeHomeCatalog().apply { failPicks = true }
+        val (ctrl, _) = controller(api)
+        ctrl.load()
+        assertEquals(listOf("a1", "a2"), ctrl.loader.value!!.featured.map { it.id })
+        assertTrue(ctrl.loader.value!!.picks.isEmpty())
     }
 
     @Test fun offlineLaunchRecoversOnRetry() {

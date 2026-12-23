@@ -56,6 +56,7 @@ import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.Dialpad
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Leaderboard
@@ -173,7 +174,15 @@ data class HomeData(
     val rows: List<LeaderRow>,
     val featured: List<AppDetail>,
     val weekly: Boolean,
+    /** Community picks that aren't in the row above. Empty when there are too few, or they couldn't be loaded. */
+    val picks: List<LeaderRow> = emptyList(),
 )
+
+/** [picks] without the apps in the "Most liked" row; nothing if that leaves too few for a row. */
+internal fun homePicks(picks: List<LeaderRow>, rows: List<LeaderRow>): List<LeaderRow> {
+    val shown = rows.take(HOME_POPULAR).mapTo(HashSet()) { it.appId }
+    return picks.filter { it.appId !in shown }.take(HOME_PICKS).takeIf { it.size >= 3 }.orEmpty()
+}
 
 /** The whole catalog, only for Home's Categories row (names and counts). It arrives on its own. */
 data class HomeCategories(
@@ -192,6 +201,7 @@ internal fun cachedHomeData(catalog: CatalogRepository): HomeData? {
         rows = rows,
         featured = featured,
         weekly = weekly,
+        picks = homePicks(catalog.cachedCommunityPicks().orEmpty(), rows),
     )
 }
 
@@ -213,6 +223,16 @@ internal class HomeController(
         cached = { cachedHomeData(catalog) },
     ) {
         loadCategories() // at the same time, but the banners don't wait for the whole catalog
+        // Home shows without them if they fail.
+        val picks = scope.async {
+            try {
+                catalog.communityPicks()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                catalog.cachedCommunityPicks().orEmpty()
+            }
+        }
         val week = catalog.leaderboard(Period.Week)
         val weekly = week.isNotEmpty()
         val rows = if (weekly) week else catalog.leaderboard(Period.All)
@@ -237,7 +257,7 @@ internal class HomeController(
             detailResults.firstNotNullOfOrNull { it.exceptionOrNull() }?.let { throw it }
         }
         likedIds = liked
-        HomeData(rows = rows, featured = details, weekly = weekly)
+        HomeData(rows = rows, featured = details, weekly = weekly, picks = homePicks(picks.await(), rows))
     }
 
     fun load() = loader.load()
@@ -270,6 +290,7 @@ internal class HomeController(
                 rows = data.rows.map {
                     if (it.appId == appId) it.copy(likeCount = it.likeCount + delta, periodLikes = it.periodLikes + delta) else it
                 },
+                picks = data.picks.map { if (it.appId == appId) it.copy(likeCount = it.likeCount + delta) else it },
             )
         }
     }
@@ -313,6 +334,11 @@ internal fun homeRecoveryInsets(): Modifier =
 
 private const val HERO_KEY = "hero-"
 private const val HERO_DETAILS_KEY = "hero-details:"
+
+/** How many apps the first "Most liked" row has, and Community picks. */
+private const val HOME_POPULAR = 6
+private const val HOME_PICKS = 10
+private const val PICK_KEY = "pick-"
 
 /** How many favorites Home shows; the rest are under My apps. */
 private const val HOME_FAVORITES = 10
@@ -390,6 +416,7 @@ fun HomeScreen(
             likedIds = vm.likedIds,
             favorites = remember(Services.account.likes, vm.categories) { Services.account.favorites() },
             onSeeFavorites = onSeeFavorites,
+            picks = data.picks,
             weekly = data.weekly,
             onToggleLike = vm::toggleLike,
             onOpenApp = onOpenApp,
@@ -427,6 +454,7 @@ internal fun HomeContent(
     /** The apps this TV likes; null while they load. */
     favorites: List<AppSummary>? = emptyList(),
     onSeeFavorites: () -> Unit = {},
+    picks: List<LeaderRow> = emptyList(),
     carouselState: CarouselState? = null,
     listState: LazyListState = rememberLazyListState(),
     // The banners don't move by themselves when animations are off; left and right still do.
@@ -606,7 +634,7 @@ internal fun HomeContent(
                             contentPadding = PaddingValues(horizontal = FsSpacing.ScreenHorizontal, vertical = 10.px),
                             horizontalArrangement = Arrangement.spacedBy(18.px),
                         ) {
-                            items(rows.take(6), key = { it.appId }) { r ->
+                            items(rows.take(HOME_POPULAR), key = { it.appId }) { r ->
                                 AppBannerCard(
                                     name = r.name,
                                     developer = r.developerName,
@@ -677,6 +705,45 @@ internal fun HomeContent(
                     }
                 }
             }
+            if (picks.isNotEmpty()) {
+                item(key = "picks-row") {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.px)) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = FsSpacing.ScreenHorizontal),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.px),
+                        ) {
+                            Icon(Icons.Rounded.Groups, contentDescription = null, tint = FsColors.Accent, modifier = Modifier.size(22.px))
+                            Text(t(R.string.community_picks), style = FsType.Heading)
+                        }
+                        CompositionLocalProvider(LocalBringIntoViewSpec provides defaultSpec) {
+                            LazyRow(
+                                modifier = Modifier.focusRestorer(),
+                                contentPadding = PaddingValues(horizontal = FsSpacing.ScreenHorizontal, vertical = 10.px),
+                                horizontalArrangement = Arrangement.spacedBy(18.px),
+                            ) {
+                                items(picks, key = { it.appId }) { r ->
+                                    AppBannerCard(
+                                        name = r.name,
+                                        developer = r.developerName,
+                                        icon = r.iconUrl,
+                                        cover = r.coverUrl,
+                                        likes = r.likeCount,
+                                        pct = r.workingPct,
+                                        rating = r.ratingAvg,
+                                        modifier = Modifier.width(236.px).returnFocusTarget(PICK_KEY + r.appId).testTag("pick-${r.appId}"),
+                                        onClick = {
+                                            onOpenApp(r.appId)
+                                            returnFocus.value = PICK_KEY + r.appId // the app can be in another row too
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             if (groups.isNotEmpty() || categoriesFailed || categoriesPending) {
                 item(key = "categories-row") {
                     Column(verticalArrangement = Arrangement.spacedBy(12.px)) {
@@ -717,7 +784,7 @@ internal fun HomeContent(
                 }
             }
 
-            if (rows.size > 6) {
+            if (rows.size > HOME_POPULAR) {
                 item(key = "more-popular-row") {
                     Column(verticalArrangement = Arrangement.spacedBy(12.px)) {
                         Row(
@@ -734,7 +801,7 @@ internal fun HomeContent(
                                 contentPadding = PaddingValues(horizontal = FsSpacing.ScreenHorizontal, vertical = 10.px),
                                 horizontalArrangement = Arrangement.spacedBy(18.px),
                             ) {
-                                items(rows.drop(6), key = { it.appId }) { r ->
+                                items(rows.drop(HOME_POPULAR), key = { it.appId }) { r ->
                                     AppBannerCard(
                                         name = r.name,
                                         developer = r.developerName,
