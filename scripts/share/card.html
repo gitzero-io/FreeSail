@@ -21,7 +21,7 @@ h1 { font:700 100px/1.04 "Space Grotesk"; letter-spacing:-.03em; padding-bottom:
 .chips { display:flex; align-items:center; gap:18px; flex:none; }
 .chip { display:inline-flex; align-items:center; gap:14px; height:88px; padding:0 28px; border-radius:999px; font:600 44px Inter; letter-spacing:-.02em; background:#1D2533; white-space:nowrap; }
 .chip svg { width:46px; height:46px; fill:currentColor; }
-.likes { color:#3D9BFF; } .good { background:#103322; color:#2BD67B; } .bad { background:#3C1619; color:#F2555A; } .quiet { color:#9AA3AE; }
+.likes { color:#3D9BFF; } .rating { color:#FFC857; }
 .code { margin-left:auto; height:100px; padding:0 34px; background:#3D9BFF; color:#06101D; font:700 62px "Space Grotesk"; letter-spacing:.03em; }
 .art { flex:none; width:456px; height:256px; display:grid; place-items:center; }
 .cover { width:456px; aspect-ratio:16/9; border-radius:28px; object-fit:cover; border:1px solid #232B38; background:#141A24; box-shadow:0 30px 80px rgba(0,0,0,.55); }
@@ -41,8 +41,7 @@ h1 { font:700 100px/1.04 "Space Grotesk"; letter-spacing:-.03em; padding-bottom:
 <script>
 var PATHS = {
   heart: "M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z",
-  check: "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z",
-  broken: "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z",
+  star: "M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z",
 };
 // Tile colours for apps without an icon: the TV app's tileColors (Java hashCode of the lowercased name).
 var TILES = ["#3B82F6", "#6366F1", "#8B5CF6", "#0EA5E9", "#0284C7", "#64748B", "#475569"];
@@ -57,7 +56,7 @@ function iconBox(a) {
   return b;
 }
 function count(n) { return n >= 10000 ? Math.round(n / 1000) + "k" : n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, "") + "k" : String(n); }
-// a: { name, developer, icon, cover, likes, pct, code } (images: https or empty)
+// a: { name, developer, icon, cover, likes, rating, ratings, code } (images: https or empty)
 // Names: one line if it fits at 72px or more; longer names take two lines at 64px.
 function fit() {
   var h = document.getElementById("name"), size = 100;
@@ -73,9 +72,8 @@ window.render = function (a) {
   $("name").textContent = a.name;
   $("dev").textContent = a.developer ? "By " + a.developer : "";
   var chips = $("chips");
-  chips.appendChild(chip("likes", "heart", count(a.likes) + (a.likes === 1 ? " like" : " likes")));
-  if (a.pct == null) chips.appendChild(chip("quiet", null, "No reports yet"));
-  else chips.appendChild(chip(a.pct >= 50 ? "good" : "bad", a.pct >= 50 ? "check" : "broken", Math.floor(a.pct) + "% working"));
+  chips.appendChild(chip("likes", "heart", count(a.likes) + (a.likes === 1 ? " favorite" : " favorites")));
+  if (a.rating != null) chips.appendChild(chip("rating", "star", a.rating + " (" + count(a.ratings) + ")"));
   chips.appendChild(chip("code", null, "# " + a.code));
   var art = $("art"), cover;
   function bigIcon() { var big = iconBox(a); big.className = "icon big"; art.textContent = ""; art.appendChild(big); }
