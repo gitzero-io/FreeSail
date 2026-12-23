@@ -17,6 +17,8 @@ import app.freesail.tv.util.ratingAfter
 /** The server's read API for the catalog (FreeSailApi; a fake in tests). */
 interface CatalogSource {
     suspend fun leaderboard(period: Period, limit: Int = 50): List<LeaderRow>
+    /** Ranked by likes, stars, reviews, reports and installs together (decision 0015). */
+    suspend fun communityPicks(limit: Int): List<LeaderRow> = emptyList()
     suspend fun allApps(): List<AppSummary>
     suspend fun app(id: String): AppDetail?
     suspend fun appSource(appId: String): SourceInfo?
@@ -54,6 +56,7 @@ class CatalogRepository(
     clock: () -> Long = System::currentTimeMillis,
 ) {
     private val boards = MemoryCache<Pair<Period, Int>, List<LeaderRow>>(ttlMs, clock)
+    private val picks = MemoryCache<Unit, List<LeaderRow>>(ttlMs, clock)
     private val apps = MemoryCache<Unit, List<AppSummary>>(ttlMs, clock)
     private val details = MemoryCache<String, AppDetail>(ttlMs, clock)
     private val home = MemoryCache<Unit, HomeFeed>(ttlMs, clock)
@@ -62,6 +65,9 @@ class CatalogRepository(
     suspend fun leaderboard(period: Period, limit: Int = 50): List<LeaderRow> =
         boards.get(period to limit) { api.leaderboard(period, limit) }
     fun cachedLeaderboard(period: Period, limit: Int = 50): List<LeaderRow>? = boards.peek(period to limit)
+
+    suspend fun communityPicks(): List<LeaderRow> = picks.get(Unit) { api.communityPicks(PICKS) }
+    fun cachedCommunityPicks(): List<LeaderRow>? = picks.peek(Unit)
 
     /** Every app the server shows to this TV (RLS already hides 18+ and non-live). */
     suspend fun allApps(): List<AppSummary> = apps.get(Unit) { api.allApps() }
@@ -95,6 +101,7 @@ class CatalogRepository(
         boards.updateAll { list ->
             list.map { if (it.appId == appId) it.copy(likeCount = it.likeCount + change, periodLikes = it.periodLikes + change) else it }
         }
+        picks.updateAll { list -> list.map { if (it.appId == appId) it.copy(likeCount = it.likeCount + change) else it } }
         home.update(Unit) { f -> f.copy(hero = f.hero?.let { if (it.id == appId) it.copy(likeCount = it.likeCount + change) else it }) }
         searches.updateAll { p -> p.copy(apps = p.apps.map { if (it.id == appId) it.copy(likeCount = it.likeCount + change) else it }) }
     }
@@ -107,6 +114,7 @@ class CatalogRepository(
         details.update(appId) { it.rated() }
         apps.updateAll { list -> list.map { it.rated() } }
         boards.updateAll { list -> list.map { it.rated() } }
+        picks.updateAll { list -> list.map { it.rated() } }
         home.update(Unit) { f -> f.copy(rows = f.rows.map { it.rated() }, hero = f.hero?.rated()) }
         searches.updateAll { p -> p.copy(apps = p.apps.map { it.rated() }) }
     }
@@ -137,6 +145,8 @@ class CatalogRepository(
         /** Same as Loader.STALE_AFTER_MS. */
         const val TTL_MS = 60_000L
         const val HOME_ROWS = 6
+        /** Enough to fill the row after those already in "Most liked" are left out. */
+        const val PICKS = 20
         /** Results per page: five rows of six tiles. */
         const val SEARCH_PAGE = 30
         const val REVIEW_PAGE = 20
