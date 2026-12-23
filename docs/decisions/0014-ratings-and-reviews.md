@@ -1,7 +1,8 @@
 # 0014: Star ratings and reviews
 
 **Decided:** 2026-12-22, for FreeSail 1.0 (priority 1 of the owner's plan).
-Migration: `20261223001000_reviews.sql`.
+Migrations: `20261223001000_reviews.sql`, `20261223002000_review_by_phone.sql`.
+**Changed the same day by the owner:** the stars and the text are one step, on the phone.
 
 ## Shape
 
@@ -10,12 +11,12 @@ A unique constraint makes a second rating a change to the first.
 
 | Part | Written by | Protected by |
 |---|---|---|
-| Stars | The TV, with `rate_app` | Row level security, a 1-5 check, rate limits |
-| Text | The phone page, through the Edge Function | Content filter; no client may write the column |
+| Stars and text | The phone page, through the Edge Function (`save_review`) | Content filter, a 1-5 check, rate limits; no client may write the table |
 | Average and count | A trigger on `reviews` | No client may write them; repaired nightly |
 
-The phone hand-off is the one notes use: same page, same endpoints, same pairing table.
-The pairing says whether it's for a note or a review.
+The TV shows a QR code and the phone picks the stars and, if wanted, writes the text. The TV never
+rates by itself. The hand-off is the one notes use: same page, same endpoints, same pairing table.
+The pairing names the report or the app it's for.
 
 ## Choices
 
@@ -24,7 +25,7 @@ The pairing says whether it's for a note or a review.
 - **Brand names are allowed** in reviews, as in notes. Links, blocked terms and 18+ words aren't.
 - **Limits:** 10 ratings a minute, 50 a day, and 10 apps in an account's first day.
   Accounts are free, so the last one limits how far one person can push an average.
-- **The TV asks for the app to be installed** before rating it, like working reports. The server
+- **The TV asks for the app to be installed** before showing the code, like working reports. The server
   can't check this: installs are recorded without an account.
 - **Hiding hides the text, not the stars.** The lock is kept per account and app, so deleting the
   review and writing it again doesn't bring it back.

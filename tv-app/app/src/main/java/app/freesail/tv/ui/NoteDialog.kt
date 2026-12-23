@@ -33,6 +33,7 @@ import androidx.tv.material3.Text
 import app.freesail.tv.BuildConfig
 import app.freesail.tv.R
 import app.freesail.tv.Services
+import app.freesail.tv.data.MyReview
 import app.freesail.tv.data.Pairing
 import app.freesail.tv.util.pairingLink
 import app.freesail.tv.util.spacedCode
@@ -49,55 +50,49 @@ fun NoteDialog(
     oldNote: String?,
     onSaved: (String?) -> Unit,
     onClose: () -> Unit,
-) = PhoneTextDialog(
+) = PhoneDialog(
     appName = appName,
-    words = PhoneTextWords(R.string.add_note, R.string.note_text, R.string.note_up, R.string.note_removed),
-    oldText = oldNote,
+    words = PhoneWords(R.string.add_note, R.string.note_text, R.string.note_up, R.string.note_removed),
+    old = PhoneAnswer(oldNote),
     startPairing = { Services.api.startNotePairing(reportId) },
-    current = { Services.account.myReport(versionId)?.let { PhoneText(it.id == reportId, it.note) } },
-    onSaved = onSaved,
+    current = { Services.account.myReport(versionId)?.takeIf { it.id == reportId }?.let { PhoneAnswer(it.note) } },
+    onSaved = { onSaved(it.text) },
     onClose = onClose,
 )
 
-/** Writing the text of this TV's own review, from a phone. */
+/** Reviewing an app from a phone: stars, and text if wanted. [old]: this TV's review until now. */
 @Composable
-fun ReviewTextDialog(
-    appName: String,
-    appId: String,
-    reviewId: String,
-    oldText: String?,
-    onSaved: (String?) -> Unit,
-    onClose: () -> Unit,
-) = PhoneTextDialog(
+fun ReviewDialog(appName: String, appId: String, old: MyReview?, onSaved: (MyReview) -> Unit, onClose: () -> Unit) = PhoneDialog(
     appName = appName,
-    words = PhoneTextWords(R.string.write_review, R.string.review_phone_text, R.string.review_up, R.string.review_removed),
-    oldText = oldText,
-    startPairing = { Services.api.startReviewPairing(reviewId) },
-    current = { Services.account.myReview(appId)?.let { PhoneText(it.id == reviewId, it.body) } },
-    onSaved = onSaved,
+    words = PhoneWords(R.string.write_review, R.string.review_phone_text, R.string.review_up, R.string.review_up),
+    old = old?.let { PhoneAnswer(it.body, it) },
+    startPairing = { Services.api.startReviewPairing(appId) },
+    current = { Services.account.myReview(appId)?.let { PhoneAnswer(it.body, it) } },
+    onSaved = { a -> a.review?.let(onSaved) },
     onClose = onClose,
 )
 
-private class PhoneTextWords(val title: Int, val explain: Int, val saved: Int, val removed: Int)
+private class PhoneWords(val title: Int, val explain: Int, val saved: Int, val removed: Int)
 
-/** The text on the server now; [same] is false when what it belongs to was replaced. */
-private class PhoneText(val same: Boolean, val text: String?)
+/** What the phone sent, as the server has it: a note's text, or a review. */
+private data class PhoneAnswer(val text: String?, val review: MyReview? = null)
 
 /** A QR code and a typed code for the phone page, then what was written there. */
 @Composable
-private fun PhoneTextDialog(
+private fun PhoneDialog(
     appName: String,
-    words: PhoneTextWords,
-    oldText: String?,
+    words: PhoneWords,
+    old: PhoneAnswer?,
     startPairing: suspend () -> Pairing,
-    current: suspend () -> PhoneText?,
-    onSaved: (String?) -> Unit,
+    current: suspend () -> PhoneAnswer?,
+    onSaved: (PhoneAnswer) -> Unit,
     onClose: () -> Unit,
 ) {
     var pairing by remember { mutableStateOf<Pairing?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
-    var saved by remember { mutableStateOf<String?>(null) }
-    var done by remember { mutableStateOf(false) }
+    val before = remember { old }
+    var saved by remember { mutableStateOf<PhoneAnswer?>(null) }
+    val done = saved != null
     var attempt by remember { mutableIntStateOf(0) }
     val focus = remember { FocusRequester() }
 
@@ -109,11 +104,11 @@ private fun PhoneTextDialog(
     }
     LaunchedEffect(pairing) {
         if (pairing == null) return@LaunchedEffect
-        while (!done) {
+        // Goes on after the first answer: the phone page can change it.
+        while (true) {
             delay(3_000)
-            val r = runCatching { current() }.getOrNull() ?: continue
-            if (!r.same) break
-            if (r.text != oldText) { saved = r.text; done = true; onSaved(r.text) }
+            val now = runCatching { current() }.getOrNull() ?: continue
+            if (now != (saved ?: before)) { saved = now; onSaved(now) }
         }
     }
 
@@ -141,8 +136,9 @@ private fun PhoneTextDialog(
             Text(appName, style = grotesk(40, 700, tracking = -0.02f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             when {
                 done -> {
-                    Text(t(if (saved != null) words.saved else words.removed), style = inter(20, 700))
-                    saved?.let {
+                    Text(t(if (saved?.text != null) words.saved else words.removed), style = inter(20, 700))
+                    saved?.review?.let { Stars(it.stars.toDouble(), 28) }
+                    saved?.text?.let {
                         Text("“$it”", style = FsType.Body, maxLines = 5, overflow = TextOverflow.Ellipsis)
                     }
                 }

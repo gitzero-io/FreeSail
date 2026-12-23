@@ -23,7 +23,12 @@
   .pill { display:inline-flex; align-items:center; height:24px; padding:0 10px; border-radius:var(--r-full); font-size:12px; font-weight:700; }
   .pill.working { background:var(--fs-success-container); color:var(--fs-success); }
   .pill.broken { background:var(--fs-error-container); color:var(--fs-error); }
-  .pill.stars { background:var(--fs-surface-1); color:#FFC857; font-size:15px; letter-spacing:.08em; }
+  .stars { border:0; margin:0; padding:0; display:flex; justify-content:space-between; max-width:320px; }
+  .stars legend { font-size:13px; font-weight:600; margin-bottom:4px; padding:0; }
+  .stars label { position:relative; display:grid; place-items:center; width:56px; height:56px; font-size:42px; line-height:1; color:var(--fs-text-3); cursor:pointer; border-radius:var(--r-lg); }
+  .stars label.on { color:#FFC857; }
+  .stars input { position:absolute; inset:0; opacity:0; margin:0; cursor:pointer; }
+  .stars label:focus-within { outline:2px solid var(--fs-focus); }
   .code-input { text-align:center; font:700 28px/1 var(--font-display); letter-spacing:.35em; height:64px; margin-top:22px; font-variant-numeric:tabular-nums; }
   .center { text-align:center; }
   .quote { margin:6px 0 0; padding:14px 16px; border-radius:var(--r-lg); background:var(--fs-surface-1); border:1px solid var(--fs-outline); white-space:pre-wrap; word-break:break-word; text-align:left; }
@@ -50,7 +55,9 @@
   <!-- The note -->
   <section id="v-form" hidden>
     <h1 id="f-app"></h1>
-    <p class="lead"><span id="f-kind" class="pill"></span> <span id="f-device"></span></p>
+    <p class="lead" id="f-report"><span id="f-kind" class="pill"></span> <span id="f-device"></span></p>
+    <fieldset class="stars" id="f-stars" hidden><legend>Your rating</legend></fieldset>
+    <div id="stars-err" class="err" hidden>Pick 1 to 5 stars.</div>
     <div class="row"><label for="note" id="f-label">What should others know?</label><span class="hint" id="count">0 / 280</span></div>
     <textarea id="note" maxlength="700" placeholder="For example: works with the remote, but turn off the sound boost in its settings."></textarea>
     <div id="note-err" class="err" hidden></div>
@@ -123,30 +130,44 @@ function lost(msg) {
   $("fatal-text").textContent = msg; show("fatal");
 }
 
-// ---- The report this note is for
+// ---- The stars of a review
+var stars = 0;
+function paint() {
+  document.querySelectorAll("#f-stars label").forEach(function (l, i) {
+    l.classList.toggle("on", i < stars);
+    l.firstChild.checked = i + 1 === stars;
+    l.lastChild.textContent = i < stars ? "★" : "☆";
+  });
+}
+[1, 2, 3, 4, 5].forEach(function (n) {
+  var l = document.createElement("label"), i = document.createElement("input"), s = document.createElement("span");
+  i.type = "radio"; i.name = "stars"; i.setAttribute("aria-label", n + (n === 1 ? " star" : " stars"));
+  i.onchange = function () { stars = n; $("stars-err").hidden = true; paint(); };
+  s.setAttribute("aria-hidden", "true");
+  l.append(i, s); $("f-stars").append(l);
+});
+
+// ---- The report or the app this is for
 var target = null;
 function fill(t) {
   target = t;
   $("f-app").textContent = t.app_name;
-  // The pairing says what it's for: a note on a report, or the text of a review.
+  // The pairing says what it's for: a note on a report, or an app's review.
   review = t.kind === "review";
   MAX = review ? 500 : 280;
   document.title = (review ? "Write a review" : "Add a note") + " · FreeSail";
   $("top").textContent = review ? "Write a review" : "Add a note";
   if (review) {
-    $("f-kind").textContent = "★".repeat(t.stars) + "☆".repeat(5 - t.stars);
-    $("f-kind").setAttribute("role", "img");
-    $("f-kind").setAttribute("aria-label", t.stars + " of 5 stars");
-    $("f-kind").className = "pill stars";
-    $("f-device").textContent = "Change the stars on your TV.";
-    $("f-label").textContent = "What do you think of it?";
+    stars = t.stars || 0; paint();
+    $("f-label").textContent = "What do you think of it? (optional)";
     $("note").placeholder = "For example: easy to use with the remote, and it starts quickly.";
-    $("f-hint").textContent = "Shown to everyone on the app's page, without your name. No links. Leave it empty and send to remove your review; your stars stay.";
+    $("f-hint").textContent = "Shown to everyone on the app's page, without your name. No links.";
   } else {
     $("f-kind").textContent = t.kind === "working" ? "Works" : "Broken";
     $("f-kind").className = "pill " + t.kind;
     $("f-device").textContent = t.device_model ? "on " + t.device_model : "";
   }
+  $("f-report").hidden = review; $("f-stars").hidden = !review;
   $("note").value = t.note || "";
   count();
   show("form");
@@ -195,17 +216,20 @@ $("use-code").onclick = function () { show("code"); };
 $("send").onclick = function () {
   var text = $("note").value;
   $("note-err").hidden = true; $("note").classList.remove("invalid");
+  $("stars-err").hidden = !review || stars > 0;
+  if (review && !stars) { $("f-stars").scrollIntoView({ block: "center" }); return; }
   if (Array.from(text.trim()).length > MAX) {
     $("note-err").textContent = (review ? "Reviews" : "Notes") + " can be at most " + MAX + " characters."; $("note-err").hidden = false; return;
   }
   $("send").disabled = true; $("send").setAttribute("aria-busy", "true");
-  call("", { note: text }).then(function (r) {
+  call("", review ? { note: text, stars: stars } : { note: text }).then(function (r) {
     $("send").disabled = false; $("send").removeAttribute("aria-busy");
     if (r.status === 200) {
-      target.note = r.data.note;
-      $("d-title").textContent = review ? (r.data.note ? "Thanks, your review is up" : "Review removed")
+      target.note = r.data.note; if (review) target.stars = r.data.stars;
+      $("d-title").textContent = review ? "Thanks, your review is up"
         : (r.data.note ? "Thanks, your note is up" : "Note removed");
-      $("d-text").textContent = r.data.note ? "It shows on " + target.app_name + "'s page with your " + (review ? "stars." : "report.") : "";
+      $("d-text").textContent = review ? target.app_name + ": " + r.data.stars + (r.data.stars === 1 ? " star" : " stars")
+        : r.data.note ? "It shows on " + target.app_name + "'s page with your report." : "";
       $("d-note").textContent = r.data.note || ""; $("d-note").hidden = !r.data.note;
       show("done"); return;
     }

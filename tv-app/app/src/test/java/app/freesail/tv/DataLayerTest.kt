@@ -167,12 +167,12 @@ class DataLayerTest {
     @Test fun aRatingMovesEveryCachedAverage() = runBlocking {
         val catalog = CatalogRepository(FakeCatalog(), clock = { now }).apply { homeFeed(); allApps(); leaderboard(Period.All) }
         val repo = AccountRepository(FakeAccount(), catalog)
-        repo.rate("a", 4, old = null)
+        repo.reviewed("a", old = null, stars = 4)
         assertEquals(4.0, catalog.cachedApp("a")?.ratingAvg)
         assertEquals(1, catalog.cachedApps()?.first { it.id == "a" }?.ratingCount)
         assertEquals(4.0, catalog.cachedLeaderboard(Period.All)?.first()?.ratingAvg)
         assertEquals(4.0, catalog.cachedHomeFeed()?.hero?.ratingAvg)
-        repo.rate("a", 2, old = 4)
+        repo.reviewed("a", old = 4, stars = 2)
         assertEquals(2.0, catalog.cachedApp("a")?.ratingAvg)
         assertEquals(1, catalog.cachedApp("a")?.ratingCount)
         repo.deleteReview("a", 2)
@@ -195,7 +195,6 @@ class DataLayerTest {
         override suspend fun report(appId: String, versionId: String, working: Boolean) = MyReport("r", if (working) "works" else "broken")
         override suspend fun myReport(versionId: String): MyReport? = null
         override suspend fun myReview(appId: String): app.freesail.tv.data.MyReview? = null
-        override suspend fun rate(appId: String, stars: Int) = app.freesail.tv.data.MyReview("v", stars)
         override suspend fun deleteReview(appId: String) {}
         override suspend fun reportReview(reviewId: String, reason: app.freesail.tv.data.ReviewReportReason) {}
     }

@@ -21,8 +21,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
@@ -30,7 +30,6 @@ import androidx.compose.material.icons.rounded.StarHalf
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -41,12 +40,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -80,7 +76,7 @@ fun RatingLabel(avg: Double?, count: Int = 0) {
 
 /** Five stars, filled to [value] in halves. */
 @Composable
-private fun Stars(value: Double, sizePx: Int) {
+internal fun Stars(value: Double, sizePx: Int) {
     val halves = (value * 2).roundToInt()
     val label = t(R.string.stars_of_5, if (value % 1.0 == 0.0) value.toInt().toString() else formatRating(value))
     Row(Modifier.clearAndSetSemantics { contentDescription = label }) {
@@ -114,31 +110,30 @@ internal fun RatingButton(avg: Double?, count: Int, onClick: () -> Unit) {
     }
 }
 
-/** The average, this TV's own rating, and what people wrote. */
+/** The average, this TV's own review, and what people wrote. Reviewing happens on a phone, from a QR code. */
 @Composable
 internal fun ReviewsSection(
     m: ReviewsModel,
     appName: String,
     avg: Double?,
     count: Int,
-    canRate: Boolean,
-    rateFocus: FocusRequester,
+    canReview: Boolean,
+    writeFocus: FocusRequester,
     modifier: Modifier = Modifier,
-    /** The phone hand-off for this TV's own text (a fake in tests). */
+    /** The phone hand-off (a fake in tests). */
     writeDialog: @Composable (onClose: () -> Unit) -> Unit = { close ->
-        m.mine?.let { ReviewTextDialog(appName, m.id, it.id, it.body, onSaved = m::textSaved, onClose = close) }
+        ReviewDialog(appName, m.id, m.mine, onSaved = m::saved, onClose = close)
     },
 ) {
     var writing by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
-    val writeFocus = remember { FocusRequester() }
     val deleteFocus = remember { FocusRequester() }
     var fromList by remember { mutableStateOf(false) }
     val listFocus = remember { FocusRequester() }
     RestoreFocusOnClose(writing, if (fromList) listFocus else writeFocus)
-    // Deleting takes its own button away, so focus goes to the stars, which stay.
+    // Deleting takes its own button away, so focus goes to the one that stays.
     var deleted by remember { mutableStateOf(false) }
-    RestoreFocusOnClose(deleting, if (deleted) rateFocus else deleteFocus)
+    RestoreFocusOnClose(deleting, if (deleted) writeFocus else deleteFocus)
 
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(18.px)) {
         Column(
@@ -158,77 +153,45 @@ internal fun ReviewsSection(
                 }
             }
             Box(Modifier.padding(vertical = 4.px).fillMaxWidth().height(1.px).background(FsColors.OutlineVariant))
-            Text(t(R.string.your_rating), style = FsType.CardTitle)
-            StarPicker(m.stars, rateFocus) { m.rate(it, canRate) }
-            Text(
+            val mine = m.mine
+            if (mine != null) {
+                Text(t(R.string.your_review), style = FsType.CardTitle)
+                Stars(mine.stars.toDouble(), 28)
+                if (!mine.hidden) mine.body?.let {
+                    Text("\u201C$it\u201D", style = FsType.Small.copy(color = FsColors.TextNav), maxLines = 4, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            if (mine == null || m.note.isProblem) Text(
                 t(m.note.text),
                 style = FsType.Small.copy(color = if (m.note.isProblem) FsColors.Warning else FsColors.TextDim),
-                maxLines = 2,
+                maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
             )
-            m.mine?.let { mine ->
-                if (mine.hidden) Text(t(R.string.review_hidden), style = FsType.Small.copy(color = FsColors.Warning))
-                else mine.body?.let {
-                    Text("\u201C$it\u201D", style = FsType.Small.copy(color = FsColors.TextNav), maxLines = 3, overflow = TextOverflow.Ellipsis)
-                }
-                FlowRow(
-                    Modifier.padding(top = 4.px),
-                    horizontalArrangement = Arrangement.spacedBy(FsSpacing.Sm),
-                    verticalArrangement = Arrangement.spacedBy(FsSpacing.Xs),
-                ) {
-                    if (!mine.hidden) FsButton(
-                        t(if (mine.body == null) R.string.write_review else R.string.edit_review),
-                        { fromList = false; writing = true },
-                        Modifier.focusRequester(writeFocus).testTag("write-review"),
-                        compact = true, icon = Icons.Rounded.EditNote,
-                    )
-                    FsButton(
-                        t(R.string.delete), { deleted = false; deleting = true }, Modifier.focusRequester(deleteFocus).testTag("delete-review"),
-                        kind = ButtonKind.Ghost, compact = true, icon = Icons.Rounded.DeleteOutline,
-                    )
-                }
+            FlowRow(
+                Modifier.padding(top = 4.px),
+                horizontalArrangement = Arrangement.spacedBy(FsSpacing.Sm),
+                verticalArrangement = Arrangement.spacedBy(FsSpacing.Xs),
+            ) {
+                // Always here, so focus has somewhere to stay when the review is deleted.
+                FsButton(
+                    t(if (mine == null) R.string.write_review else R.string.edit_review),
+                    { if (m.mayWrite(canReview)) { fromList = false; writing = true } },
+                    Modifier.focusRequester(writeFocus).testTag("write-review"),
+                    compact = true, icon = Icons.Rounded.QrCode2,
+                )
+                if (mine != null) FsButton(
+                    t(R.string.delete), { deleted = false; deleting = true }, Modifier.focusRequester(deleteFocus).testTag("delete-review"),
+                    kind = ButtonKind.Ghost, compact = true, icon = Icons.Rounded.DeleteOutline,
+                )
             }
         }
         Box(Modifier.weight(1f).fillMaxHeight().tonalCard(FsShapes.Hero, FsColors.SurfaceContainerLow)) {
-            ReviewList(m, Modifier.focusRequester(listFocus), onEditMine = { fromList = true; writing = true })
+            ReviewList(m, Modifier.focusRequester(listFocus), onEditMine = { if (m.mayWrite(canReview)) { fromList = true; writing = true } })
         }
     }
 
     if (writing) writeDialog { writing = false }
     if (deleting) ConfirmDelete(onDelete = { deleted = true; deleting = false; m.delete() }, onClose = { deleting = false })
-}
-
-/** Five stars to press. They fill up to the focused one, and go back to the saved rating when focus leaves. */
-@Composable
-internal fun StarPicker(stars: Int, focus: FocusRequester, onRate: (Int) -> Unit) {
-    var focused by remember { mutableIntStateOf(0) }
-    val filled = if (focused > 0) focused else stars
-    val entry = if (stars > 0) stars else 3 // [focus] is the saved rating, or the middle
-    Row(horizontalArrangement = Arrangement.spacedBy(8.px)) {
-        for (i in 1..5) {
-            val label = t(R.string.stars_of_5, i)
-            TonalSurface(
-                onClick = { onRate(i) },
-                modifier = Modifier
-                    .size(60.px)
-                    .then(if (i == entry) Modifier.focusRequester(focus) else Modifier)
-                    .onFocusChanged { if (it.isFocused) focused = i else if (focused == i) focused = 0 }
-                    .semantics { contentDescription = label; selected = stars == i }
-                    .testTag("star-$i"),
-                shape = FsShapes.Pill,
-                container = FsColors.SurfaceContainerHigh,
-                focusedContainer = FsColors.SurfaceContainerHighest,
-                focusedScale = 1.1f,
-            ) {
-                Icon(
-                    if (i <= filled) Icons.Rounded.Star else Icons.Rounded.StarBorder,
-                    contentDescription = null,
-                    tint = if (i <= filled) FsColors.Star else FsColors.TextDim,
-                    modifier = Modifier.align(Alignment.Center).size(34.px),
-                )
-            }
-        }
-    }
 }
 
 @Composable

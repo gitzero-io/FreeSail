@@ -42,13 +42,6 @@ fun isLikeLimit(message: String?): Boolean =
 /** How this TV names itself in "Is it working?" reports. */
 val DEVICE_MODEL: String = "${Build.MANUFACTURER} ${Build.MODEL}".take(100)
 
-/** The server refused a rating: too many too fast, or a new account's cap. */
-class RatingLimitedException : Exception("rating_limited")
-
-/** Whether a server error is one of the rating limits. */
-fun isRatingLimit(message: String?): Boolean =
-    message != null && Regex("\\brating_(rate_limited|new_account_limit)\\b").containsMatchIn(message)
-
 /**
  * Should a failed install record be sent again? Only when the request
  * certainly never reached the server (no connection, no DNS, TLS handshake
@@ -323,20 +316,12 @@ class FreeSailApi(context: Context) : app.freesail.tv.data.repo.CatalogSource, a
 
     // ---------------------------------------------------------------- ratings and reviews
 
-    /** This TV's own rating of an app, or null. */
+    /** This TV's own review of an app, or null. */
     override suspend fun myReview(appId: String): MyReview? =
         json.decodeFromString<List<MyReview>>(call("/rest/v1/rpc/my_review", "POST",
             buildJsonObject { put("p_app_id", appId) }.toString(), signedIn = true)).firstOrNull()
 
-    /** Rates an app, or changes the rating; a written review stays. */
-    override suspend fun rate(appId: String, stars: Int): MyReview = try {
-        json.decodeFromString<List<MyReview>>(call("/rest/v1/rpc/rate_app", "POST",
-            buildJsonObject { put("p_app_id", appId); put("p_stars", stars) }.toString(), signedIn = true)).first()
-    } catch (e: ApiException) {
-        throw if (isRatingLimit(e.message)) RatingLimitedException() else e
-    }
-
-    /** Removes this TV's rating and its text. */
+    /** Removes this TV's review: the stars and the text. */
     override suspend fun deleteReview(appId: String) {
         val me = session().userId
         call("/rest/v1/reviews?app_id=eq.$appId&user_id=eq.$me", "DELETE", signedIn = true)
@@ -347,10 +332,10 @@ class FreeSailApi(context: Context) : app.freesail.tv.data.repo.CatalogSource, a
             buildJsonObject { put("p_review_id", reviewId); put("p_reason", reason.api) }.toString(), signedIn = true)
     }
 
-    /** QR/code hand-off for writing the text of [reviewId] from a phone. */
-    suspend fun startReviewPairing(reviewId: String): Pairing =
+    /** QR/code hand-off for reviewing [appId] from a phone: stars and text. */
+    suspend fun startReviewPairing(appId: String): Pairing =
         json.decodeFromString<List<Pairing>>(call("/rest/v1/rpc/start_review_pairing", "POST",
-            buildJsonObject { put("p_review_id", reviewId) }.toString(), signedIn = true)).first()
+            buildJsonObject { put("p_app_id", appId) }.toString(), signedIn = true)).first()
 
     // ---------------------------------------------------------------- sharing
 
