@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import app.freesail.tv.R
+import app.freesail.tv.data.AppEvent
 import app.freesail.tv.install.InstallState
 import app.freesail.tv.install.Installed
 import app.freesail.tv.install.Uninstall
@@ -29,7 +30,7 @@ fun rememberInstallState(packageName: String, versionCode: Long, cert: String): 
 /** Install, Update or Open, whichever fits. Used where an app is in the spotlight (Home, Leaderboard). */
 @Composable
 fun MainActionButton(
-    packageName: String, state: InstallState, onInstall: () -> Unit,
+    appId: String, packageName: String, state: InstallState, onInstall: () -> Unit,
     modifier: Modifier = Modifier, sizePx: Int = 16, padH: Int = 24,
 ) {
     val context = LocalContext.current
@@ -38,7 +39,7 @@ fun MainActionButton(
         InstallState.UpdateAvailable -> FsButton(t(R.string.update), onInstall, modifier, kind = ButtonKind.Primary, icon = Icons.Rounded.SystemUpdate, sizePx = sizePx, padH = padH)
         InstallState.UpToDate, InstallState.SignedDifferently -> FsButton(
             t(R.string.open),
-            { Installed.launchIntent(context, packageName)?.let { runCatching { context.startActivity(it) } } },
+            { Installed.launchIntent(context, packageName)?.let { runCatching { context.startActivity(it) }.onSuccess { Services.count(AppEvent.Open, appId) } } },
             modifier,
             kind = ButtonKind.Primary,
             icon = Icons.AutoMirrored.Rounded.OpenInNew,

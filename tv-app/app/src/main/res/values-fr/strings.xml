@@ -314,4 +314,26 @@
     <string name="ver_newer">Vous avez %1$s, plus récente que celle-ci.</string>
     <string name="ver_android_ok">Android %1$s requis ; cette TV a %2$s.</string>
     <string name="ver_android_old">Android %1$s ou plus récent requis. Cette TV a %2$s.</string>
+
+    <!-- My apps, Posted: how your apps are doing -->
+    <string name="posted">Publiées</string>
+    <string name="posted_empty">Rien de publié depuis cette TV</string>
+    <string name="posted_empty_text">Les applis publiées avec cette TV apparaissent ici avec leurs chiffres. Publiée sur le site ? Connectez-vous-y et ouvrez « My posts ».</string>
+    <string name="posted_post">Publier une appli</string>
+    <string name="stat_days">%1$s jours</string>
+    <string name="stat_new_devices">Nouveaux appareils</string>
+    <string name="stat_devices">Tous les appareils</string>
+    <string name="stat_installs">Installations</string>
+    <string name="stat_views">Pages vues</string>
+    <string name="stat_opens">Ouvertures</string>
+    <string name="stat_shares">Partages</string>
+    <string name="stat_rating">Note</string>
+    <string name="stat_more">%1$s de plus qu\'avant</string>
+    <string name="stat_fewer">%1$s de moins qu\'avant</string>
+    <string name="stat_same">Comme avant</string>
+    <string name="stat_per_day">%1$s par jour</string>
+    <string name="stat_highest">Maximum : %1$s</string>
+    <string name="stat_none">Rien sur cette période pour l\'instant.</string>
+    <string name="stat_today">Aujourd\'hui</string>
+    <string name="posted_note">Vous seul voyez ceci. Une installation compte une fois par version et par appareil, une page vue une fois par appareil et par jour. Les ouvertures sont celles lancées depuis FreeSail.</string>
 </resources>

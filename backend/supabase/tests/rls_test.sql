@@ -231,8 +231,8 @@ select results_eq(
        and has_function_privilege('anon', p.oid, 'execute')
      order by 1 $$,
   array['app_reviews', 'app_source', 'community_picks', 'is_moderator', 'is_pattern_code', 'is_public_app', 'is_reserved_code',
-        'leaderboard', 'lookup_code', 'mark_active', 'normalize_name', 'recent_reports', 'review_breakdown', 'search_apps', 'search_fold', 'search_key', 'top_sharers'],
-  'anon can execute exactly the public read functions (search_apps, search_fold, search_key: roadmap 0.10 item 16), plus mark_active (roadmap PR 12)'
+        'leaderboard', 'lookup_code', 'mark_active', 'normalize_name', 'recent_reports', 'record_app_event', 'review_breakdown', 'search_apps', 'search_fold', 'search_key', 'top_sharers'],
+  'anon can execute exactly the public read functions (search_apps, search_fold, search_key: roadmap 0.10 item 16), plus mark_active (roadmap PR 12) and record_app_event (decision 0016)'
 );
 select results_eq(
   $$ select p.proname::text collate "default" from pg_proc p
@@ -240,9 +240,9 @@ select results_eq(
        and has_function_privilege('authenticated', p.oid, 'execute')
      order by 1 $$,
   array['app_reviews', 'app_source', 'approve_post', 'claim_referral', 'community_picks', 'hide_note', 'is_moderator', 'is_pattern_code', 'is_public_app', 'is_reserved_code',
-        'leaderboard', 'lookup_code', 'mark_active', 'moderate_review', 'my_review', 'normalize_name', 'post_pairing_status', 'rate_app', 'recent_reports', 'record_share',
+        'leaderboard', 'lookup_code', 'mark_active', 'moderate_review', 'my_app_stats', 'my_review', 'normalize_name', 'post_pairing_status', 'rate_app', 'recent_reports', 'record_app_event', 'record_share',
         'reject_post', 'remove_app', 'report_app', 'report_review', 'report_source_changed', 'reported_apps', 'reported_reviews', 'review_breakdown', 'search_apps', 'search_fold', 'search_key', 'start_note_pairing', 'start_post_pairing', 'start_review_pairing', 'top_sharers'],
-  'signed-in users can additionally call only moderation (role checked inside), sharing, pairing and recheck functions'
+  'signed-in users can additionally call only moderation (role checked inside), sharing, pairing and recheck functions, and read the numbers of their own apps'
 );
 
 -- The ingest function (service_role) can run what it calls. Hosted projects

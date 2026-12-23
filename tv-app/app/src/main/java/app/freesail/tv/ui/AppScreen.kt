@@ -106,6 +106,7 @@ import app.freesail.tv.BuildConfig
 import app.freesail.tv.R
 import app.freesail.tv.Services
 import app.freesail.tv.data.AppDetail
+import app.freesail.tv.data.AppEvent
 import app.freesail.tv.data.SourceInfo
 import app.freesail.tv.data.Version
 import app.freesail.tv.install.InstallState
@@ -142,6 +143,7 @@ import kotlinx.coroutines.launch
 
 class AppVm(app: Application) : AndroidViewModel(app) {
     private var appId: String? = null
+    private var viewCounted = false
     /** The page's data (roadmap PR 10): skeleton, error with Try again, refresh on resume. */
     val page: Loader<AppDetail> = Loader(
         viewModelScope, { if (it is GoneException) t(R.string.app_unavailable) else OFFLINE },
@@ -150,6 +152,7 @@ class AppVm(app: Application) : AndroidViewModel(app) {
         val id = appId!!
         val d = Services.catalog.app(id) ?: throw GoneException()
         refreshInstalled(d)
+        if (!viewCounted) { viewCounted = true; Services.count(AppEvent.View, d.id, d.ownerId) }
         Services.installs.restoreFailure(d.packageName)
         // The rest fills in after the page shows (each has its own fallback).
         viewModelScope.launch {
@@ -626,7 +629,7 @@ internal fun InstallButtons(
     val size = v?.fileSize?.let { " · ${formatSize(it)}" }.orEmpty()
     val open: @Composable (Modifier) -> Unit = { m ->
         Installed.launchIntent(context, d.packageName)?.let { intent ->
-            FsButton(t(R.string.open), { context.startActivity(intent) }, m, kind = ButtonKind.Primary, icon = Icons.AutoMirrored.Rounded.OpenInNew)
+            FsButton(t(R.string.open), { context.startActivity(intent); Services.count(AppEvent.Open, d.id, d.ownerId) }, m, kind = ButtonKind.Primary, icon = Icons.AutoMirrored.Rounded.OpenInNew)
         }
     }
     when {

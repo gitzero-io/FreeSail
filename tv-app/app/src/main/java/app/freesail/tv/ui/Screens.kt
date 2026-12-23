@@ -219,14 +219,22 @@ private fun resolveOfflineInstalledApps(context: Context, packageNames: Set<Stri
     return filterOfflineInstalledApps(candidates, ownPackage)
 }
 
+/** The tabs under My apps. */
+enum class MyAppsTab(val label: Int, val icon: ImageVector) {
+    Installed(R.string.installed, Icons.Rounded.Apps),
+    Favorites(R.string.favorites, Icons.Rounded.Favorite),
+    Posted(R.string.posted, Icons.Rounded.Leaderboard),
+}
+
 @Composable
 fun MyAppsScreen(
     onOpenApp: (String) -> Unit,
     onPopular: () -> Unit = {},
     onEnterCode: () -> Unit = {},
     onBrowseApps: () -> Unit = {},
-    showFavorites: Boolean = false,
-    onShowFavorites: (Boolean) -> Unit = {},
+    selected: MyAppsTab = MyAppsTab.Installed,
+    onSelect: (MyAppsTab) -> Unit = {},
+    onPost: () -> Unit = {},
 ) {
     val vm: CatalogVm = viewModel(key = "myapps")
     val tabs = remember { FocusRequester() }
@@ -237,20 +245,21 @@ fun MyAppsScreen(
         is LoadState.Loaded -> Column(verticalArrangement = Arrangement.spacedBy(FsSpacing.Md)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Row(horizontalArrangement = Arrangement.spacedBy(FsSpacing.Sm), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(if (showFavorites) Icons.Rounded.Favorite else Icons.Rounded.Apps, contentDescription = null, tint = FsColors.Accent, modifier = Modifier.size(28.px))
+                    Icon(selected.icon, contentDescription = null, tint = FsColors.Accent, modifier = Modifier.size(28.px))
                     Text(t(R.string.tab_myapps), style = FsType.Title)
                 }
                 Box(Modifier.focusRequester(tabs).upExit(LocalTopBarFocus.current)) {
                     Segmented(
-                        options = listOf(false, true),
-                        selected = showFavorites,
-                        label = { t(if (it) R.string.favorites else R.string.installed) },
-                        onSelect = onShowFavorites,
+                        options = MyAppsTab.entries,
+                        selected = selected,
+                        label = { t(it.label) },
+                        onSelect = onSelect,
                     )
                 }
             }
             Box(Modifier.upExit(tabs)) {
-                if (!showFavorites) MyApps(vm, s.value, onOpenApp, onPopular, onEnterCode, onBrowseApps)
+                if (selected == MyAppsTab.Installed) MyApps(vm, s.value, onOpenApp, onPopular, onEnterCode, onBrowseApps)
+                else if (selected == MyAppsTab.Posted) PostedApps(onOpenApp, onPost)
                 else Loaded(
                     loader = vm.likes,
                     skeleton = { FsLoadingGrid(columns = 4, count = 8) },

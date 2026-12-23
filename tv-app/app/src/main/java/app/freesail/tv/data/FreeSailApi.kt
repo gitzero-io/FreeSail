@@ -144,6 +144,32 @@ class FreeSailApi(context: Context) : app.freesail.tv.data.repo.CatalogSource, a
         }
     }
 
+    /**
+     * Counts a page view or an opening of an app for its poster (record_app_event, decision 0016).
+     * Not signed in: [eventVisitor] differs for every app and day, so the counts can't be joined
+     * into what this TV looks at. The TV's own posts aren't counted. Failures are ignored.
+     */
+    suspend fun recordEvent(appId: String, kind: AppEvent, ownerId: String?) {
+        if (ownerId != null && ownerId == prefs.getString("user_id", null)) return
+        val secret = prefs.getString("event_secret", null) ?: UUID.randomUUID().toString().also {
+            prefs.edit().putString("event_secret", it).apply()
+        }
+        try {
+            call("/rest/v1/rpc/record_app_event", "POST", buildJsonObject {
+                put("p_app_id", appId); put("p_kind", kind.api)
+                put("p_visitor", eventVisitor(secret, appId, utcDay(System.currentTimeMillis())))
+            }.toString(), client = recordHttp)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+        }
+    }
+
+    /** How the apps posted from this TV are doing in the last [days] days. */
+    suspend fun posterStats(days: Int): List<PosterStats> =
+        json.decodeFromString(call("/rest/v1/rpc/my_app_stats", "POST",
+            buildJsonObject { put("p_days", days) }.toString(), signedIn = true))
+
     // ---------------------------------------------------------------- auth
 
     private data class Session(val access: String, val refresh: String, val expiresAt: Long, val userId: String)
@@ -405,6 +431,16 @@ class FreeSailApi(context: Context) : app.freesail.tv.data.repo.CatalogSource, a
     } catch (e: Exception) {
         sendResultFor(e)
     }
+}
+
+/** What [FreeSailApi.recordEvent] counts. */
+enum class AppEvent(val api: String) { View("view"), Open("open") }
+
+/** This TV's code for one app on one day. [secret] never leaves the TV, so codes can't be matched to each other. */
+fun eventVisitor(secret: String, appId: String, day: String): String {
+    val hash = java.security.MessageDigest.getInstance("SHA-256").digest("$secret|$appId|$day".toByteArray())
+    val b = java.nio.ByteBuffer.wrap(hash)
+    return UUID(b.long, b.long).toString()
 }
 
 /** "2026-12-17": the UTC day of [millis], as the server counts days. */

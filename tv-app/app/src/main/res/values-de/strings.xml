@@ -314,4 +314,26 @@
     <string name="ver_newer">Du hast %1$s, neuer als diese hier.</string>
     <string name="ver_android_ok">Benötigt Android %1$s, hier läuft %2$s.</string>
     <string name="ver_android_old">Benötigt Android %1$s oder neuer. Dieser Fernseher hat %2$s.</string>
+
+    <!-- My apps, Posted: how your apps are doing -->
+    <string name="posted">Gepostet</string>
+    <string name="posted_empty">Von diesem TV wurde nichts gepostet</string>
+    <string name="posted_empty_text">Apps, die du mit diesem TV postest, erscheinen hier mit ihren Zahlen. Auf der Website gepostet? Melde dich dort an und öffne „My posts“.</string>
+    <string name="posted_post">App posten</string>
+    <string name="stat_days">%1$s Tage</string>
+    <string name="stat_new_devices">Neue Geräte</string>
+    <string name="stat_devices">Alle Geräte</string>
+    <string name="stat_installs">Installationen</string>
+    <string name="stat_views">Seitenaufrufe</string>
+    <string name="stat_opens">Starts</string>
+    <string name="stat_shares">Geteilt</string>
+    <string name="stat_rating">Bewertung</string>
+    <string name="stat_more">%1$s mehr als davor</string>
+    <string name="stat_fewer">%1$s weniger als davor</string>
+    <string name="stat_same">So viele wie davor</string>
+    <string name="stat_per_day">%1$s pro Tag</string>
+    <string name="stat_highest">Höchstwert: %1$s</string>
+    <string name="stat_none">Noch nichts in diesem Zeitraum.</string>
+    <string name="stat_today">Heute</string>
+    <string name="posted_note">Nur du siehst das. Eine Installation zählt einmal pro Version und Gerät, ein Seitenaufruf einmal pro Gerät und Tag. Starts sind die aus FreeSail heraus.</string>
 </resources>
