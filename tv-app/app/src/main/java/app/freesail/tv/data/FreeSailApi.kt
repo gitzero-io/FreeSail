@@ -46,6 +46,9 @@ val DEVICE_MODEL: String = "${Build.MANUFACTURER} ${Build.MODEL}".take(100)
 /** The server didn't accept the session (HTTP 401). */
 class UnauthorizedException(message: String) : ApiException(message)
 
+/** The columns of an [AppSummary]. */
+private const val SUMMARY = "id,short_code,name,description,developer_name,icon_url,cover_url,like_count,working_pct,rating_avg,rating_count,package_name,cert_sha256,tags,latest:versions!apps_latest_version_fk(version_code)"
+
 /** Whether a stored session can be used: not about to expire by this TV's clock, and not just [refused] by the server. */
 internal fun sessionUsable(access: String, expiresAt: Long, now: Long, refused: String? = null): Boolean =
     access != refused && expiresAt - 60 > now
@@ -275,7 +278,12 @@ class FreeSailApi(context: Context) : app.freesail.tv.data.repo.CatalogSource, a
 
     /** Every app the server shows to this TV (RLS already hides 18+ and non-live). */
     override suspend fun allApps(): List<AppSummary> = json.decodeFromString(
-        call("/rest/v1/apps?select=id,short_code,name,description,developer_name,icon_url,cover_url,like_count,working_pct,rating_avg,rating_count,package_name,cert_sha256,tags,latest:versions!apps_latest_version_fk(version_code)&status=eq.live&order=name"),
+        call("/rest/v1/apps?select=$SUMMARY&status=eq.live&order=name"),
+    )
+
+    /** The [limit] apps with the most reviews. */
+    override suspend fun ratedApps(limit: Int): List<AppSummary> = json.decodeFromString(
+        call("/rest/v1/apps?select=$SUMMARY&status=eq.live&rating_count=gt.0&order=rating_count.desc,rating_avg.desc,id&limit=$limit"),
     )
 
     override suspend fun app(id: String): AppDetail? {

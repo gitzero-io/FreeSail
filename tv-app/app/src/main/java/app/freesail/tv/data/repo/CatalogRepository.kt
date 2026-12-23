@@ -19,6 +19,8 @@ interface CatalogSource {
     suspend fun leaderboard(period: Period, limit: Int = 50): List<LeaderRow>
     /** Ranked by likes, stars, reviews, reports and installs together (decision 0015). */
     suspend fun communityPicks(limit: Int): List<LeaderRow> = emptyList()
+    /** The apps with the most reviews. */
+    suspend fun ratedApps(limit: Int): List<AppSummary> = emptyList()
     suspend fun allApps(): List<AppSummary>
     suspend fun app(id: String): AppDetail?
     suspend fun appSource(appId: String): SourceInfo?
@@ -56,6 +58,7 @@ class CatalogRepository(
     clock: () -> Long = System::currentTimeMillis,
 ) {
     private val boards = MemoryCache<Pair<Period, Int>, List<LeaderRow>>(ttlMs, clock)
+    private val rated = MemoryCache<Unit, List<AppSummary>>(ttlMs, clock)
     private val picks = MemoryCache<Unit, List<LeaderRow>>(ttlMs, clock)
     private val apps = MemoryCache<Unit, List<AppSummary>>(ttlMs, clock)
     private val details = MemoryCache<String, AppDetail>(ttlMs, clock)
@@ -65,6 +68,10 @@ class CatalogRepository(
     suspend fun leaderboard(period: Period, limit: Int = 50): List<LeaderRow> =
         boards.get(period to limit) { api.leaderboard(period, limit) }
     fun cachedLeaderboard(period: Period, limit: Int = 50): List<LeaderRow>? = boards.peek(period to limit)
+
+    /** The most reviewed apps, not in order of rating (see topRated). */
+    suspend fun ratedApps(): List<AppSummary> = rated.get(Unit) { api.ratedApps(RATED) }
+    fun cachedRatedApps(): List<AppSummary>? = rated.peek(Unit)
 
     suspend fun communityPicks(): List<LeaderRow> = picks.get(Unit) { api.communityPicks(PICKS) }
     fun cachedCommunityPicks(): List<LeaderRow>? = picks.peek(Unit)
@@ -97,6 +104,7 @@ class CatalogRepository(
     /** A like or unlike went through: every cached copy of the app's count moves by [change]. */
     fun likeChanged(appId: String, change: Int) {
         details.update(appId) { it.copy(likeCount = it.likeCount + change) }
+        rated.updateAll { list -> list.map { if (it.id == appId) it.copy(likeCount = it.likeCount + change) else it } }
         apps.updateAll { list -> list.map { if (it.id == appId) it.copy(likeCount = it.likeCount + change) else it } }
         boards.updateAll { list ->
             list.map { if (it.appId == appId) it.copy(likeCount = it.likeCount + change, periodLikes = it.periodLikes + change) else it }
@@ -123,6 +131,7 @@ class CatalogRepository(
         fun AppSummary.rated() = if (id != appId) this else ratingAfter(ratingAvg, ratingCount, old, new).let { copy(ratingAvg = it.avg, ratingCount = it.count) }
         fun LeaderRow.rated() = if (this.appId != appId) this else ratingAfter(ratingAvg, ratingCount, old, new).let { copy(ratingAvg = it.avg, ratingCount = it.count) }
         details.update(appId) { it.rated() }
+        rated.updateAll { list -> list.map { it.rated() } }
         apps.updateAll { list -> list.map { it.rated() } }
         boards.updateAll { list -> list.map { it.rated() } }
         picks.updateAll { list -> list.map { it.rated() } }
@@ -156,6 +165,8 @@ class CatalogRepository(
         /** Same as Loader.STALE_AFTER_MS. */
         const val TTL_MS = 60_000L
         const val HOME_ROWS = 6
+        /** How many apps Top rated is chosen from. */
+        const val RATED = 100
         /** Enough to fill the row after those already in "Most liked" are left out. */
         const val PICKS = 20
         /** Results per page: five rows of six tiles. */
