@@ -34,6 +34,7 @@
   .quote { margin:6px 0 0; padding:14px 16px; border-radius:var(--r-lg); background:var(--fs-surface-1); border:1px solid var(--fs-outline); white-space:pre-wrap; word-break:break-word; text-align:left; }
   .btn { margin-top:22px; } .btn.ghost { margin-top:10px; }
   textarea { min-height:140px; margin-top:6px; }
+  #f-name { margin-top:18px; } #name { margin-top:6px; }
   .busy { display:flex; flex-direction:column; align-items:center; text-align:center; padding:60px 10px; gap:14px; color:var(--fs-text-2); }
 </style>
 </head>
@@ -62,6 +63,11 @@
     <textarea id="note" maxlength="700" placeholder="For example: works with the remote, but turn off the sound boost in its settings."></textarea>
     <div id="note-err" class="err" hidden></div>
     <p class="hint" id="f-hint">Shown on the app's page with your report. No links. Leave it empty and send to remove your note.</p>
+    <div id="f-name" hidden>
+      <label for="name">Your name (optional)</label>
+      <input id="name" maxlength="30" autocomplete="nickname" placeholder="Shown with your review">
+      <div id="name-err" class="err" hidden></div>
+    </div>
     <button class="btn primary lg block" id="send">Send</button>
   </section>
 
@@ -161,13 +167,14 @@ function fill(t) {
     stars = t.stars || 0; paint();
     $("f-label").textContent = "What do you think of it? (optional)";
     $("note").placeholder = "For example: easy to use with the remote, and it starts quickly.";
-    $("f-hint").textContent = "Shown to everyone on the app's page, without your name. No links.";
+    $("f-hint").textContent = "Shown to everyone on the app's page. No links.";
   } else {
     $("f-kind").textContent = t.kind === "working" ? "Works" : "Broken";
     $("f-kind").className = "pill " + t.kind;
     $("f-device").textContent = t.device_model ? "on " + t.device_model : "";
   }
-  $("f-report").hidden = review; $("f-stars").hidden = !review;
+  $("f-report").hidden = review; $("f-stars").hidden = !review; $("f-name").hidden = !review;
+  $("name").value = t.author || "";
   $("note").value = t.note || "";
   count();
   show("form");
@@ -215,17 +222,17 @@ $("use-code").onclick = function () { show("code"); };
 // ---- Send
 $("send").onclick = function () {
   var text = $("note").value;
-  $("note-err").hidden = true; $("note").classList.remove("invalid");
+  $("note-err").hidden = true; $("note").classList.remove("invalid"); $("name-err").hidden = true;
   $("stars-err").hidden = !review || stars > 0;
   if (review && !stars) { $("f-stars").scrollIntoView({ block: "center" }); return; }
   if (Array.from(text.trim()).length > MAX) {
     $("note-err").textContent = (review ? "Reviews" : "Notes") + " can be at most " + MAX + " characters."; $("note-err").hidden = false; return;
   }
   $("send").disabled = true; $("send").setAttribute("aria-busy", "true");
-  call("", review ? { note: text, stars: stars } : { note: text }).then(function (r) {
+  call("", review ? { note: text, stars: stars, name: $("name").value } : { note: text }).then(function (r) {
     $("send").disabled = false; $("send").removeAttribute("aria-busy");
     if (r.status === 200) {
-      target.note = r.data.note; if (review) target.stars = r.data.stars;
+      target.note = r.data.note; if (review) { target.stars = r.data.stars; target.author = $("name").value.trim(); }
       $("d-title").textContent = review ? "Thanks, your review is up"
         : (r.data.note ? "Thanks, your note is up" : "Note removed");
       $("d-text").textContent = review ? target.app_name + ": " + r.data.stars + (r.data.stars === 1 ? " star" : " stars")
@@ -235,6 +242,7 @@ $("send").onclick = function () {
     }
     var e = firstError(r.data);
     if (r.status === 401) { lost(e.message); return; }
+    if (e.field === "name") { $("name-err").textContent = e.message; $("name-err").hidden = false; return; }
     $("note-err").textContent = e.message; $("note-err").hidden = false; $("note").classList.add("invalid");
   });
 };
