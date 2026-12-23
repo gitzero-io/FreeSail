@@ -176,7 +176,6 @@
     <string name="update">Mettre à jour</string>
     <string name="screenshots">Captures d\'écran</string>
     <string name="n_of_m">%1$s sur %2$s</string>
-    <string name="no_screenshots">Aucune capture</string>
     <string name="is_it_working">Ça marche ?</string>
     <string name="works_on">Fonctionne sur %1$s</string>
     <string name="broken_on">Ne marche pas sur %1$s</string>
@@ -311,4 +310,14 @@
     <string name="report_abusive">Injurieux</string>
     <string name="report_off_topic">Sans rapport avec cette app</string>
     <string name="report_sent">Merci. Nous allons vérifier.</string>
+    <!-- Version card -->
+    <string name="ver_title">Version</string>
+    <string name="ver_not_installed">Non installée sur cette TV.</string>
+    <string name="ver_update">Vous avez %1$s. Une mise à jour est prête.</string>
+    <string name="ver_other_source">Vous avez %1$s, d\'une autre source.</string>
+    <string name="ver_newer">Vous avez %1$s, plus récente que celle-ci.</string>
+    <string name="ver_android_ok">Android %1$s requis ; cette TV a %2$s.</string>
+    <string name="ver_android_old">Android %1$s ou plus récent requis. Cette TV a %2$s.</string>
+    <string name="ver_model">Sur ce modèle de TV : %1$s fonctionne, %2$s en panne.</string>
+    <string name="ver_model_none">Pas encore de retours pour ce modèle de TV.</string>
 </resources>

@@ -52,7 +52,7 @@ object Installed {
         } catch (_: PackageManager.NameNotFoundException) {
             return null
         }
-        return InstalledInfo(versionCodeOf(info), (signers(info) as? Signers.One)?.certSha256)
+        return InstalledInfo(versionCodeOf(info), (signers(info) as? Signers.One)?.certSha256, info.versionName)
     }
 
     /**
@@ -61,7 +61,7 @@ object Installed {
      */
     fun all(context: Context): Map<String, InstalledInfo> =
         context.packageManager.getInstalledPackages(certFlags).associate { info ->
-            info.packageName to InstalledInfo(versionCodeOf(info), (signers(info) as? Signers.One)?.certSha256)
+            info.packageName to InstalledInfo(versionCodeOf(info), (signers(info) as? Signers.One)?.certSha256, info.versionName)
         }
 
     /** Package name, version code and signer(s) of an APK file that isn't installed; null if it isn't an APK. */
