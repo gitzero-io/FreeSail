@@ -794,7 +794,7 @@ internal fun AboutPage(d: AppDetail, notes: ReleaseNotes?, modifier: Modifier = 
             shape = FsShapes.Hero,
             container = FsColors.SurfaceContainer,
             focusedContainer = FsColors.SurfaceContainerHigh,
-            focusedScale = 1.01f,
+            focusedScale = 1f, // fills the page: growing would cut it off
         ) {
             Column(Modifier.fillMaxSize().padding(28.px), verticalArrangement = Arrangement.spacedBy(FsSpacing.Sm)) {
                 CardTitle(t(R.string.whats_new), Icons.Rounded.NewReleases)

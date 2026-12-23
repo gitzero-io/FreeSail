@@ -160,6 +160,15 @@ internal fun ReviewsSection(
             CardTitle(t(R.string.ratings_reviews), Icons.Rounded.Star)
             if (avg == null) {
                 Text(t(R.string.no_ratings), style = grotesk(28, 700))
+            } else if (m.breakdown.sumOf { it.ratings } == count) { // not while a review saved a moment ago is in only one of them
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.px)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.px)) {
+                        Text(formatRating(avg), style = grotesk(64, tracking = -0.03f, lineHeight = 0.95f))
+                        Stars(avg, 20)
+                        Text(ratingsText(count), style = FsType.Small.copy(color = FsColors.TextDim))
+                    }
+                    Breakdown(m.breakdown, count, Modifier.weight(1f))
+                }
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.px)) {
                     Text(formatRating(avg), style = grotesk(72, tracking = -0.03f, lineHeight = 0.95f))
@@ -169,8 +178,6 @@ internal fun ReviewsSection(
                     }
                 }
             }
-            // Only when it adds up: a review saved a moment ago may not be in the average yet.
-            if (avg != null && m.breakdown.sumOf { it.ratings } == count) Breakdown(m.breakdown, count)
             Box(Modifier.padding(vertical = 4.px).fillMaxWidth().height(1.px).background(FsColors.OutlineVariant))
             val mine = m.mine
             Text(t(R.string.your_rating), style = FsType.CardTitle)
@@ -181,9 +188,6 @@ internal fun ReviewsSection(
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (mine != null && !mine.hidden) mine.body?.let {
-                Text("\u201C$it\u201D", style = FsType.Small.copy(color = FsColors.TextNav), maxLines = 3, overflow = TextOverflow.Ellipsis)
-            }
             FlowRow(
                 Modifier.padding(top = 4.px),
                 horizontalArrangement = Arrangement.spacedBy(FsSpacing.Sm),
@@ -212,8 +216,8 @@ internal fun ReviewsSection(
 
 /** How the ratings split over the stars, five first. */
 @Composable
-internal fun Breakdown(split: List<RatingCount>, total: Int) {
-    Column(Modifier.fillMaxWidth().testTag("breakdown"), verticalArrangement = Arrangement.spacedBy(3.px)) {
+internal fun Breakdown(split: List<RatingCount>, total: Int, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth().testTag("breakdown"), verticalArrangement = Arrangement.spacedBy(3.px)) {
         for (s in 5 downTo 1) {
             val n = split.firstOrNull { it.stars == s }?.ratings ?: 0
             val label = t(R.string.stars_of_5, s) + ": " + ratingsText(n)
