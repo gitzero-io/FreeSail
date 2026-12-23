@@ -197,28 +197,51 @@ export const FIELD_LABELS: Record<Field, string> = {
 //   - review terms (mostly brand names, which matter for listings that might
 //     impersonate a brand) are fine: "the Netflix button crashes it" is useful.
 export const NOTE_MAX = 280;
+/** Written reviews: the same rules, with more room. */
+export const REVIEW_MAX = 500;
 
 export type NoteResult =
   | { ok: true; note: string | null }
   | { ok: false; code: "note_too_long" | "note_link" | "note_blocked" | "note_adult"; message: string };
 
+export type ReviewResult =
+  | { ok: true; review: string | null }
+  | { ok: false; code: "review_too_long" | "review_link" | "review_blocked" | "review_adult"; message: string };
+
 const LINK = /\bhttps?:\/\/|\bwww\.|\b[a-z0-9-]+\.(?:com|net|org|io|app|xyz|tv|me|ly|gg|co|ru|info|biz|link|site|top|store)\b/i;
 
+type Problem = "too_long" | "link" | "blocked" | "adult";
+
+function checkText(raw: string, max: number, compiled: CompileResult): { text: string | null; problem?: Problem } {
+  const text = raw.replace(/\s+/g, " ").trim();
+  if (!text) return { text: null };
+  if ([...text].length > max) return { text, problem: "too_long" };
+  if (LINK.test(text)) return { text, problem: "link" };
+  const r = checkContent({ name: text }, compiled);
+  if (r.matches.some((m) => m.category === "block")) return { text, problem: "blocked" };
+  if (r.isAdult) return { text, problem: "adult" };
+  return { text };
+}
+
+const NOTE_MESSAGES: Record<Problem, string> = {
+  too_long: `Notes can be at most ${NOTE_MAX} characters.`,
+  link: "Notes can't contain links.",
+  blocked: "This note contains words FreeSail doesn't allow. Change it and try again.",
+  adult: "Notes are shown to everyone, so keep them family-friendly.",
+};
+const REVIEW_MESSAGES: Record<Problem, string> = {
+  too_long: `Reviews can be at most ${REVIEW_MAX} characters.`,
+  link: "Reviews can't contain links.",
+  blocked: "This review contains words FreeSail doesn't allow. Change it and try again.",
+  adult: "Reviews are shown to everyone, so keep them family-friendly.",
+};
+
 export function checkNote(raw: string, compiled: CompileResult): NoteResult {
-  const note = raw.replace(/\s+/g, " ").trim();
-  if (!note) return { ok: true, note: null };
-  if ([...note].length > NOTE_MAX) {
-    return { ok: false, code: "note_too_long", message: `Notes can be at most ${NOTE_MAX} characters.` };
-  }
-  if (LINK.test(note)) {
-    return { ok: false, code: "note_link", message: "Notes can't contain links." };
-  }
-  const r = checkContent({ name: note }, compiled);
-  if (r.matches.some((m) => m.category === "block")) {
-    return { ok: false, code: "note_blocked", message: "This note contains words FreeSail doesn't allow. Change it and try again." };
-  }
-  if (r.isAdult) {
-    return { ok: false, code: "note_adult", message: "Notes are shown to everyone, so keep them family-friendly." };
-  }
-  return { ok: true, note };
+  const { text, problem } = checkText(raw, NOTE_MAX, compiled);
+  return problem ? { ok: false, code: `note_${problem}`, message: NOTE_MESSAGES[problem] } : { ok: true, note: text };
+}
+
+export function checkReview(raw: string, compiled: CompileResult): ReviewResult {
+  const { text, problem } = checkText(raw, REVIEW_MAX, compiled);
+  return problem ? { ok: false, code: `review_${problem}`, message: REVIEW_MESSAGES[problem] } : { ok: true, review: text };
 }
