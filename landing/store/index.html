@@ -226,6 +226,28 @@
   .s-live { background:var(--fs-success-container); color:var(--fs-success); } .s-review { background:var(--fs-warning-container); color:var(--fs-warning); }
   .s-rejected, .s-removed { background:var(--fs-error-container); color:var(--fs-error); }
 
+  /* How your apps are doing: a card per app, with new devices per day. */
+  .mystat { margin-top:16px; padding:22px; border-radius:var(--r-lg); background:var(--fs-surface-1); }
+  .mystat .who { display:grid; grid-template-columns:50px minmax(0,1fr) auto; gap:16px; align-items:center; }
+  .mystat .who b { display:block; font-size:16px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .mystat .who span.since { font-size:13px; color:var(--fs-text-2); }
+  .mystat dl { display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); gap:16px; margin:20px 0 0; }
+  .mystat dt { font-size:13px; color:var(--fs-text-2); } .mystat dd { margin:2px 0 0; font-size:22px; font-weight:600; }
+  .mystat dd small { display:block; font-size:12.5px; font-weight:400; color:var(--fs-text-2); }
+  .days { position:relative; margin-top:22px; }
+  .days .cap { display:flex; justify-content:space-between; gap:12px; font-size:12.5px; color:var(--fs-text-2); font-variant-numeric:tabular-nums; }
+  .days .plot { display:flex; height:110px; margin:6px 0; border-top:1px solid var(--md-sys-color-outline-variant); border-bottom:1px solid var(--md-sys-color-outline); }
+  .days .day { flex:1 1 0; min-width:0; display:flex; align-items:flex-end; justify-content:center; padding:0 1px; }
+  .days .day i { display:block; width:100%; max-width:24px; background:var(--fs-primary); border-radius:4px 4px 0 0; }
+  .days.many .day { padding:0 .5px; } .days.many .day i { border-radius:2px 2px 0 0; }
+  .days .day:hover { background:var(--fs-surface-2); }
+  .days .tip { position:absolute; top:26px; transform:translateX(-50%); padding:6px 10px; border-radius:var(--r-sm); background:var(--md-sys-color-surface-container-highest); font-size:13px; white-space:nowrap; pointer-events:none; }
+  .mystat details { margin-top:12px; font-size:13px; color:var(--fs-text-2); } .mystat summary { cursor:pointer; }
+  .mystat .tbl { max-height:240px; overflow:auto; margin-top:8px; } .mystat table { border-collapse:collapse; font-variant-numeric:tabular-nums; }
+  .mystat th, .mystat td { padding:4px 24px 4px 0; text-align:left; font-weight:400; }
+  @media (max-width: 900px) { .mystat dl { grid-template-columns:repeat(3, minmax(0,1fr)); } }
+  @media (max-width: 560px) { .mystat { padding:16px; } .mystat dl { grid-template-columns:repeat(2, minmax(0,1fr)); } }
+
   /* ---- Placeholders while a page loads: the shape of what's coming. */
   .sk-hero { height:400px; border-radius:var(--r-2xl); }
   .state m3e-loading-indicator { margin-bottom:8px; }
@@ -841,6 +863,71 @@ function rejectionText(list) {
     return /^[a-z_]+$/.test(r) ? "" : r;
   }).filter(Boolean).join(" ");
 }
+// ---- How your apps are doing (my_app_stats: only your own live apps, only totals; decision 0016).
+var SPANS = [[7, "7 days"], [30, "30 days"], [90, "90 days"]], span = 30;
+function dayName(d) { return new Date(d + "T00:00:00Z").toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" }); }
+function devicesText(n) { return n === 1 ? "1 new device" : count(n) + " new devices"; }
+function dayChart(days) {
+  var max = Math.max.apply(null, days.map(function (d) { return d.devices; }));
+  var tip = h("div", { class: "tip", hidden: "" }), box;
+  function show(d, col) {
+    tip.textContent = dayName(d.day) + ": " + devicesText(d.devices); tip.hidden = false;
+    var half = tip.offsetWidth / 2, x = col.offsetLeft + col.offsetWidth / 2;
+    tip.style.left = Math.max(half, Math.min(box.clientWidth - half, x)) + "px";
+  }
+  var plot = h("div", { class: "plot", role: "img", "aria-label": "New devices per day, at most " + max + " in a day. The numbers are in the table below.",
+    onpointerleave: function () { tip.hidden = true; } }, days.map(function (d) {
+      var col = h("div", { class: "day", onpointerenter: function () { show(d, col); }, onpointerdown: function () { show(d, col); } },
+        d.devices ? h("i", { style: "height:" + Math.max(3, 100 * d.devices / max) + "%" }) : null);
+      return col;
+    }));
+  box = h("div", { class: "days" + (days.length > 30 ? " many" : "") },
+    h("div", { class: "cap" }, h("span", { text: "New devices per day" }), max ? h("span", { text: "Highest: " + count(max) }) : null),
+    plot, h("div", { class: "cap" }, h("span", { text: dayName(days[0].day) }), h("span", { text: "Today" })), tip);
+  return box;
+}
+function statCard(a) {
+  function num(label, value, note) { return h("div", null, h("dt", { text: label }), h("dd", null, value, note ? h("small", { text: note }) : null)); }
+  var diff = a.prev_devices == null ? null : a.new_devices - a.prev_devices;
+  var change = diff == null ? "" : diff === 0 ? "same as the " + span + " days before" : count(Math.abs(diff)) + (diff > 0 ? " more" : " fewer") + " than the " + span + " days before";
+  return h("section", { class: "mystat", "aria-label": a.name },
+    h("div", { class: "who" }, appIcon(a.icon_url, a.name),
+      h("div", { style: "min-width:0" }, h("b", { text: a.name }), h("span", { class: "since", text: "Listed " + ago(a.listed_at) })),
+      btn("text", "View", { href: "#/app/" + a.short_code, label: "View " + a.name })),
+    h("dl", null, num("New devices", count(a.new_devices), change), num("All devices", count(a.devices), "since it was listed"),
+      num("Updates", count(a.updates), "and reinstalls"), num("Favorites", count(a.favorites)),
+      num("Rating", a.rating_count ? Number(a.rating_avg).toFixed(1) : "None yet", a.rating_count ? "from " + count(a.rating_count) : ""),
+      num("Shares", count(a.shares))),
+    a.new_devices ? dayChart(a.daily) : h("p", { class: "quiet", text: "No new devices in the last " + span + " days." }),
+    a.new_devices ? h("details", null, h("summary", { text: "Show as a table" }), h("div", { class: "tbl" }, h("table", null,
+      h("tr", null, h("th", { scope: "col", text: "Day (UTC)" }), h("th", { scope: "col", text: "New devices" })),
+      a.daily.slice().reverse().map(function (d) { return h("tr", null, h("td", { text: dayName(d.day) }), h("td", { text: count(d.devices) })); })))) : null);
+}
+// Fills its box once the numbers are in. If they can't be had, My posts works without them.
+function myStats() {
+  var box = h("div"), cards = h("div"), ask = 0;
+  function load() {
+    var mineNow = ++ask; cards.setAttribute("aria-busy", "true");
+    return rest("/rest/v1/rpc/my_app_stats", { p_days: span }, true).then(function (list) {
+      if (mineNow !== ask) return;
+      cards.textContent = ""; cards.removeAttribute("aria-busy");
+      list.forEach(function (a) { cards.appendChild(statCard(a)); });
+      return list.length;
+    });
+  }
+  load().then(function (some) {
+    if (!some) return;
+    box.appendChild(h("div", { class: "section", style: "flex-wrap:wrap" }, h("h2", null, ic("trend"), "How your apps are doing"),
+      h("m3e-segmented-button", { class: "periods", "hide-selection-indicator": "", "aria-label": "Period", onchange: function () {
+        var on = Array.prototype.filter.call(this.children, function (s) { return s.checked; })[0];
+        if (on && +on.value !== span) { span = +on.value; load().catch(function () { cards.textContent = ""; cards.appendChild(failed(route)); }); } } },
+        SPANS.map(function (p) { return h("m3e-button-segment", { value: p[0], checked: p[0] === span ? "" : null, text: p[1] }); }))));
+    box.appendChild(cards);
+    box.appendChild(h("p", { class: "quiet", style: "font-size:13px", text: "Only you see this. A device counts once per app, on the day it first installed it with FreeSail. Installs from elsewhere aren't counted." }));
+  }).catch(function () {});
+  return box;
+}
+
 function mine(n) {
   if (!FS.user()) {
     var signBtn = btn("filled", "Sign in with GitHub", { onclick: function () { signBtn.loading = true; FS.signIn(); } });
@@ -863,7 +950,7 @@ function mine(n) {
         h("span", { class: "status s-" + st, text: STATUS[st] || st })];
       return st === "live" && a.short_code ? ink(h("a", { class: "post", href: "#/app/" + a.short_code }, inner)) : h("div", { class: "post" }, inner);
     })) : state("⛵", "Nothing posted yet", "You haven't posted anything from the web yet.", [btn("filled", "Post an app", { href: "../post/" })]);
-    put(n, h("div", null, head, body));
+    put(n, h("div", null, head, rows.length ? myStats() : null, rows.length ? h("div", { class: "section" }, h("h2", { text: "Posts" })) : null, body));
   }).catch(function () { put(n, h("div", null, head, failed(route))); });
 }
 
