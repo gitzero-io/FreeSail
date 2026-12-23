@@ -6,22 +6,22 @@
 <meta name="referrer" content="no-referrer">
 <!-- share-meta -->
 <title>F-Droid on FreeSail</title>
-<meta name="description" content="The long-running catalog of free and open-source Android apps. Browse, install and update apps without an account. ♥ 0 likes. Install it on your Android TV or Google TV with code 56217.">
+<meta name="description" content="The long-running catalog of free and open-source Android apps. Browse, install and update apps without an account. ♥ 0 favorites. Install it on your Android TV or Google TV with code 56217.">
 <link rel="canonical" href="https://gitzero-io.github.io/FreeSail/a/56217/">
 <meta name="theme-color" content="#3D9BFF">
 <meta property="og:site_name" content="FreeSail">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://gitzero-io.github.io/FreeSail/a/56217/">
 <meta property="og:title" content="F-Droid on FreeSail">
-<meta property="og:description" content="The long-running catalog of free and open-source Android apps. Browse, install and update apps without an account. ♥ 0 likes. Install it on your Android TV or Google TV with code 56217.">
-<meta property="og:image" content="https://gitzero-io.github.io/FreeSail/a/56217/card.jpg?v=ae0dde769d">
+<meta property="og:description" content="The long-running catalog of free and open-source Android apps. Browse, install and update apps without an account. ♥ 0 favorites. Install it on your Android TV or Google TV with code 56217.">
+<meta property="og:image" content="https://gitzero-io.github.io/FreeSail/a/56217/card.jpg?v=d2c1abfd09">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="F-Droid on FreeSail">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="F-Droid on FreeSail">
-<meta name="twitter:description" content="The long-running catalog of free and open-source Android apps. Browse, install and update apps without an account. ♥ 0 likes. Install it on your Android TV or Google TV with code 56217.">
-<meta name="twitter:image" content="https://gitzero-io.github.io/FreeSail/a/56217/card.jpg?v=ae0dde769d">
+<meta name="twitter:description" content="The long-running catalog of free and open-source Android apps. Browse, install and update apps without an account. ♥ 0 favorites. Install it on your Android TV or Google TV with code 56217.">
+<meta name="twitter:image" content="https://gitzero-io.github.io/FreeSail/a/56217/card.jpg?v=d2c1abfd09">
 <base href="../">
 <!-- /share-meta -->
 <!-- Each live app also has a copy of this page at a/<code>/ with its own preview
@@ -40,7 +40,7 @@
   .app h1 { margin:0; font-size:24px; line-height:1.15; letter-spacing:-.02em; word-break:break-word; }
   .app span { font-size:14px; color:var(--fs-text-2); }
   .stats { display:flex; gap:16px; flex-wrap:wrap; margin-top:14px; font-size:15px; font-weight:600; }
-  .likes { color:var(--fs-primary); } .working { color:var(--fs-success); } .broken { color:var(--fs-error); } .quiet { color:var(--fs-text-3); font-weight:400; }
+  .likes { color:var(--fs-primary); } .rating { color:#FFC857; } .quiet { color:var(--fs-text-3); font-weight:400; }
   .desc { margin:12px 0 0; color:var(--fs-text-2); white-space:pre-wrap; word-break:break-word; }
   .tags { display:flex; gap:6px; flex-wrap:wrap; margin-top:12px; }
   .tags span { display:inline-flex; align-items:center; height:24px; padding:0 10px; border-radius:var(--r-full); font-size:12px; font-weight:600; background:var(--fs-primary-container); color:var(--fs-on-primary-container); }
@@ -153,10 +153,10 @@ function render(a) {
   $("icon").src = img(a.icon_url) || "../sails.png";
   $("name").textContent = a.name;
   $("dev").textContent = a.developer_name ? "By " + a.developer_name : "";
-  $("likes").textContent = "♥ " + count(a.like_count || 0) + " likes";
+  $("likes").textContent = "♥ " + count(a.like_count || 0) + (a.like_count === 1 ? " favorite" : " favorites");
   var w = $("work");
-  if (a.working_pct == null) { w.textContent = "Not enough reports yet"; w.className = "quiet"; }
-  else { var p = Math.round(a.working_pct); w.textContent = "● " + p + "% working"; w.className = p >= 50 ? "working" : "broken"; }
+  if (a.rating_avg == null) { w.textContent = "No ratings yet"; w.className = "quiet"; }
+  else { w.textContent = "★ " + Number(a.rating_avg).toFixed(1) + " (" + count(a.rating_count) + ")"; w.className = "rating"; }
   $("desc").textContent = a.description || "";
   (a.tags || []).slice(0, 3).forEach(function (t) { var s = document.createElement("span"); s.textContent = t; $("tags").appendChild(s); });
   (a.preview_urls || []).map(img).filter(Boolean).slice(0, 6).forEach(function (u) {
@@ -185,7 +185,7 @@ if (!navigator.share) $("share").hidden = true;
   rest("/rest/v1/rpc/lookup_code", { p_code: CODE }).then(function (hits) {
     var hit = hits && hits[0];
     if (!hit || hit.kind !== "app") throw new Error("not found");
-    var sel = "name,developer_name,description,icon_url,cover_url,preview_urls,like_count,working_pct,tags";
+    var sel = "name,developer_name,description,icon_url,cover_url,preview_urls,like_count,rating_avg,rating_count,tags";
     return rest("/rest/v1/apps?select=" + sel + "&id=eq." + encodeURIComponent(hit.id));
   }).then(function (rows) {
     if (!rows || !rows[0]) throw new Error("not found");
