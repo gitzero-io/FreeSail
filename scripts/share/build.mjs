@@ -47,7 +47,7 @@ function count(n) { return n >= 10000 ? Math.round(n / 1000) + "k" : n >= 1000 ?
 async function liveApps() {
   const apps = [];
   for (let from = 0; ; from += 1000) {
-    const r = await fetch(`${API}/rest/v1/apps?select=short_code,name,developer_name,description,icon_url,cover_url,like_count,working_pct&status=eq.live&order=short_code`,
+    const r = await fetch(`${API}/rest/v1/apps?select=short_code,name,developer_name,description,icon_url,cover_url,like_count,rating_avg,rating_count&status=eq.live&order=short_code`,
       { headers: { apikey: KEY, authorization: `Bearer ${KEY}`, range: `${from}-${from + 999}` } });
     if (!r.ok) throw new Error(`apps: HTTP ${r.status}`);
     const page = await r.json();
@@ -59,7 +59,7 @@ async function liveApps() {
 function page(a, card, hash) {
   const url = `${PUBLIC}a/${a.code}/`;
   const title = `${a.name} on FreeSail`;
-  const stats = `♥ ${count(a.likes)} ${a.likes === 1 ? "like" : "likes"}` + (a.pct == null ? "" : ` · ${Math.floor(a.pct)}% working`);
+  const stats = `♥ ${count(a.likes)} ${a.likes === 1 ? "favorite" : "favorites"}` + (a.rating == null ? "" : ` · ★ ${a.rating} (${count(a.ratings)})`);
   const desc = oneLine(`${a.description ? oneLine(a.description, 160) + " " : ""}${stats}. Install it on your Android TV or Google TV with code ${a.code}.`, 300);
   const meta = [
     `<title>${esc(title)}</title>`,
@@ -127,7 +127,7 @@ const manifestFile = join(outDir, "share-pages.json");
 const before = existsSync(manifestFile) ? JSON.parse(readFileSync(manifestFile, "utf8")) : {};
 const apps = (await liveApps()).map((r) => ({
   code: r.short_code, name: oneLine(r.name, 80), developer: oneLine(r.developer_name, 60), description: oneLine(r.description, 240),
-  icon: img(r.icon_url), cover: img(r.cover_url), likes: r.like_count || 0, pct: r.working_pct == null ? null : Number(r.working_pct),
+  icon: img(r.icon_url), cover: img(r.cover_url), likes: r.like_count || 0, rating: r.rating_avg == null ? null : Number(r.rating_avg).toFixed(1), ratings: r.rating_count || 0,
 }));
 if (!apps.length) throw new Error("no live apps returned; refusing to remove every page");
 const after = {};
@@ -135,7 +135,7 @@ let made = 0, browser;
 try {
   for (const a of apps) {
     // What the preview shows; likes are rounded as shown, so small changes don't remake the card.
-    const hash = sha(JSON.stringify([version, a.name, a.developer, a.description, a.icon, a.cover, count(a.likes), a.pct == null ? null : Math.floor(a.pct)]));
+    const hash = sha(JSON.stringify([version, a.name, a.developer, a.description, a.icon, a.cover, count(a.likes), a.rating, count(a.ratings)]));
     after[a.code] = hash;
     const dir = join(outDir, a.code);
     if (before[a.code] === hash && existsSync(join(dir, "card.jpg")) && existsSync(join(dir, "index.html"))) continue;

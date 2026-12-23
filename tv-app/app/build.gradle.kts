@@ -49,8 +49,8 @@ android {
         minSdk = 24 // Required by Material 3 1.5.0 and Play automatic protection
         targetSdk = 37
         // -Pfreesail.versionCode=N overrides, only for testing self-updates locally.
-        versionCode = (findProperty("freesail.versionCode") as String?)?.toInt() ?: 14
-        versionName = "0.9.0"
+        versionCode = (findProperty("freesail.versionCode") as String?)?.toInt() ?: 15
+        versionName = "0.10.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "SUPABASE_URL", "\"${prop("freesail.supabaseUrl", "http://10.0.2.2:54321")}\"")

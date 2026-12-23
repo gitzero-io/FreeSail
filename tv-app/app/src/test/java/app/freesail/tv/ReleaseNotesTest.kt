@@ -37,7 +37,7 @@ class ReleaseNotesTest {
             Thanks &amp; enjoy
             **Full Changelog**: https://github.com/a/b/compare/v1...v2
         """.trimIndent()
-        assertEquals("What's Changed\n• Faster start by @sam\n• Fixed play_pause (#13)\n| a | b |\n\nThanks & enjoy", plainNotes(md))
+        assertEquals("What's Changed\n• Faster start by @sam\n• Fixed play_pause (#13)\n\nThanks & enjoy", plainNotes(md))
         assertEquals("", plainNotes("**Full Changelog**: https://github.com/a/b/compare/v1...v2"))
         assertEquals(4001, plainNotes("a".repeat(9000)).length)
     }

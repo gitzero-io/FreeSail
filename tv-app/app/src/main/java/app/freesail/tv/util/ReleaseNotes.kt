@@ -38,7 +38,8 @@ fun plainNotes(markdown: String): String {
         .replace(Regex("</?[a-zA-Z][^>]*>"), GONE)
     val lines = text.lines().mapNotNull { raw ->
         if (raw.contains("Full Changelog", ignoreCase = true) || raw.trim().startsWith("```")) return@mapNotNull null
-        if (Regex("^\\s*([-*_]\\s*){3,}$").matches(raw) || Regex("^[\\s|:-]*\\|[\\s|:-]*$").matches(raw)) return@mapNotNull null
+        if (Regex("^\\s*([-*_]\\s*){3,}$").matches(raw)) return@mapNotNull null
+        if (raw.trimStart().startsWith("|")) return@mapNotNull null // a table: usually files and links, and unreadable without its columns
         val hadText = raw.isNotBlank()
         val line = raw.replace(GONE, "")
             .replace(Regex("(\\s+(in|at|by))?\\s*https?://\\S+"), "")

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <title>FreeSail store: apps for Android TV and Google TV</title>
-<meta name="description" content="Find apps for Android TV and Google TV, see what works, and post your own. Install them on your TV with FreeSail.">
+<meta name="description" content="Find apps for Android TV and Google TV, see how people rate them, and post your own. Install them on your TV with FreeSail.">
 <meta property="og:title" content="FreeSail store">
 <meta property="og:description" content="Community apps for Android TV and Google TV. Find one here, install it on your TV with a short code.">
 <meta property="og:image" content="https://gitzero-io.github.io/FreeSail/og.jpg">
@@ -131,10 +131,14 @@
   .dev { color:var(--fs-text-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .likes { display:inline-flex; align-items:center; gap:5px; color:var(--fs-primary); font-weight:600; font-variant-numeric:tabular-nums; }
   .good { color:var(--fs-success); } .bad { color:var(--fs-error); } .quiet { color:var(--fs-text-3); font-weight:400; }
-  .works { display:inline-flex; align-items:center; gap:6px; height:32px; padding:0 13px; border-radius:var(--r-full); font-size:14px; font-weight:600; white-space:nowrap; background:var(--fs-success-container); color:var(--fs-success); }
-  .works.bad { background:var(--fs-error-container); color:var(--fs-error); }
-  .banner-art .works { position:absolute; top:10px; right:10px; height:27px; padding:0 10px; font-size:13px; font-weight:700; }
-  .slide .works { margin-top:16px; }
+  .rate { display:inline-flex; align-items:center; gap:5px; font-size:14px; color:var(--fs-text-3); white-space:nowrap; font-variant-numeric:tabular-nums; } .rate b { color:var(--fs-text); font-weight:700; }
+  .rate m3e-icon, .stars { color:#FFC857; } .stars { letter-spacing:2px; }
+  .slide .rate, .apphero .rate { margin-top:12px; font-size:16px; }
+  .score { display:flex; align-items:center; gap:20px; margin-top:6px; } .score .avg { font:700 48px/1 var(--font-display); }
+  .report.rev { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 10px; } .report.rev[hidden] { display:none; } .report.rev .when { margin-left:auto; } .report.rev p { flex-basis:100%; margin:0; padding:0; }
+  .notes { max-height:15em; overflow:hidden; } .notes.open { max-height:none; } .box dd a { color:var(--fs-primary); }
+  .split5 { flex:1; display:grid; gap:4px; } .split5 > div { display:flex; align-items:center; gap:10px; font-size:13px; color:var(--fs-text-3); } .split5 span { width:9px; }
+  .split5 i { flex:1; height:7px; border-radius:var(--r-full); background:var(--fs-surface-4); overflow:hidden; } .split5 b { display:block; height:100%; border-radius:var(--r-full); background:#FFC857; }
   .cats { display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:16px 22px; }
   .cat { display:flex; flex-direction:column; justify-content:space-between; gap:20px; min-height:124px; padding:18px; border-radius:var(--r-xl); background:var(--fs-surface-1); text-decoration:none; }
   .round { display:grid; place-items:center; width:40px; height:40px; border-radius:50%; background:var(--fs-primary-container); color:var(--fs-on-primary-container); }
@@ -205,9 +209,6 @@
   .code:hover { background:var(--fs-surface-2); }
   .box dl { display:grid; grid-template-columns:auto 1fr; gap:10px 18px; margin:0; font-size:14.5px; }
   .box dt { color:var(--fs-text-3); } .box dd { margin:0; word-break:break-all; }
-  .bar { display:flex; height:9px; border-radius:var(--r-full); background:var(--fs-surface-4); overflow:hidden; margin-top:10px; }
-  .bar i { display:block; height:100%; width:0; background:var(--fs-success); transition:width 700ms var(--ease-in); }
-  .bar::after { content:""; flex:1; background:var(--fs-error); }
   .report { display:grid; grid-template-columns:20px minmax(0,1fr) auto; gap:2px 10px; margin-top:14px; font-size:14.5px; }
   .report .ic { --m3e-icon-size:20px; margin-top:1px; }
   .report .when, .report .on { color:var(--fs-text-3); font-size:13px; } .report .on, .report p { grid-column:2 / -1; }
@@ -262,12 +263,11 @@
     .right .post-btn { --m3e-button-small-leading-space:12px; --m3e-button-small-trailing-space:12px; } .right .post-btn span { display:none; }
     .tvnote p { width:auto; flex-wrap:wrap; gap:2px 8px; } .tvnote .ic { display:none; }
     .grid { grid-template-columns:repeat(2, minmax(0,1fr)); gap:20px 12px; } .card .banner-art { border-radius:18px; } .card b { font-size:14.5px; } .card .line { font-size:13px; }
-    .banner-art .works { top:7px; right:7px; height:23px; padding:0 8px; font-size:12px; }
     .cats { grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; } .cat { min-height:112px; padding:14px; } .cat b { font-size:15px; }
     .slide .lead { font-size:16px; } .acts { margin-top:20px; gap:10px; }
     .chips { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; margin-left:-16px; margin-right:-16px; padding:2px 16px; } .chips::-webkit-scrollbar { display:none; } .chips .chip { flex:none; }
     .rowl { grid-template-columns:34px 46px minmax(0,1fr) auto; gap:12px; padding:12px 14px; } .rowl .appicon { --size:46px; } .rowl .rank { font-size:24px; }
-    .rowl .state-cell { grid-column:3; grid-row:2; margin-top:-8px; } .rowl .state-cell .works { height:24px; padding:0 9px; font-size:12px; } .rowl .state-cell.empty { display:none; }
+    .rowl .state-cell { grid-column:3; grid-row:2; margin-top:-8px; } .rowl .state-cell.empty { display:none; }
     .head { align-items:stretch; } .periods { width:100%; --m3e-segmented-button-font-size:13px; }
     .apphero { padding:18px 20px 24px; } .apphero > .appicon { --size:150px; right:-30px; }
     .cards { grid-template-columns:minmax(0,1fr); gap:14px; } .box { padding:20px; } .box.wide { margin-top:14px; }
@@ -345,7 +345,7 @@ function inCat(a, label) {
   return (a.tags || []).some(function (t) { return keys.indexOf(tagKey(t)) >= 0; });
 }
 var DOWNLOADER = "4644450";
-var APP_COLS = "id,short_code,name,description,developer_name,icon_url,cover_url,like_count,working_pct,tags";
+var APP_COLS = "id,short_code,name,description,developer_name,icon_url,cover_url,like_count,rating_avg,rating_count,tags";
 
 // ---- Small helpers. Everything from the database goes in as text, never HTML.
 function h(tag, attrs) {
@@ -444,13 +444,14 @@ function permissionSummary(perms) {
   if (!s.length) return lead + "No access to your files, microphone, camera or location.";
   return lead + "Can " + (s.length === 1 ? s[0] : s.slice(0, -1).join(", ") + " and " + s[s.length - 1]) + ".";
 }
-// Green means it works for most people, red that it doesn't: the same line as the TV app.
-function works(pct) { return pct >= 50; }
-function worksChip(pct, short) {
-  if (pct == null) return null;
-  return h("span", { class: "works" + (works(pct) ? "" : " bad") }, ic(works(pct) ? "check" : "broken"), Math.floor(pct) + (short ? "%" : "% working"));
+// "★ 4.5 (12)": the average and how many reviews it comes from. Nothing while nobody has rated the app.
+function rating(a) {
+  if (a.rating_avg == null) return null;
+  var avg = Number(a.rating_avg).toFixed(1);
+  return h("span", { class: "rate" }, ic("star"), h("b", { "aria-label": avg + " out of 5 stars, " + many(a.rating_count, "rating"), text: avg }),
+    h("span", { "aria-hidden": "true", text: "(" + count(a.rating_count) + ")" }));
 }
-function likes(n, delta) { return h("span", { class: "likes" }, ic("heart"), h("span", { class: "n", "aria-label": count(n) + (n === 1 ? " like" : " likes"), text: (delta ? "+" : "") + count(n) })); }
+function many(n, one) { return count(n) + " " + one + (n === 1 ? "" : "s"); }
 function shareButton(a, cls) {
   var url = new URL("../a/" + a.short_code + "/", location.href).href;   // the app's page with its rich link preview
   return btn(cls === "ghost" ? "outlined" : "tonal", "Share", { icon: "share", onclick: function () {
@@ -459,11 +460,49 @@ function shareButton(a, cls) {
   } });
 }
 function copyCode(a) { if (navigator.clipboard) navigator.clipboard.writeText(a.short_code).then(function () { FSUI.toast("Code copied"); }); }
-// Fills a working/broken bar once it's on screen.
-function splitBar(pct) {
-  var fill = h("i");
-  requestAnimationFrame(function () { requestAnimationFrame(function () { fill.style.width = pct + "%"; }); });
-  return h("div", { class: "bar", role: "img", "aria-label": Math.floor(pct) + "% of reports say it works" }, fill);
+// The TV app's Top rated row (util/Ratings.kt, topRated): every app starts from 5 made-up reviews of 3.5 stars.
+function topRated(apps) {
+  function score(a) { return (a.rating_avg * a.rating_count + 3.5 * 5) / (a.rating_count + 5); }
+  var list = apps.filter(function (a) { return a.rating_count > 0 && a.rating_avg >= 3.5; }).sort(function (a, b) {
+    return score(b) - score(a) || b.rating_count - a.rating_count || b.like_count - a.like_count || a.name.localeCompare(b.name); });
+  return list.length < 3 ? [] : list.slice(0, 8);
+}
+// Release notes as plain words, by the TV app's rules (util/ReleaseNotes.kt, plainNotes).
+function plainNotes(md) {
+  var GONE = "\u0000";
+  return md.replace(/\r\n/g, "\n").replace(/<!--[\s\S]*?-->/g, GONE).replace(/!\[[^\]]*\]\([^)]*\)/g, GONE).replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/<https?:\/\/[^>]*>/g, GONE).replace(/<\/?[a-zA-Z][^>]*>/g, GONE).split("\n").map(function (raw) {
+      if (/full changelog/i.test(raw) || /^\s*(```|\|)/.test(raw) || /^\s*([-*_]\s*){3,}$/.test(raw)) return null;
+      var line = raw.split(GONE).join("").replace(/(\s+(in|at|by))?\s*https?:\/\/\S+/g, "").replace(/^\s*#{1,6}\s*/, "").replace(/^\s*>\s?/, "")
+        .replace(/^(\s*)[-*+]\s+/, "$1• ").replace(/\*\*|__|`/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/\s+$/, "");
+      var bare = line.trim().replace(/:+$/, "");
+      return raw.trim() && (!bare || bare === "•") ? null : line;
+    }).filter(function (l) { return l !== null; }).join("\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, 4000);
+}
+// The project and release behind a GitHub file link; null for any other link.
+function githubRelease(url) {
+  var m = /^https:\/\/github\.com\/([^\/]+)\/([^\/]+)\/releases\/download\/([^\/]+)\/[^\/]+$/.exec(url || "");
+  return m && { page: "github.com/" + m[1] + "/" + m[2], api: "https://api.github.com/repos/" + m[1] + "/" + m[2] + "/releases/tags/" + m[3] };
+}
+// Fills [box] with what the developer wrote about this version. No notes, or no answer: it stays hidden.
+function whatsNew(box, v) {
+  var g = githubRelease(v.apk_url);
+  if (!g) return;
+  fetch(g.api, { headers: { accept: "application/vnd.github+json" } }).then(function (r) { return r.ok ? r.json() : null; }).then(function (rel) {
+    var text = rel && plainNotes(rel.body || "");
+    if (!text) return;
+    box.appendChild(h("h2", null, ic("star"), "What's new", h("span", { class: "end quiet", text: [v.version_name ? "v" + v.version_name.replace(/^v/i, "") : "", rel.published_at ? ago(rel.published_at) : ""].filter(Boolean).join(" · ") })));
+    var p = h("p", { class: "desc notes", text: text }); box.appendChild(p); box.hidden = false;
+    if (p.scrollHeight > p.clientHeight + 4) box.appendChild(btn("text", "Read more", { cls: "all", onclick: function () { p.classList.add("open"); this.remove(); } }));
+  }).catch(function () {});
+}
+var SCAN = { clean: ["Scanned clean", "good"], pending: ["Malware scan in progress", "quiet"], unknown: ["A few scanners objected; a person reviewed it", "quiet"], flagged: ["Flagged by malware scanners", "bad"] };
+// How the ratings split over the stars, five first.
+function breakdown(split, total) {
+  return h("div", { class: "split5" }, [5, 4, 3, 2, 1].map(function (s) {
+    var n = split.filter(function (x) { return x.stars === s; }).map(function (x) { return x.ratings; })[0] || 0;
+    return h("div", { "aria-label": many(s, "star") + ": " + many(n, "rating") }, h("span", { text: s }), h("i", null, h("b", { style: "width:" + (total ? 100 * n / total : 0) + "%" })));
+  }));
 }
 
 // ---- Requests. Signed in, they carry the GitHub session; otherwise the public key.
@@ -483,15 +522,14 @@ function loadAll() {
 }
 
 // ---- Shared pieces
-function tile(a, week) {
-  var b = bannerArt(a), chip = worksChip(a.working_pct, true);
-  if (chip) b.appendChild(chip);
+function tile(a) {
+  var b = bannerArt(a);
   b.appendChild(h("m3e-state-layer")); b.appendChild(h("m3e-ripple"));
   return h("a", { class: "card", href: "#/app/" + a.short_code }, b,
     h("div", { class: "text" }, h("b", { text: a.name }),
-      h("div", { class: "line" }, h("span", { class: "dev", text: a.developer_name || "" }), likes(week ? a.period_likes : a.like_count, week))));
+      h("div", { class: "line" }, h("span", { class: "dev", text: a.developer_name || "" }), rating(a))));
 }
-function grid(list, week) { return h("div", { class: "grid" }, list.map(function (a) { return tile(a, week); })); }
+function grid(list) { return h("div", { class: "grid" }, list.map(tile)); }
 function section(icon, title, href, more) {
   return h("div", { class: "section" }, h("h2", null, ic(icon), title), href ? btn("text", more, { href: href, trailing: "forward" }) : null);
 }
@@ -526,7 +564,7 @@ function put(n, el) {
 
 // ---- Pages
 // The glow behind a banner takes the artwork's main colour, as on the TV. Greys, red and green
-// are skipped (red and green mean broken and working), and then the app's own tint stays.
+// are skipped (red and green are for errors and success), and then the app's own tint stays.
 function ambient(src, done) {
   if (!src) return;
   var im = new Image(); im.crossOrigin = "anonymous";
@@ -561,10 +599,9 @@ function carousel(list, week) {
         h("p", { class: "eyebrow" }, ic("star"), "#" + a.rank + (week ? " this week" : " all time")),
         h("h2", { class: "name" + (a.name.length > 18 ? " long" : ""), text: a.name }),
         h("p", { class: "lead", text: a.description || a.developer_name || "" }),
-        worksChip(a.working_pct),
+        rating(a),
         h("div", { class: "acts" },
           btn("filled", "See the app", { href: "#/app/" + a.short_code, label: "See " + a.name, icon: "info", size: "medium" }),
-          h("span", { class: "stat" }, ic("heart"), h("span", { "aria-label": count(a.like_count) + " likes", text: count(a.like_count) })),
           h("span", { class: "plain" }, ic("code"), h("b", { "aria-label": "Code " + a.short_code, text: a.short_code })))),
       h("a", { class: "art-wrap", href: "#/app/" + a.short_code, tabindex: "-1", "aria-hidden": "true" }, bannerArt(a, i === 0), img(a.cover_url) ? appIcon(a.icon_url, a.name, i === 0) : null));
     ambient(img(a.cover_url) || img(a.icon_url), function (rgb) { el.style.setProperty("--amb", rgb); });
@@ -603,11 +640,15 @@ function home(n) {
     rest("/rest/v1/rpc/leaderboard", { p_period: "week", p_limit: 8 }),
     rest("/rest/v1/rpc/leaderboard", { p_period: "all", p_limit: 8 }),
     loadAll(),
+    rest("/rest/v1/rpc/community_picks", { p_limit: 20 }).catch(function () { return []; }),
   ]).then(function (r) {
     var week = r[0].filter(function (x) { return x.period_likes > 0; });
     var top = week.length ? week : r[1], timed = !!week.length;
     var fresh = r[2].slice().sort(function (a, b) { return Date.parse(b.listed_at || 0) - Date.parse(a.listed_at || 0); }).slice(0, 8);
     if (!top[0]) { put(n, state("⛵", "No apps yet", "Be the first to post one.", [btn("filled", "Post an app", { href: "../post/" })])); return; }
+    // The same rows as on the TV: picks leave out the apps already above, and a row needs three apps.
+    var rated = topRated(r[2]), above = rated.concat(top.slice(0, 8)).map(function (a) { return a.short_code; });
+    var picks = r[3].filter(function (a) { return above.indexOf(a.short_code) < 0; }).slice(0, 8);
     var featured = top.slice(0, 5).map(function (x) {
       var full = r[2].filter(function (a) { return a.short_code === x.short_code; })[0];
       return Object.assign({}, x, { description: full && full.description });
@@ -615,8 +656,10 @@ function home(n) {
     var cats = CATS.map(function (c) { return [c, r[2].filter(function (a) { return inCat(a, c[0]); }).length]; }).filter(function (c) { return c[1]; });
     put(n, h("div", null, h("h1", { class: "sr", text: "FreeSail store" }),
       carousel(featured, timed),
-      section("trend", timed ? "Most liked this week" : "Most liked", "#/top/" + (timed ? "week" : "all"), "Charts"),
-      grid(top.slice(0, 8), timed),
+      rated.length ? [section("star", "Top rated"), grid(rated)] : null,
+      section("trend", timed ? "Top favorites this week" : "Top favorites", "#/top/" + (timed ? "week" : "all"), "Charts"),
+      grid(top.slice(0, 8)),
+      picks.length >= 3 ? [section("verified", "Community picks"), grid(picks)] : null,
       section("category", "Categories"),
       h("div", { class: "cats" }, cats.map(function (c) {
         return ink(h("a", { class: "cat", href: "#/browse?" + new URLSearchParams({ cat: c[0][0] }) }, h("span", { class: "round" }, ic(c[0][2])),
@@ -630,7 +673,7 @@ var PERIODS = [["week", "This week"], ["month", "This month"], ["all", "All time
 function leaderboard(n, period) {
   if (!PERIODS.some(function (p) { return p[0] === period; })) period = "week";
   var head = h("div", { class: "head" },
-    h("div", null, h("h1", { class: "page" }, ic("chart"), "Charts"), h("p", { class: "sub", text: period === "rising" ? "New apps people are liking fast" : "Ranked by likes" })),
+    h("div", null, h("h1", { class: "page" }, ic("chart"), "Charts"), h("p", { class: "sub", text: period === "rising" ? "New apps that are quickly becoming favorites" : "Ranked by favorites" })),
     h("m3e-segmented-button", { class: "periods", "hide-selection-indicator": "", "aria-label": "Period", onchange: function () {
       var on = Array.prototype.filter.call(this.children, function (s) { return s.checked; })[0];
       if (on && on.value !== period) location.hash = "#/top/" + on.value; } }, PERIODS.map(function (p) {
@@ -646,12 +689,11 @@ function leaderboard(n, period) {
       if (sel === el) return;
       if (sel) sel.classList.remove("sel");
       sel = el; el.classList.add("sel");
-      var pct = x.working_pct;
       panel.textContent = "";
       [h("div", { class: "who" }, appIcon(x.icon_url, x.name, true), h("div", null, h("h2", { text: x.name }), h("p", { text: period === "rising" ? "#" + x.rank + " rising" : "#" + x.rank + " " + name }))),
         h("div", { class: "total", text: count(x.like_count) }),
-        h("div", { class: "up" }, ic("heart"), h("span", null, x.like_count === 1 ? "like" : "likes", timed ? " · " : null, timed ? h("b", { text: "+" + count(x.period_likes) + " " + name }) : null)),
-        pct == null ? h("p", { class: "quiet", text: "No reports yet" }) : [h("div", { class: "split" }, h("span", { class: "good", text: "Working " + Math.floor(pct) + "%" }), h("span", { class: "bad", text: "Broken " + (100 - Math.floor(pct)) + "%" })), splitBar(pct)],
+        h("div", { class: "up" }, ic("heart"), h("span", null, x.like_count === 1 ? "favorite" : "favorites", timed ? " · " : null, timed ? h("b", { text: "+" + count(x.period_likes) + " " + name }) : null)),
+        rating(x) || h("p", { class: "quiet", text: "No ratings yet" }),
         h("div", { class: "code-line" }, h("span", null, ic("code"), "Short code"), h("b", { text: x.short_code })),
         btn("filled", "See the app", { href: "#/app/" + x.short_code, icon: "info" }), shareButton(x, "ghost")
       ].forEach(function (c) { (Array.isArray(c) ? c : [c]).forEach(function (e) { panel.appendChild(e); }); });
@@ -660,12 +702,12 @@ function leaderboard(n, period) {
       var el = h("a", { class: "rowl", href: "#/app/" + x.short_code, onmouseenter: function () { pick(x, el); }, onfocus: function () { pick(x, el); } },
         h("div", { class: "rank", text: (x.rank < 10 ? "0" : "") + x.rank }), appIcon(x.icon_url, x.name),
         h("div", { style: "min-width:0" }, h("b", { text: x.name }), h("div", { class: "dev", text: x.developer_name || "" })),
-        h("div", { class: "state-cell" + (x.working_pct == null ? " empty" : "") }, worksChip(x.working_pct) || h("span", { class: "quiet", style: "font-size:14px", text: "No reports" })),
-        h("div", { class: "num" }, ic("heart"), h("span", { "aria-label": count(timed ? x.period_likes : x.like_count) + " likes", text: (timed ? "+" : "") + count(timed ? x.period_likes : x.like_count) })));
+        h("div", { class: "state-cell" + (x.rating_avg == null ? " empty" : "") }, rating(x) || h("span", { class: "quiet", style: "font-size:14px", text: "No ratings" })),
+        h("div", { class: "num" }, ic("heart"), h("span", { "aria-label": many(timed ? x.period_likes : x.like_count, "favorite"), text: (timed ? "+" : "") + count(timed ? x.period_likes : x.like_count) })));
       ink(el);
       if (!first) { first = el; pick(x, el); }
       return el;
-    })), panel) : state("♡", timed ? "No likes this " + period + " yet" : "Nothing here yet", "Like apps on your TV and they'll show up here.",
+    })), panel) : state("♡", timed ? "No favorites this " + period + " yet" : "Nothing here yet", "Add favorites on your TV and they'll show up here.",
       timed ? [btn("tonal", "See all-time", { href: "#/top/all" })] : null);
     put(n, h("div", null, head, body));
   }).catch(function () { put(n, h("div", null, head, failed(route))); });
@@ -724,13 +766,16 @@ function appPage(n, code) {
     if (!hit || hit.kind !== "app") return null;
     var sel = "*,latest:versions!apps_latest_version_fk(*)";
     return Promise.all([rest("/rest/v1/apps?select=" + encodeURIComponent(sel) + "&id=eq." + hit.id, null, !!FS.user()),
-                        rest("/rest/v1/rpc/recent_reports", { p_app_id: hit.id, p_limit: 6 }).catch(function () { return []; })]);
+                        rest("/rest/v1/rpc/app_reviews", { p_app_id: hit.id, p_limit: 20 }).catch(function () { return []; }),
+                        rest("/rest/v1/rpc/review_breakdown", { p_app_id: hit.id }).catch(function () { return []; })]);
   }).then(function (r) {
     if (!r || !r[0][0]) { put(n, missing()); return; }
-    var a = r[0][0], v = a.latest || {}, reports = r[1];
+    var a = r[0][0], v = a.latest || {}, reviews = r[1];
     document.title = a.name + " · FreeSail";
     var shots = (a.preview_urls || []).map(img).filter(Boolean);
-    var pct = a.working_pct, long = (a.description || "").length > 200;
+    var release = githubRelease(v.apk_url), news = h("div", { class: "box wide", hidden: "" });
+    whatsNew(news, v);
+    var long = (a.description || "").length > 200;
     if (img(a.cover_url)) shots.unshift(img(a.cover_url));
     put(n, h("div", null,
       h("div", { class: "apphero" }, appIcon(a.icon_url, a.name, true),
@@ -738,10 +783,11 @@ function appPage(n, code) {
           btn("tonal", "All apps", { href: "#/browse", icon: "back" }),
           (a.tags || []).length ? h("div", { class: "tags" }, a.tags.map(function (t, i) { return [i ? h("span", { "aria-hidden": "true", text: "·" }) : null, h("a", { href: "#/browse?tag=" + encodeURIComponent(t), text: t })]; }).reduce(function (x, y) { return x.concat(y); }, [])) : null,
           h("h1", { text: a.name }), a.developer_name ? h("div", { class: "by", text: "By " + a.developer_name }) : null,
+          rating(a),
           h("p", { class: "lead", text: a.description || "" }),
           h("div", { class: "acts" },
             btn("filled", "Code " + a.short_code, { title: "Copy code", label: "Copy code " + a.short_code, icon: "code", size: "medium", onclick: function () { copyCode(a); } }),
-            h("span", { class: "stat" }, ic("heart"), count(a.like_count) + (a.like_count === 1 ? " like" : " likes")),
+            h("span", { class: "stat" }, ic("heart"), many(a.like_count, "favorite")),
             shareButton(a, "ghost")))),
       h("div", { class: "cards" },
         h("div", { class: "box" },
@@ -750,26 +796,29 @@ function appPage(n, code) {
           h("button", { class: "code", type: "button", title: "Copy code", "aria-label": "Code " + a.short_code + ". Copy", text: a.short_code, onclick: function () { copyCode(a); } }),
           h("p", null, "No FreeSail yet? In the ", h("b", { text: "Downloader" }), " app on your TV, enter ", h("b", { text: DOWNLOADER }), " to get it first.")),
         h("div", { class: "box" },
-          h("h2", null, ic("verified"), "Is it working?", pct == null ? null : h("span", { class: "end " + (works(pct) ? "good" : "bad"), text: Math.floor(pct) + "% working" })),
-          pct == null ? h("p", { text: "No reports yet. Reports come from people who installed it on their TV." }) : splitBar(pct),
-          reports.map(function (x, i) {
-            var ok = x.kind === "working";
-            return h("div", { class: "report", hidden: i > 2 ? "" : null }, h("span", { class: ok ? "good" : "bad" }, ic(ok ? "check" : "broken")),
-              h("span", { text: (ok ? "Working" : "Broken") + (x.device_model ? " on " + x.device_model : "") }), h("span", { class: "when", text: ago(x.created_at) }),
-              h("span", { class: "on", text: [x.android_sdk ? "Android " + (ANDROID[x.android_sdk] || x.android_sdk) : "", x.version_name ? "v" + x.version_name : ""].filter(Boolean).join(" · ") }),
-              x.note ? h("p", { text: x.note }) : null);
+          h("h2", null, ic("star"), "Ratings and reviews", a.rating_avg == null ? null : h("span", { class: "end quiet", text: many(a.rating_count, "rating") })),
+          a.rating_avg == null ? h("p", { text: "No ratings yet. They come from people who use FreeSail on their TV." })
+            : h("div", { class: "score" }, h("span", { class: "avg", text: Number(a.rating_avg).toFixed(1) }), r[2].length ? breakdown(r[2], a.rating_count) : null),
+          reviews.map(function (x, i) {
+            return h("div", { class: "report rev", hidden: i > 2 ? "" : null },
+              h("span", { class: "stars", role: "img", "aria-label": x.stars + " out of 5 stars", text: "★★★★★".slice(0, x.stars) + "☆☆☆☆☆".slice(x.stars) }),
+              x.author ? h("b", { text: x.author }) : null, h("span", { class: "when", text: ago(x.updated_at) }), h("p", { text: x.body }));
           }),
-          reports.length > 3 ? btn("text", "Show all " + reports.length + " reports", { cls: "all", onclick: function () {
+          reviews.length > 3 ? btn("text", "Show " + (reviews.length === 20 ? "the latest 20" : "all " + reviews.length) + " reviews", { cls: "all", onclick: function () {
             var box = this.parentNode; Array.prototype.forEach.call(box.querySelectorAll(".report[hidden]"), function (e) { e.hidden = false; }); this.remove(); } }) : null),
         h("div", { class: "box" },
-          h("h2", null, ic("info"), "Details"),
+          h("h2", null, ic("info"), "Information"),
           h("dl", null,
+            a.developer_name ? [h("dt", { text: "Developer" }), h("dd", { text: a.developer_name })] : null,
             v.version_name ? [h("dt", { text: "Version" }), h("dd", { text: v.version_name })] : null,
-            v.min_sdk ? [h("dt", { text: "Needs" }), h("dd", { text: "Android " + (ANDROID[v.min_sdk] || "API " + v.min_sdk) + " or newer" })] : null,
+            v.min_sdk ? [h("dt", { text: "Requires" }), h("dd", { text: "Android " + (ANDROID[v.min_sdk] || "API " + v.min_sdk) + " or newer" })] : null,
             v.file_size ? [h("dt", { text: "Size" }), h("dd", { text: mb(v.file_size) })] : null,
             v.created_at ? [h("dt", { text: "Updated" }), h("dd", { text: ago(v.created_at) })] : null,
+            release ? [h("dt", { text: "Website" }), h("dd", null, h("a", { href: "https://" + release.page, target: "_blank", rel: "noopener", text: release.page }))] : null,
             [h("dt", { text: "Package" }), h("dd", { text: a.package_name || "" })],
-            a.cert_sha256 ? [h("dt", { text: "Signer" }), h("dd", { text: a.cert_sha256.slice(0, 8).toUpperCase() })] : null))),
+            a.cert_sha256 ? [h("dt", { text: "Signature" }), h("dd", { text: a.cert_sha256.slice(0, 16).toUpperCase().match(/.{4}/g).join(" ") + "…" })] : null),
+          SCAN[v.scan_status] ? h("p", null, h("span", { class: SCAN[v.scan_status][1], text: SCAN[v.scan_status][0] }), ". " + permissionSummary(v.permissions)) : null)),
+      news,
       long ? h("div", { class: "box wide" }, h("h2", null, ic("apps"), "About"), h("p", { class: "desc", text: a.description })) : null,
       shots.length ? h("div", { class: "box wide" }, h("h2", null, ic("photos"), "Screenshots"), h("div", { class: "shots scroll-x" }, shots.map(function (u, i) {
         return h("a", { href: u, target: "_blank", rel: "noopener", "aria-label": "Picture " + (i + 1) + " of " + shots.length + " (opens full size)" }, art(u)); }))) : null));
