@@ -53,7 +53,7 @@ class ReviewsTest {
         override suspend fun recentReports(appId: String) = emptyList<Report>()
         override suspend fun lookupCode(code: String): CodeHit? = null
         override suspend fun search(query: String, limit: Int, cursor: String?, category: String?, sort: String?) = emptyList<SearchHit>()
-        override suspend fun myLikes() = emptySet<String>()
+        override suspend fun myLikes() = emptyList<String>()
         override suspend fun setLiked(appId: String, liked: Boolean) {}
         override suspend fun report(appId: String, versionId: String, working: Boolean) = MyReport("x", "working")
         override suspend fun myReport(versionId: String): MyReport? = null

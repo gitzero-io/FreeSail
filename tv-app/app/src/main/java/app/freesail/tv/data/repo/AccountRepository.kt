@@ -1,5 +1,9 @@
 package app.freesail.tv.data.repo
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import app.freesail.tv.data.AppSummary
 import app.freesail.tv.data.MyReport
 import app.freesail.tv.data.MyReview
 import app.freesail.tv.data.ReviewReportReason
@@ -10,7 +14,8 @@ import kotlinx.coroutines.sync.withLock
 /** The signed-in calls for this TV's own account (FreeSailApi; a fake in tests). */
 interface AccountSource {
     /** The apps this account likes. */
-    suspend fun myLikes(): Set<String>
+    /** Newest first. */
+    suspend fun myLikes(): List<String>
     /** Throws LikeLimitedException when the server refuses (roadmap PR 11). */
     suspend fun setLiked(appId: String, liked: Boolean)
     suspend fun report(appId: String, versionId: String, working: Boolean): MyReport
@@ -24,7 +29,7 @@ interface AccountSource {
  * This TV's account (plan §3.7). Sign-in itself stays in FreeSailApi, which
  * signs in anonymously on first use and refreshes the session.
  *
- * "My likes" is one set, loaded once and kept up to date as the person likes and
+ * "My likes" (also the Favorites collection) is one list, loaded once and kept up to date as the person likes and
  * unlikes, instead of a request per app shown. If loading it fails, the next
  * question tries again; until then screens keep what they show, as before.
  */
@@ -33,15 +38,26 @@ class AccountRepository(
     private val catalog: CatalogRepository? = null,
 ) {
     private val lock = Mutex()
-    private var likes: MutableSet<String>? = null
+    /** The apps this account likes, newest first (Compose state); null until they have loaded. */
+    var likes by mutableStateOf<List<String>?>(null); private set
 
-    private suspend fun likeSet(): MutableSet<String> = lock.withLock {
-        likes ?: api.myLikes().toMutableSet().also { likes = it }
+    suspend fun loadLikes(): List<String> = lock.withLock {
+        likes ?: api.myLikes().also { likes = it }
+    }
+
+    /**
+     * The liked apps that are still on FreeSail, newest like first. Null until both the
+     * likes and the catalog have loaded once. Counts are the cached ones, so they follow likes.
+     */
+    fun favorites(): List<AppSummary>? {
+        val ids = likes ?: return null
+        val byId = catalog?.cachedApps()?.associateBy { it.id } ?: return null
+        return ids.mapNotNull(byId::get)
     }
 
     /** Whether this account likes [appId]; null if that can't be found out right now. */
     suspend fun isLiked(appId: String): Boolean? = try {
-        appId in likeSet()
+        appId in loadLikes()
     } catch (e: CancellationException) {
         throw e
     } catch (_: Exception) {
@@ -55,9 +71,10 @@ class AccountRepository(
     suspend fun setLiked(appId: String, liked: Boolean) {
         api.setLiked(appId, liked)
         lock.withLock {
-            val set = likes
-            val changed = if (set == null) true else if (liked) set.add(appId) else set.remove(appId)
-            if (changed) catalog?.likeChanged(appId, if (liked) 1 else -1)
+            val before = likes
+            if (before != null && (appId in before) == liked) return@withLock
+            catalog?.likeChanged(appId, if (liked) 1 else -1)
+            if (before != null) likes = if (liked) listOf(appId) + before else before - appId
         }
     }
 

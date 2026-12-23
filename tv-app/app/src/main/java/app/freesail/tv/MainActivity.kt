@@ -237,6 +237,7 @@ class MainActivity : ComponentActivity() {
 
         var tab by rememberSaveable { mutableStateOf(Tab.Home) }
         var category by rememberSaveable { mutableStateOf<String?>(null) }
+        var showFavorites by rememberSaveable { mutableStateOf(false) } // the tab chosen under My apps
         var focusAppsGrid by rememberSaveable { mutableStateOf(false) }
         // App pages get their own view models, released when they leave the stack (RouteStack).
         val nav: RouteStack<Route> = viewModel { RouteStack { it is Route.App } }
@@ -396,6 +397,12 @@ class MainActivity : ComponentActivity() {
                                         topBarHeight = topBarHeight,
                                         onReady = onHomeReady,
                                         onMyApps = { homeScrolled = false; tab = Tab.MyApps },
+                                        onSeeFavorites = {
+                                            returnFocus.value = Services.account.favorites()?.firstOrNull()?.id // focus goes to the first one
+                                            homeScrolled = false
+                                            showFavorites = true
+                                            tab = Tab.MyApps
+                                        },
                                         onEnterCode = { homeScrolled = false; nav.clear(); nav.push(Route.Code) },
                                         onBrowseApps = { category = null; homeScrolled = false; tab = Tab.Apps },
                                     )
@@ -421,6 +428,8 @@ class MainActivity : ComponentActivity() {
                                         onPopular = { tab = Tab.Charts },
                                         onEnterCode = { nav.clear(); nav.push(Route.Code) },
                                         onBrowseApps = { category = null; tab = Tab.Apps },
+                                        showFavorites = showFavorites,
+                                        onShowFavorites = { showFavorites = it },
                                     )
                                 } }
                             }
