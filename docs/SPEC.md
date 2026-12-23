@@ -76,7 +76,8 @@ still takes them from TV apps already out there, and the website shows them.
   the first such report (since 2026-12-22; it was 5); NULL while there are none
   ("No reports yet"). This is because old reports go stale when a new version ships.
 - Abuse reports (malware, illegal content, impersonation) use the same table
-  with `kind = 'abuse'` and a reason. They never affect `working_pct`.
+  with `kind = 'abuse'` and a reason. They never affect `working_pct`. The TV app's page has a
+  Report button for them (`report_app`; the owner gets an alert: `docs/runbooks/app-reports.md`).
 - The app page shows recent working/broken reports (note, device, version)
   **without** saying who filed them. Abuse reports are never shown publicly.
 

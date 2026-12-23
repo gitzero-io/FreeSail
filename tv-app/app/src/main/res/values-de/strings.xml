@@ -291,6 +291,12 @@
     <string name="report_abusive">Beleidigend</string>
     <string name="report_off_topic">Nicht über diese App</string>
     <string name="report_sent">Danke. Wir sehen es uns an.</string>
+    <string name="report_app_why">Was stimmt mit dieser App nicht?</string>
+    <string name="report_app_not_working">Funktioniert nicht</string>
+    <string name="report_app_unsafe">Schadsoftware oder unsicher</string>
+    <string name="report_app_fake">Fälschung oder Kopie</string>
+    <string name="report_app_illegal">Illegal oder anstößig</string>
+    <string name="report_app_other">Etwas anderes</string>
     <!-- Version card -->
     <string name="ver_title">Version</string>
     <string name="ver_not_installed">Nicht auf diesem Fernseher installiert.</string>

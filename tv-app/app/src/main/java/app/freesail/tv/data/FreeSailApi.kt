@@ -333,6 +333,12 @@ class FreeSailApi(context: Context) : app.freesail.tv.data.repo.CatalogSource, a
         call("/rest/v1/reviews?app_id=eq.$appId&user_id=eq.$me", "DELETE", signedIn = true)
     }
 
+    /** Reports an app to FreeSail. Private; again with another reason replaces the first. */
+    override suspend fun reportApp(appId: String, reason: AppReportReason) {
+        call("/rest/v1/rpc/report_app", "POST",
+            buildJsonObject { put("p_app_id", appId); put("p_reason", reason.api) }.toString(), signedIn = true)
+    }
+
     override suspend fun reportReview(reviewId: String, reason: ReviewReportReason) {
         call("/rest/v1/rpc/report_review", "POST",
             buildJsonObject { put("p_review_id", reviewId); put("p_reason", reason.api) }.toString(), signedIn = true)

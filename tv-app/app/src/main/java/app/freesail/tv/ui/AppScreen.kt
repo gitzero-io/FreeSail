@@ -1,6 +1,10 @@
 package app.freesail.tv.ui
 
 import androidx.tv.material3.LocalTextStyle
+import app.freesail.tv.data.AppReportReason
+import kotlinx.coroutines.CancellationException
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.text.AnnotatedString
@@ -204,6 +208,18 @@ class AppVm(app: Application) : AndroidViewModel(app) {
                 val change = if (liked) 1 else -1
                 page.update { it.copy(likeCount = it.likeCount + change) }
             }.onFailure(::likeFailed)
+        }
+    }
+
+    suspend fun reportApp(reason: AppReportReason): Boolean {
+        val id = appId ?: return false
+        return try {
+            Services.account.reportApp(id, reason)
+            true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            false
         }
     }
 }
@@ -451,11 +467,16 @@ private fun Hero(vm: AppVm, d: AppDetail, focus: FocusRequester, onBack: () -> U
                 )
                 var sharing by rememberSaveable(d.id) { mutableStateOf(false) }
                 val shareFocus = remember { FocusRequester() }
+                var reporting by rememberSaveable { mutableStateOf(false) }
+                val reportFocus = remember { FocusRequester() }
+                RestoreFocusOnClose(reporting, reportFocus)
                 RestoreFocusOnClose(sharing, shareFocus)
                 d.shortCode?.let { code ->
                     FsButton(t(R.string.share), { sharing = true }, Modifier.focusRequester(shareFocus), kind = ButtonKind.Ghost, icon = Icons.Rounded.Share)
                     if (sharing) ShareDialog(code, d.name, iconUrl = d.iconUrl, description = d.description, likeCount = d.likeCount, onClose = { sharing = false })
                 }
+                FsButton(t(R.string.report), { reporting = true }, Modifier.focusRequester(reportFocus).testTag("report-app"), kind = ButtonKind.Ghost, icon = Icons.Rounded.Flag)
+                if (reporting) ReportAppDialog(d.name, vm::reportApp, onClose = { reporting = false })
                 if (vm.state == InstallState.NotInstalled) Box(Modifier.padding(start = FsSpacing.Xs)) { CodeText(d.shortCode) }
             }
             // Under the buttons (the hero grows to fit): some messages, like a changed file's,
@@ -478,6 +499,52 @@ private fun Hero(vm: AppVm, d: AppDetail, focus: FocusRequester, onBack: () -> U
             onClose = { readingMore = false },
         )
     }
+}
+
+/** What's wrong with an app, in one press. [report] says whether it went through. */
+@Composable
+internal fun ReportAppDialog(appName: String, report: suspend (AppReportReason) -> Boolean, onClose: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    // The first button is the same one before and after sending: focus is lost when its button is removed.
+    val first = remember { FocusRequester() }
+    var sending by remember { mutableStateOf(false) }
+    var sent by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    val send = { why: AppReportReason ->
+        if (!sending) {
+            sending = true
+            failed = false
+            scope.launch {
+                if (report(why)) { runCatching { first.requestFocus() }; sent = true } else failed = true
+                sending = false
+            }
+        }
+    }
+    FsDialogShell(onDismissRequest = onClose, width = 760.px) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.px)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.px)) {
+                Icon(Icons.Rounded.Flag, contentDescription = null, tint = FsColors.Accent, modifier = Modifier.size(18.px))
+                Text(t(R.string.report), style = FsType.Eyebrow)
+            }
+            Text(appName, style = grotesk(36, 700, tracking = -0.02f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(t(if (sent) R.string.report_sent else R.string.report_app_why), style = FsType.Body)
+            if (failed) Text(t(R.string.save_failed), style = FsType.Label.copy(color = FsColors.Warning))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(FsSpacing.Sm), verticalArrangement = Arrangement.spacedBy(FsSpacing.Sm)) {
+                val reasons = AppReportReason.entries
+                FsButton(
+                    t(if (sent) R.string.done else reasons.first().label),
+                    { if (sent) onClose() else send(reasons.first()) },
+                    Modifier.focusRequester(first).testTag("report-first"),
+                    icon = if (sent) Icons.Rounded.Check else null,
+                )
+                if (!sent) {
+                    reasons.drop(1).forEach { why -> FsButton(t(why.label), { send(why) }, Modifier.testTag("report-${why.api}")) }
+                    FsButton(t(R.string.close), onClose, kind = ButtonKind.Ghost, icon = Icons.Rounded.Close)
+                }
+            }
+        }
+    }
+    LaunchedEffect(Unit) { delay(50); runCatching { first.requestFocus() } }
 }
 
 @Composable

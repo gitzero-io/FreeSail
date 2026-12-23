@@ -291,6 +291,12 @@
     <string name="report_abusive">Injurieux</string>
     <string name="report_off_topic">Sans rapport avec cette app</string>
     <string name="report_sent">Merci. Nous allons vérifier.</string>
+    <string name="report_app_why">Quel est le problème avec cette appli ?</string>
+    <string name="report_app_not_working">Ne fonctionne pas</string>
+    <string name="report_app_unsafe">Malveillante ou risquée</string>
+    <string name="report_app_fake">Fausse ou copiée</string>
+    <string name="report_app_illegal">Illégale ou choquante</string>
+    <string name="report_app_other">Autre chose</string>
     <!-- Version card -->
     <string name="ver_title">Version</string>
     <string name="ver_not_installed">Non installée sur cette TV.</string>

@@ -1,5 +1,7 @@
 package app.freesail.tv.data
 
+import app.freesail.tv.R
+import androidx.annotation.StringRes
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -149,4 +151,13 @@ data class PairingStatus(
 
 enum class Period(val api: String, val label: String) {
     Week("week", "Week"), Month("month", "Month"), All("all", "All time"), Rising("rising", "Rising")
+}
+
+/** Why an app is reported (report_app), in the order shown. */
+enum class AppReportReason(val api: String, @StringRes val label: Int) {
+    NotWorking("not_working", R.string.report_app_not_working),
+    Malware("malware", R.string.report_app_unsafe),
+    Fake("impersonation", R.string.report_app_fake),
+    Illegal("illegal_content", R.string.report_app_illegal),
+    Other("other", R.string.report_app_other),
 }

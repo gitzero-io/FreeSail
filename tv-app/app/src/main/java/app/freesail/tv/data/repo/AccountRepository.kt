@@ -3,6 +3,7 @@ package app.freesail.tv.data.repo
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import app.freesail.tv.data.AppReportReason
 import app.freesail.tv.data.AppSummary
 import app.freesail.tv.data.MyReview
 import app.freesail.tv.data.ReviewReportReason
@@ -22,6 +23,7 @@ interface AccountSource {
     suspend fun rate(appId: String, stars: Int): MyReview
     suspend fun deleteReview(appId: String)
     suspend fun reportReview(reviewId: String, reason: ReviewReportReason)
+    suspend fun reportApp(appId: String, reason: AppReportReason) {}
 }
 
 /**
@@ -91,6 +93,8 @@ class AccountRepository(
         api.deleteReview(appId)
         catalog?.ratingChanged(appId, old, null)
     }
+
+    suspend fun reportApp(appId: String, reason: AppReportReason) = api.reportApp(appId, reason)
 
     suspend fun reportReview(reviewId: String, reason: ReviewReportReason) = api.reportReview(reviewId, reason)
 }
