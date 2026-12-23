@@ -41,6 +41,10 @@ export const MESSAGES: Record<string, string> = {
   // notes
   report_not_found: "That report was changed or removed. Press Add a note on your TV again.",
   note_too_long: "Notes can be at most 280 characters.",
+  // reviews
+  review_not_found: "That review was removed. Rate the app on your TV again.",
+  review_too_long: "Reviews can be at most 500 characters.",
+  review_locked: "A moderator hid this review, so it can't be changed.",
   name_missing: "This APK has no name in it. Type the app name.",
   internal: "Something went wrong on our side. Try again.",
 };
