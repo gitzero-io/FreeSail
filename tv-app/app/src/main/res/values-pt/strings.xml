@@ -7,12 +7,12 @@
     <string name="offline">Sem ligação ao FreeSail. Verifica a internet.</string>
     <string name="offline_installed_subtitle">A mostrar apps instaladas nesta TV</string>
     <string name="install">Instalar</string>
-    <string name="like">Curtir</string>
-    <string name="liked">Curtido</string>
-    <string name="like_slow_down">Mais devagar: curtidas demais agora. Tente de novo mais tarde.</string>
+    <string name="like">Favorito</string>
+    <string name="liked">Nos favoritos</string>
+    <string name="like_slow_down">Mais devagar: favoritos demais agora. Tente de novo mais tarde.</string>
     <string name="details">Detalhes</string>
-    <string name="most_liked_week">Mais curtidos da semana</string>
-    <string name="most_liked">Mais curtidos</string>
+    <string name="most_liked_week">Favoritos da semana</string>
+    <string name="most_liked">Mais favoritados</string>
     <string name="community_picks">Recomendados pela comunidade</string>
     <string name="see_all">Ver tudo</string>
     <string name="period_week">Esta semana</string>
@@ -23,13 +23,13 @@
     <string name="phrase_month">este mês</string>
     <string name="phrase_all">de todos os tempos</string>
     <string name="phrase_rising">em ascensão</string>
-    <string name="none_week">Nenhuma curtida esta semana ainda.</string>
-    <string name="none_month">Nenhuma curtida este mês ainda.</string>
-    <string name="none_all">Nenhuma curtida ainda.</string>
+    <string name="none_week">Nenhum favorito novo esta semana ainda.</string>
+    <string name="none_month">Nenhum favorito novo este mês ainda.</string>
+    <string name="none_all">Nenhum favorito ainda.</string>
     <string name="none_rising">Nada em ascensão ainda.</string>
     <string name="rank_phrase">Nº %1$s %2$s</string>
     <string name="leaderboard">Ranking</string>
-    <string name="likes_word">curtidas</string>
+    <string name="likes_word">favoritos</string>
     <string name="no_recent_reports">Sem relatos recentes</string>
     <string name="no_reports_short">Sem relatos</string>
     <string name="no_reports">Ainda não há relatos.</string>
@@ -58,7 +58,7 @@
     <string name="nothing_here_text">As apps instaladas e atualizações aparecem aqui.</string>
     <string name="favorites">Favoritos</string>
     <string name="no_favorites">Ainda não há favoritos</string>
-    <string name="no_favorites_text">Os apps que você curte aparecem aqui.</string>
+    <string name="no_favorites_text">Escolha Favorito na página de um app e ele aparece aqui.</string>
     <string name="see_popular">Ver os populares</string>
     <string name="enter_a_code">Digitar um código</string>
     <string name="installed_other">Instalado de outra fonte</string>
@@ -111,9 +111,9 @@
     <string name="open_android_settings">Abrir ajustes do Android</string>
     <string name="allow_android_settings">Permitir nos ajustes do Android</string>
     <string name="this_tv">Esta TV</string>
-    <string name="this_tv_text">Sem conta. Gostos, relatos e apps publicadas ficam nesta TV.</string>
+    <string name="this_tv_text">Sem conta. Favoritos, relatos e apps publicadas ficam nesta TV.</string>
     <string name="reset_data">Apagar dados do app</string>
-    <string name="reset_confirm">Apagar tudo o que o FreeSail guarda nesta TV? Ele recomeça com uma conta nova, então você não poderá desfazer curtidas antigas nem gerenciar apps publicados desta TV. Os apps instalados continuam. O FreeSail fecha; abra de novo para recomeçar.</string>
+    <string name="reset_confirm">Apagar tudo o que o FreeSail guarda nesta TV? Ele recomeça com uma conta nova, então você não poderá remover favoritos antigos nem gerenciar apps publicados desta TV. Os apps instalados continuam. O FreeSail fecha; abra de novo para recomeçar.</string>
     <string name="cancel">Cancelar</string>
     <string name="erase_close">Apagar e fechar</string>
     <string name="too_many_codes">Você pediu muitos códigos hoje. Tente amanhã.</string>
@@ -272,10 +272,6 @@
     <string name="recovery_browse_all">Explorar todos os apps</string>
     <string name="recovery_apps_empty_body">Nenhum app listado no momento. Tente atualizar ou digite um código curto.</string>
     <string name="recovery_charts_empty_body">Tente um período maior ou explore todos os apps.</string>
-    <plurals name="count_likes">
-        <item quantity="one">%1$s curtida</item>
-        <item quantity="other">%1$s curtidas</item>
-    </plurals>
     <plurals name="count_apps">
         <item quantity="one">%1$s app</item>
         <item quantity="other">%1$s apps</item>

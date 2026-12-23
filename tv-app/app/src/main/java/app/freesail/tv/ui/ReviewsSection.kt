@@ -74,6 +74,17 @@ fun RatingLabel(avg: Double?, count: Int = 0) {
     }
 }
 
+/** "★ 4.6 (128)" for app cards and lists: the average and how many reviews it comes from. */
+@Composable
+fun CardRating(avg: Double?, count: Int) {
+    if (avg == null) return
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.px)) {
+        Icon(Icons.Rounded.Star, contentDescription = null, tint = FsColors.Star, modifier = Modifier.size(16.px))
+        Text(formatRating(avg), style = FsType.Small.copy(fontWeight = FontWeight(700), color = FsColors.Text), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text("(${formatCount(count)})", style = FsType.Small.copy(color = FsColors.TextDim), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
 /** Five stars, filled to [value] in halves. */
 @Composable
 internal fun Stars(value: Double, sizePx: Int) {

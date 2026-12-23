@@ -55,6 +55,10 @@ FreeSail lists and installs apps. It never hosts, streams or links to media cont
   icon, permissions, signing certificate SHA-256, file SHA-256.
 
 ### 4.2 Likes
+The TV app calls these **favorites** (since 2026-12-22); the database and API still say likes.
+App cards show the star average and the number of reviews; the favorites count is on the app's
+page, and in Charts, which ranks by it.
+
 - One like per user per app. Unliking is allowed.
 - `apps.like_count` is kept by trigger.
 

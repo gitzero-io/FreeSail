@@ -8,12 +8,12 @@
     <string name="offline">Can\'t reach FreeSail. Check your connection.</string>
     <string name="offline_installed_subtitle">Showing apps installed on this TV</string>
     <string name="install">Install</string>
-    <string name="like">Like</string>
-    <string name="liked">Liked</string>
-    <string name="like_slow_down">Slow down: too many likes just now. Try again later.</string>
+    <string name="like">Favorite</string>
+    <string name="liked">Favorited</string>
+    <string name="like_slow_down">Slow down: too many favorites just now. Try again later.</string>
     <string name="details">Details</string>
-    <string name="most_liked_week">Most liked this week</string>
-    <string name="most_liked">Most liked</string>
+    <string name="most_liked_week">Top favorites this week</string>
+    <string name="most_liked">Top favorites</string>
     <string name="community_picks">Community picks</string>
     <string name="see_all">See all</string>
     <string name="period_week">This week</string>
@@ -24,13 +24,13 @@
     <string name="phrase_month">this month</string>
     <string name="phrase_all">all time</string>
     <string name="phrase_rising">rising</string>
-    <string name="none_week">No likes this week yet.</string>
-    <string name="none_month">No likes this month yet.</string>
-    <string name="none_all">No likes yet.</string>
+    <string name="none_week">No new favorites this week yet.</string>
+    <string name="none_month">No new favorites this month yet.</string>
+    <string name="none_all">No favorites yet.</string>
     <string name="none_rising">Nothing rising yet.</string>
     <string name="rank_phrase">#%1$s %2$s</string>
     <string name="leaderboard">Charts</string>
-    <string name="likes_word">likes</string>
+    <string name="likes_word">favorites</string>
     <string name="no_recent_reports">No recent reports</string>
     <string name="no_reports_short">No reports</string>
     <string name="no_reports">No reports yet.</string>
@@ -59,7 +59,7 @@
     <string name="nothing_here_text">Installed apps and updates appear here.</string>
     <string name="favorites">Favorites</string>
     <string name="no_favorites">No favorites yet</string>
-    <string name="no_favorites_text">Like an app and you\'ll find it here.</string>
+    <string name="no_favorites_text">Choose Favorite on an app\'s page and you\'ll find it here.</string>
     <string name="see_popular">See what\'s popular</string>
     <string name="enter_a_code">Enter a code</string>
     <string name="installed_other">Installed from another source</string>
@@ -112,9 +112,9 @@
     <string name="open_android_settings">Open Android settings</string>
     <string name="allow_android_settings">Allow in Android settings</string>
     <string name="this_tv">This TV</string>
-    <string name="this_tv_text">No sign-in. Likes, reports and posted apps stay on this TV.</string>
+    <string name="this_tv_text">No sign-in. Favorites, reports and posted apps stay on this TV.</string>
     <string name="reset_data">Reset app data</string>
-    <string name="reset_confirm">Erase everything FreeSail keeps on this TV? It starts again with a new account, so you can\'t undo your old likes or manage apps you posted from this TV. Apps you installed stay installed. FreeSail closes; open it again to start fresh.</string>
+    <string name="reset_confirm">Erase everything FreeSail keeps on this TV? It starts again with a new account, so you can\'t remove your old favorites or manage apps you posted from this TV. Apps you installed stay installed. FreeSail closes; open it again to start fresh.</string>
     <string name="cancel">Cancel</string>
     <string name="erase_close">Erase and close</string>
     <string name="too_many_codes">You\'ve asked for a lot of codes today. Try again tomorrow.</string>
@@ -273,10 +273,6 @@
     <string name="recovery_browse_all">Browse all apps</string>
     <string name="recovery_apps_empty_body">No apps are listed right now. Try refreshing or enter a short code.</string>
     <string name="recovery_charts_empty_body">Try a wider time window or browse all apps.</string>
-    <plurals name="count_likes">
-        <item quantity="one">%1$s like</item>
-        <item quantity="other">%1$s likes</item>
-    </plurals>
     <plurals name="count_apps">
         <item quantity="one">%1$s app</item>
         <item quantity="other">%1$s apps</item>

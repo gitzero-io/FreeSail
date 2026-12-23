@@ -145,7 +145,6 @@ import androidx.tv.material3.Text
 import app.freesail.tv.BuildConfig
 import app.freesail.tv.R
 import app.freesail.tv.util.formatCount
-import app.freesail.tv.util.formatLikesLabel
 import app.freesail.tv.util.resolveStorageUrl
 import app.freesail.tv.util.t
 import app.freesail.tv.util.tn
@@ -764,13 +763,12 @@ fun AppBannerCard(
     developer: String,
     icon: String?,
     cover: String?,
-    likes: Int,
     pct: Double?,
     modifier: Modifier = Modifier,
-    /** [likes] are this week's only, shown as "+12". */
-    isPeriodLikes: Boolean = false,
     /** Average stars; null while nobody has rated it. */
     rating: Double? = null,
+    /** How many reviews [rating] comes from. */
+    reviews: Int = 0,
     onClick: () -> Unit,
 ) {
     var isFocused by remember { mutableStateOf(false) }
@@ -875,11 +873,7 @@ fun AppBannerCard(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                RatingLabel(rating)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.px)) {
-                    Icon(Icons.Rounded.Favorite, contentDescription = null, tint = FsColors.Accent, modifier = Modifier.size(15.px))
-                    Text(formatLikesLabel(likes, isPeriodLikes), style = FsType.Small.copy(fontWeight = FontWeight(600), color = FsColors.Accent), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
+                CardRating(rating, reviews)
             }
         }
     }

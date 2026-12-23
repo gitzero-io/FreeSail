@@ -1,18 +1,11 @@
 package app.freesail.tv.ui
 
 import android.graphics.Bitmap
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -640,11 +633,10 @@ internal fun HomeContent(
                                     developer = r.developerName,
                                     icon = r.iconUrl,
                                     cover = r.coverUrl,
-                                    likes = if (weekly) r.periodLikes.toInt() else r.likeCount,
                                     pct = r.workingPct,
                                     rating = r.ratingAvg,
+                                    reviews = r.ratingCount,
                                     modifier = Modifier.width(236.px).returnFocusTarget(r.appId).testTag("popular-card-${r.appId}"),
-                                    isPeriodLikes = weekly,
                                     onClick = { onOpenApp(r.appId) },
                                 )
                             }
@@ -687,9 +679,9 @@ internal fun HomeContent(
                                         developer = a.developerName,
                                         icon = a.iconUrl,
                                         cover = a.coverUrl,
-                                        likes = a.likeCount,
                                         pct = a.workingPct,
                                         rating = a.ratingAvg,
+                                        reviews = a.ratingCount,
                                         modifier = Modifier.width(236.px).returnFocusTarget(FAVORITE_KEY + a.id).testTag("favorite-${a.id}"),
                                         onClick = {
                                             onOpenApp(a.id)
@@ -728,9 +720,9 @@ internal fun HomeContent(
                                         developer = r.developerName,
                                         icon = r.iconUrl,
                                         cover = r.coverUrl,
-                                        likes = r.likeCount,
                                         pct = r.workingPct,
                                         rating = r.ratingAvg,
+                                        reviews = r.ratingCount,
                                         modifier = Modifier.width(236.px).returnFocusTarget(PICK_KEY + r.appId).testTag("pick-${r.appId}"),
                                         onClick = {
                                             onOpenApp(r.appId)
@@ -807,11 +799,10 @@ internal fun HomeContent(
                                         developer = r.developerName,
                                         icon = r.iconUrl,
                                         cover = r.coverUrl,
-                                        likes = if (weekly) r.periodLikes.toInt() else r.likeCount,
                                         pct = r.workingPct,
                                         rating = r.ratingAvg,
+                                        reviews = r.ratingCount,
                                         modifier = Modifier.width(236.px).returnFocusTarget(r.appId),
-                                        isPeriodLikes = weekly,
                                         onClick = { onOpenApp(r.appId) },
                                     )
                                 }
@@ -1200,7 +1191,6 @@ private fun ImmersiveHeroSlide(
                         Row(
                             modifier = Modifier
                                 .fillMaxHeight()
-                                .animateContentSize(animationSpec = FsMotion.spatial())
                                 .padding(horizontal = 18.px),
                             horizontalArrangement = Arrangement.spacedBy(8.px),
                             verticalAlignment = Alignment.CenterVertically,
@@ -1280,26 +1270,6 @@ private fun ImmersiveHeroSlide(
                                             },
                                     )
                                 }
-                            }
-                            AnimatedContent(
-                                targetState = app.likeCount,
-                                transitionSpec = {
-                                    val up = targetState > initialState
-                                    val enter = slideInVertically(animationSpec = FsMotion.spatial()) { h -> if (up) h / 2 else -h / 2 } +
-                                        fadeIn(animationSpec = FsMotion.effects())
-                                    val exit = slideOutVertically(animationSpec = FsMotion.spatial()) { h -> if (up) -h / 2 else h / 2 } +
-                                        fadeOut(animationSpec = FsMotion.fastEffects())
-                                    (enter togetherWith exit).using(SizeTransform(clip = false) { _, _ -> FsMotion.spatial() })
-                                },
-                                label = "likeCount",
-                            ) { count ->
-                                Text(
-                                    formatCount(count),
-                                    style = FsType.Button,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    softWrap = false,
-                                )
                             }
                         }
                     }
@@ -1642,7 +1612,7 @@ private fun LeaderRowItem(
         },
         supportingContent = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.px)) {
-                RatingLabel(row.ratingAvg)
+                CardRating(row.ratingAvg, row.ratingCount)
                 Text(row.developerName, style = FsType.Small, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         },
