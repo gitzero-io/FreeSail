@@ -650,7 +650,6 @@ internal fun HomeContent(
                                         developer = a.developerName,
                                         icon = a.iconUrl,
                                         cover = a.coverUrl,
-                                        pct = a.workingPct,
                                         rating = a.ratingAvg,
                                         reviews = a.ratingCount,
                                         modifier = Modifier.width(236.px).returnFocusTarget(RATED_KEY + a.id).testTag("rated-${a.id}"),
@@ -689,7 +688,6 @@ internal fun HomeContent(
                                     developer = r.developerName,
                                     icon = r.iconUrl,
                                     cover = r.coverUrl,
-                                    pct = r.workingPct,
                                     rating = r.ratingAvg,
                                     reviews = r.ratingCount,
                                     modifier = Modifier.width(236.px).returnFocusTarget(r.appId).testTag("popular-card-${r.appId}"),
@@ -735,7 +733,6 @@ internal fun HomeContent(
                                         developer = a.developerName,
                                         icon = a.iconUrl,
                                         cover = a.coverUrl,
-                                        pct = a.workingPct,
                                         rating = a.ratingAvg,
                                         reviews = a.ratingCount,
                                         modifier = Modifier.width(236.px).returnFocusTarget(FAVORITE_KEY + a.id).testTag("favorite-${a.id}"),
@@ -776,7 +773,6 @@ internal fun HomeContent(
                                         developer = r.developerName,
                                         icon = r.iconUrl,
                                         cover = r.coverUrl,
-                                        pct = r.workingPct,
                                         rating = r.ratingAvg,
                                         reviews = r.ratingCount,
                                         modifier = Modifier.width(236.px).returnFocusTarget(PICK_KEY + r.appId).testTag("pick-${r.appId}"),
@@ -855,7 +851,6 @@ internal fun HomeContent(
                                         developer = r.developerName,
                                         icon = r.iconUrl,
                                         cover = r.coverUrl,
-                                        pct = r.workingPct,
                                         rating = r.ratingAvg,
                                         reviews = r.ratingCount,
                                         modifier = Modifier.width(236.px).returnFocusTarget(r.appId),
@@ -1164,12 +1159,7 @@ private fun ImmersiveHeroSlide(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.widthIn(max = 520.px),
                 )
-                if (app.workingPct != null || app.ratingAvg != null) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.px)) {
-                        RatingLabel(app.ratingAvg, app.ratingCount)
-                        if (app.workingPct != null) WorkingDot(app.workingPct)
-                    }
-                }
+                RatingLabel(app.ratingAvg, app.ratingCount)
                 Row(
                     Modifier.padding(top = 6.px).focusRestorer(entryFocus).upToTopBar(),
                     horizontalArrangement = Arrangement.spacedBy(12.px),
@@ -1674,7 +1664,6 @@ private fun LeaderRowItem(
         },
         trailingContent = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.px)) {
-                WorkingChip(row.workingPct)
                 Row(
                     Modifier.width(116.px),
                     horizontalArrangement = Arrangement.End,
@@ -1738,15 +1727,6 @@ internal fun LeaderPanel(
                     }
                 }
             }
-            Column(verticalArrangement = Arrangement.spacedBy(FsSpacing.Xs)) {
-                val pct = f.workingPct
-                if (pct == null) Text(t(R.string.no_reports_short), style = FsType.Small)
-                else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(t(R.string.pct_working_label, pct.toInt()), style = FsType.Small.copy(fontWeight = FontWeight(600), color = FsColors.Working))
-                    Text(t(R.string.pct_broken_label, 100 - pct.toInt()), style = FsType.Small.copy(fontWeight = FontWeight(600), color = FsColors.Broken))
-                }
-                SplitBar(pct, 8)
-            }
             RatingLabel(f.ratingAvg, f.ratingCount)
             Box(Modifier.fillMaxWidth().height(1.px).background(FsColors.OutlineVariant))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -1808,6 +1788,6 @@ internal fun LeaderPanel(
                 )
             }
         }
-        f.shortCode?.let { code -> if (sharing) ShareDialog(code, f.name, iconUrl = f.iconUrl, likeCount = f.likeCount, workingPct = f.workingPct, onClose = { sharing = false }) }
+        f.shortCode?.let { code -> if (sharing) ShareDialog(code, f.name, iconUrl = f.iconUrl, likeCount = f.likeCount, onClose = { sharing = false }) }
     }
 }

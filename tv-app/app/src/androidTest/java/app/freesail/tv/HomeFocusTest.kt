@@ -64,7 +64,6 @@ class HomeFocusTest {
             tags = listOf("video"),
             developerName = "Dev One",
             likeCount = 120,
-            workingPct = 95.0,
             packageName = "com.example.alpha",
             certSha256 = "cert-1",
         ),
@@ -75,7 +74,6 @@ class HomeFocusTest {
             tags = listOf("music"),
             developerName = "Dev Two",
             likeCount = 90,
-            workingPct = 92.0,
             packageName = "com.example.beta",
             certSha256 = "cert-2",
         ),
@@ -86,7 +84,6 @@ class HomeFocusTest {
             tags = listOf("tools"),
             developerName = "Dev Three",
             likeCount = 75,
-            workingPct = 90.0,
             packageName = "com.example.gamma",
             certSha256 = "cert-3",
         ),
@@ -100,7 +97,6 @@ class HomeFocusTest {
             developerName = app.developerName,
             likeCount = app.likeCount,
             periodLikes = app.likeCount.toLong(),
-            workingPct = app.workingPct,
         )
     }
 
@@ -111,7 +107,6 @@ class HomeFocusTest {
             description = app.description,
             developerName = app.developerName,
             likeCount = app.likeCount,
-            workingPct = app.workingPct,
             packageName = app.packageName,
             certSha256 = app.certSha256,
             tags = app.tags,

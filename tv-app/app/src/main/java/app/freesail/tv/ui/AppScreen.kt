@@ -6,13 +6,10 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.foundation.layout.BoxWithConstraints
-import app.freesail.tv.data.repo.CatalogRepository
-import app.freesail.tv.util.workingPct
 import app.freesail.tv.util.t
 import app.freesail.tv.util.Lang
 import android.app.Application
 import android.os.Build
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -50,11 +47,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Block
-import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.EditNote
-import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.GppBad
@@ -63,8 +57,6 @@ import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.SystemUpdate
-import androidx.compose.material.icons.rounded.ThumbDown
-import androidx.compose.material.icons.rounded.ThumbUp
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.runtime.Composable
@@ -98,19 +90,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.tv.material3.Border
-import androidx.tv.material3.ExperimentalTvMaterial3Api
-import androidx.tv.material3.FilterChip
-import androidx.tv.material3.FilterChipDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.Text
 import app.freesail.tv.BuildConfig
 import app.freesail.tv.R
 import app.freesail.tv.Services
 import app.freesail.tv.data.AppDetail
-import app.freesail.tv.data.DEVICE_MODEL
-import app.freesail.tv.data.MyReport
-import app.freesail.tv.data.Report
 import app.freesail.tv.data.SourceInfo
 import app.freesail.tv.data.Version
 import app.freesail.tv.install.InstallState
@@ -126,11 +111,9 @@ import app.freesail.tv.util.GoneException
 import app.freesail.tv.util.Loader
 import app.freesail.tv.util.Tone
 import app.freesail.tv.util.TrustLine
-import app.freesail.tv.util.ageLabel
 import app.freesail.tv.util.ageOf
 import app.freesail.tv.util.androidLine
 import app.freesail.tv.util.installedLine
-import app.freesail.tv.util.sameModelLine
 import app.freesail.tv.util.versionLabel
 import app.freesail.tv.util.joinNames
 import app.freesail.tv.util.permissionFacts
@@ -160,11 +143,9 @@ class AppVm(app: Application) : AndroidViewModel(app) {
         Services.installs.restoreFailure(d.packageName)
         // The rest fills in after the page shows (each has its own fallback).
         viewModelScope.launch {
-            reports = runCatching { Services.catalog.recentReports(id) }.getOrDefault(reports)
             // Servers without app_source yet: the card falls back to the link's domain.
             source = runCatching { Services.catalog.appSource(id) }.getOrNull()
             liked = Services.account.isLiked(id) ?: liked
-            mine = d.latest?.let { v -> runCatching { Services.account.myReport(v.id) }.getOrNull() }
         }
         reviews.load()
         d
@@ -174,7 +155,6 @@ class AppVm(app: Application) : AndroidViewModel(app) {
         page.update { d -> ratingAfter(d.ratingAvg, d.ratingCount, old, new).let { d.copy(ratingAvg = it.avg, ratingCount = it.count) } }
     }
     val detail: AppDetail? get() = page.value
-    var reports by mutableStateOf<List<Report>>(emptyList()); private set
     /** The tracked source (kind and domain), when FreeSail follows one. */
     var source by mutableStateOf<SourceInfo?>(null); private set
     var liked by mutableStateOf(false); private set
@@ -183,8 +163,6 @@ class AppVm(app: Application) : AndroidViewModel(app) {
     var installed by mutableStateOf<InstalledInfo?>(null); private set
     /** The download and install run in [Services.installs], so they carry on after Back; this page just shows them. */
     val progress: Progress get() = detail?.let { Services.installs.progress(it.packageName) } ?: Progress.Idle
-    var reported by mutableStateOf<String?>(null); private set
-    var mine by mutableStateOf<MyReport?>(null); private set
     var autoInstallHandled = false
 
     fun load(id: String) {
@@ -226,33 +204,6 @@ class AppVm(app: Application) : AndroidViewModel(app) {
                 val change = if (liked) 1 else -1
                 page.update { it.copy(likeCount = it.likeCount + change) }
             }.onFailure(::likeFailed)
-        }
-    }
-
-    fun report(working: Boolean) {
-        val d = detail ?: return
-        val v = d.latest ?: return
-        viewModelScope.launch {
-            runCatching { Services.account.report(d.id, v.id, working) }
-                .onSuccess { mine = it; reported = null; refreshReports() }
-                .onFailure { reported = t(R.string.save_failed) }
-        }
-    }
-
-    fun noteSaved(note: String?) {
-        mine = mine?.copy(note = note)
-        refreshReports()
-    }
-
-    private fun refreshReports() {
-        val d = detail ?: return
-        viewModelScope.launch {
-            reports = runCatching { Services.catalog.recentReports(d.id) }.getOrNull() ?: return@launch
-            // This TV's report counts at once, here and on the cards. With more reports than were fetched, the server's number stays.
-            if (reports.size < CatalogRepository.REPORTS) workingPct(reports).let { pct ->
-                Services.catalog.workingChanged(d.id, pct)
-                page.update { it.copy(workingPct = pct) }
-            }
         }
     }
 }
@@ -306,8 +257,7 @@ private fun AppPage(vm: AppVm, d: AppDetail, primaryFocus: FocusRequester, autoI
     Pages(Modifier.topBarDownTarget(existing = primaryFocus), first = {
         Hero(vm, d, primaryFocus, onBack, startInstall, onReviews = { runCatching { rateFocus.requestFocus() } })
         Row(Modifier.fillMaxWidth().weight(1f).padding(bottom = FsSpacing.ScreenBottom), horizontalArrangement = Arrangement.spacedBy(18.px)) {
-            Card(weight = 1.15f) { VersionCard(d, vm.state, vm.installed, vm.reports) }
-            Card(weight = 1f) { Working(vm, d) }
+            Card(weight = 1.15f) { VersionCard(d, vm.state, vm.installed) }
             Card(weight = 1.3f) { TrustCard(d, vm.state, vm.source) }
         }
     }, rest = buildList {
@@ -504,7 +454,7 @@ private fun Hero(vm: AppVm, d: AppDetail, focus: FocusRequester, onBack: () -> U
                 RestoreFocusOnClose(sharing, shareFocus)
                 d.shortCode?.let { code ->
                     FsButton(t(R.string.share), { sharing = true }, Modifier.focusRequester(shareFocus), kind = ButtonKind.Ghost, icon = Icons.Rounded.Share)
-                    if (sharing) ShareDialog(code, d.name, iconUrl = d.iconUrl, description = d.description, likeCount = d.likeCount, workingPct = d.workingPct, onClose = { sharing = false })
+                    if (sharing) ShareDialog(code, d.name, iconUrl = d.iconUrl, description = d.description, likeCount = d.likeCount, onClose = { sharing = false })
                 }
                 if (vm.state == InstallState.NotInstalled) Box(Modifier.padding(start = FsSpacing.Xs)) { CodeText(d.shortCode) }
             }
@@ -755,7 +705,7 @@ internal fun ScreenshotsPage(shots: List<String>, modifier: Modifier = Modifier)
 
 /** The listing's version against this TV's, and whether it suits this TV: most useful line first, whole lines only. */
 @Composable
-internal fun ColumnScope.VersionCard(d: AppDetail, state: InstallState, installed: InstalledInfo?, reports: List<Report>) {
+internal fun ColumnScope.VersionCard(d: AppDetail, state: InstallState, installed: InstalledInfo?) {
     val v = d.latest
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.px), verticalAlignment = Alignment.CenterVertically) {
         CardTitle(t(R.string.ver_title), Icons.Rounded.SystemUpdate)
@@ -776,7 +726,7 @@ internal fun ColumnScope.VersionCard(d: AppDetail, state: InstallState, installe
         return
     }
     val android = androidLine(v.minSdk, Build.VERSION.SDK_INT)
-    val lines = listOfNotNull(installedLine(state, installed, v.versionCode), android, sameModelLine(reports, DEVICE_MODEL))
+    val lines = listOfNotNull(installedLine(state, installed, v.versionCode), android)
         .sortedByDescending { it === android && it.tone == Tone.Warn }
     Box(Modifier.weight(1f)) {
         WholeItems(gap = 8.px) {
@@ -792,145 +742,6 @@ internal fun ColumnScope.VersionCard(d: AppDetail, state: InstallState, installe
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun ColumnScope.Working(vm: AppVm, d: AppDetail) {
-    val canReport = vm.state == InstallState.UpToDate || vm.state == InstallState.UpdateAvailable
-    var noting by rememberSaveable { mutableStateOf(false) }
-    val mine = vm.mine
-    WorkingCard(d.workingPct, vm.reports, canReport, mine, vm.reported, onReport = vm::report, onNote = { noting = true }, Modifier.weight(1f))
-    val v = d.latest
-    if (canReport && noting && mine != null && v != null) {
-        NoteDialog(d.name, v.id, mine.id, mine.note, onSaved = vm::noteSaved, onClose = { noting = false })
-    }
-}
-
-/**
- * "Is it working?". The buttons always get their full size, on a second line if they need it.
- * The rest shares what is left: whole reports only, and then without the bar and the title.
- */
-@Composable
-internal fun WorkingCard(
-    pct: Double?,
-    reports: List<Report>,
-    canReport: Boolean,
-    mine: MyReport?,
-    problem: String?,
-    onReport: (Boolean) -> Unit,
-    onNote: () -> Unit,
-    modifier: Modifier = Modifier,
-) = KeepLast(modifier, gap = FsSpacing.Sm, flexible = {
-    val shown = reports.take(if (canReport) 2 else 3)
-    WholeItems(gap = 10.px) {
-        shown.forEach { r ->
-            val ok = r.kind == "working"
-            Row(horizontalArrangement = Arrangement.spacedBy(8.px), verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    if (ok) Icons.Rounded.CheckCircle else Icons.Rounded.ErrorOutline,
-                    contentDescription = null,
-                    tint = if (ok) FsColors.Working else FsColors.Broken,
-                    modifier = Modifier.size(16.px),
-                )
-                Text(
-                    t(if (ok) R.string.works_on else R.string.broken_on, r.deviceModel ?: t(R.string.a_tv)),
-                    style = FsType.Small.copy(color = FsColors.Text),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(ageLabel(r.createdAt), style = FsType.Small)
-            }
-            r.note?.let {
-                Text(
-                    "\u201C$it\u201D",
-                    style = FsType.Small.copy(color = FsColors.TextDim),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(start = 24.px),
-                )
-            }
-        }
-    }
-}, top = {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.px), verticalAlignment = Alignment.CenterVertically) {
-        CardTitle(t(R.string.is_it_working), Icons.Rounded.CheckCircle)
-        if (pct != null) Text(t(R.string.pct_working, pct.toInt()), style = FsType.Small.copy(fontWeight = FontWeight(700), color = workingColor(pct)), textAlign = TextAlign.End, modifier = Modifier.weight(1f))
-        else Text(t(if (reports.isEmpty()) R.string.no_reports else R.string.no_recent_reports), style = FsType.Small, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
-    }
-    SplitBar(pct, 6)
-}) {
-    if (canReport) {
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(FsSpacing.Xs),
-            verticalArrangement = Arrangement.spacedBy(6.px),
-            itemVerticalAlignment = Alignment.CenterVertically,
-        ) {
-            ReportFilterChip(
-                text = t(R.string.it_works),
-                selected = mine?.kind == "working",
-                accent = FsColors.Working,
-                containerTint = FsColors.WorkingContainer,
-                icon = Icons.Rounded.ThumbUp,
-                onClick = { onReport(true) },
-            )
-            ReportFilterChip(
-                text = t(R.string.its_broken),
-                selected = mine?.kind == "broken",
-                accent = FsColors.Broken,
-                containerTint = FsColors.BrokenContainer,
-                icon = Icons.Rounded.ThumbDown,
-                onClick = { onReport(false) },
-            )
-            if (mine != null) {
-                FsButton(
-                    text = if (mine.note == null) t(R.string.add_note) else t(R.string.edit_note),
-                    onClick = onNote,
-                    icon = Icons.Rounded.EditNote,
-                    compact = true,
-                    padH = 14,
-                )
-            }
-            problem?.let { Text(it, style = FsType.Small.copy(color = FsColors.Warning)) }
-        }
-    } else Text(t(R.string.install_to_report), style = FsType.Small)
-}
-
-@OptIn(ExperimentalTvMaterial3Api::class)
-@Composable
-private fun ReportFilterChip(
-    text: String,
-    selected: Boolean,
-    accent: Color,
-    containerTint: Color,
-    icon: ImageVector,
-    onClick: () -> Unit,
-) {
-    FilterChip(
-        selected = selected,
-        onClick = onClick,
-        leadingIcon = { Icon(icon, contentDescription = null, modifier = Modifier.size(15.px)) },
-        shape = FilterChipDefaults.shape(FsShapes.Pill),
-        colors = FilterChipDefaults.colors(
-            containerColor = FsColors.SurfaceContainerHigh,
-            contentColor = FsColors.TextNav,
-            focusedContainerColor = FsColors.SurfaceContainerHighest,
-            focusedContentColor = FsColors.Text,
-            selectedContainerColor = containerTint,
-            selectedContentColor = accent,
-            focusedSelectedContainerColor = accent,
-            focusedSelectedContentColor = FsColors.OnAccent,
-        ),
-        border = FilterChipDefaults.border(
-            border = Border.None,
-            selectedBorder = Border.None,
-            focusedBorder = Border(BorderStroke(FocusBorder, FsColors.Accent), shape = FsShapes.Pill),
-            focusedSelectedBorder = Border(BorderStroke(FocusBorder, FsColors.FocusRingOnAccent), shape = FsShapes.Pill),
-        ),
-        scale = FilterChipDefaults.scale(focusedScale = 1.04f),
-    ) {
-        Text(text, style = FsType.Button.copy(fontWeight = FontWeight(if (selected) 700 else 600), color = Color.Unspecified), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

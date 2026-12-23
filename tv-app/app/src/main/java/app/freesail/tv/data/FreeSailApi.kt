@@ -1,8 +1,6 @@
 package app.freesail.tv.data
 
-import app.freesail.tv.data.repo.CatalogRepository
 import android.content.Context
-import android.os.Build
 import app.freesail.tv.BuildConfig
 import app.freesail.tv.install.InstallCoordinator
 import app.freesail.tv.install.PendingInstalls.SendResult
@@ -40,14 +38,11 @@ class LikeLimitedException : Exception("like_limited")
 fun isLikeLimit(message: String?): Boolean =
     message != null && Regex("\\blike_(rate_limited|churn|new_account_limit)\\b").containsMatchIn(message)
 
-/** How this TV names itself in "Is it working?" reports. */
-val DEVICE_MODEL: String = "${Build.MANUFACTURER} ${Build.MODEL}".take(100)
-
 /** The server didn't accept the session (HTTP 401). */
 class UnauthorizedException(message: String) : ApiException(message)
 
 /** The columns of an [AppSummary]. */
-private const val SUMMARY = "id,short_code,name,description,developer_name,icon_url,cover_url,like_count,working_pct,rating_avg,rating_count,package_name,cert_sha256,tags,latest:versions!apps_latest_version_fk(version_code)"
+private const val SUMMARY = "id,short_code,name,description,developer_name,icon_url,cover_url,like_count,rating_avg,rating_count,package_name,cert_sha256,tags,latest:versions!apps_latest_version_fk(version_code)"
 
 /** Whether a stored session can be used: not about to expire by this TV's clock, and not just [refused] by the server. */
 internal fun sessionUsable(access: String, expiresAt: Long, now: Long, refused: String? = null): Boolean =
@@ -237,7 +232,7 @@ class FreeSailApi(context: Context) : app.freesail.tv.data.repo.CatalogSource, a
     /**
      * A read-only RPC over GET, arguments in the query (plan §3.7), so HTTP caching
      * is possible later. PostgREST allows GET only for `stable` functions:
-     * leaderboard, lookup_code, recent_reports and app_source all are.
+     * leaderboard, lookup_code, app_reviews and app_source all are.
      */
     private suspend inline fun <reified T> rpcGet(name: String, vararg args: Pair<String, Any>): T {
         val url = "$base/rest/v1/rpc/$name".toHttpUrl().newBuilder()
@@ -254,9 +249,6 @@ class FreeSailApi(context: Context) : app.freesail.tv.data.repo.CatalogSource, a
 
     override suspend fun lookupCode(code: String): CodeHit? =
         rpcGet<List<CodeHit>>("lookup_code", "p_code" to code).firstOrNull()
-
-    override suspend fun recentReports(appId: String): List<Report> =
-        rpcGet("recent_reports", "p_app_id" to appId, "p_limit" to CatalogRepository.REPORTS) // enough to find those from this TV's model
 
     /** Written reviews, newest first; [after] is the last one of the page before. */
     override suspend fun reviews(appId: String, limit: Int, after: Review?): List<Review> =
@@ -315,46 +307,6 @@ class FreeSailApi(context: Context) : app.freesail.tv.data.repo.CatalogSource, a
             call("/rest/v1/likes?app_id=eq.$appId&user_id=eq.$me", "DELETE", signedIn = true)
         }
     }
-
-    /**
-     * "Is it working?" report. A new report replaces this TV's previous one for the
-     * version: it's changed in place, so a note added from the phone stays when the
-     * answer stays the same (the database clears it when Works flips to Broken).
-     */
-    override suspend fun report(appId: String, versionId: String, working: Boolean): MyReport {
-        val me = session().userId
-        val fields = buildJsonObject {
-            put("kind", if (working) "working" else "broken")
-            put("device_model", DEVICE_MODEL)
-            put("android_sdk", Build.VERSION.SDK_INT)
-        }
-        val updated = json.decodeFromString<List<MyReport>>(call(
-            "/rest/v1/reports?user_id=eq.$me&version_id=eq.$versionId&kind=in.(working,broken)&select=id,kind,note",
-            "PATCH", fields.toString(), signedIn = true, prefer = "return=representation",
-        ))
-        updated.firstOrNull()?.let { return it }
-        val row = buildJsonObject {
-            put("user_id", me); put("app_id", appId); put("version_id", versionId)
-            fields.forEach { (k, v) -> put(k, v) }
-        }
-        return json.decodeFromString<List<MyReport>>(call(
-            "/rest/v1/reports?select=id,kind,note", "POST", row.toString(), signedIn = true, prefer = "return=representation",
-        )).first()
-    }
-
-    /** This TV's own working/broken report on a version, with its note. */
-    override suspend fun myReport(versionId: String): MyReport? {
-        val me = session().userId
-        return json.decodeFromString<List<MyReport>>(call(
-            "/rest/v1/reports?user_id=eq.$me&version_id=eq.$versionId&kind=in.(working,broken)&select=id,kind,note",
-            signedIn = true,
-        )).firstOrNull()
-    }
-
-    /** QR/code hand-off for writing a note on [reportId] from a phone. */
-    suspend fun startNotePairing(reportId: String): Pairing =
-        json.decodeFromString<List<Pairing>>(call("/rest/v1/rpc/start_note_pairing", "POST",
-            buildJsonObject { put("p_report_id", reportId) }.toString(), signedIn = true)).first()
 
     // ---------------------------------------------------------------- ratings and reviews
 

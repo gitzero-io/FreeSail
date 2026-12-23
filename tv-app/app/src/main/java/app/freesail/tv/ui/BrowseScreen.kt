@@ -303,7 +303,6 @@ private fun AppsGrid(s: BrowseState.Loaded, grid: LazyGridState, firstCard: Focu
                 developer = a.developerName,
                 icon = a.iconUrl,
                 cover = a.coverUrl,
-                pct = a.workingPct,
                 rating = a.ratingAvg,
                 reviews = a.ratingCount,
                 modifier = Modifier

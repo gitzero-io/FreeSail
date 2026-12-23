@@ -31,12 +31,6 @@
     <string name="rank_phrase">N.º %1$s %2$s</string>
     <string name="leaderboard">Clasificación</string>
     <string name="likes_word">favoritas</string>
-    <string name="no_recent_reports">Sin reportes recientes</string>
-    <string name="no_reports_short">Sin informes</string>
-    <string name="no_reports">Aún no hay reportes.</string>
-    <string name="pct_working_label">Funciona %1$s%%</string>
-    <string name="pct_broken_label">Falla %1$s%%</string>
-    <string name="pct_working">Funciona: %1$s%%</string>
     <string name="short_code">Código corto</string>
     <string name="share">Compartir</string>
     <string name="tagline">Apps para tu TV, elegidas por quienes las usan</string>
@@ -112,7 +106,7 @@
     <string name="open_android_settings">Abrir ajustes de Android</string>
     <string name="allow_android_settings">Permitir en los ajustes de Android</string>
     <string name="this_tv">Esta TV</string>
-    <string name="this_tv_text">Sin inicio de sesión. Tus favoritas, informes y apps quedan en esta TV.</string>
+    <string name="this_tv_text">Sin inicio de sesión. Tus favoritas, valoraciones y apps quedan en esta TV.</string>
     <string name="reset_data">Borrar datos de la app</string>
     <string name="reset_confirm">¿Borrar todo lo que FreeSail guarda en esta TV? Empezará con una cuenta nueva, así que no podrás quitar tus favoritas anteriores ni gestionar las apps que publicaste desde esta TV. Las apps instaladas no se borran. FreeSail se cerrará; ábrelo de nuevo para empezar de cero.</string>
     <string name="cancel">Cancelar</string>
@@ -146,11 +140,6 @@
     <string name="code_15">El código sirve durante 15 minutos. Las apps que publiques se vinculan a esta TV.</string>
     <string name="new_code">Nuevo código</string>
     <string name="note_no_code">No se pudo obtener un código. Comprueba la conexión e inténtalo de nuevo.</string>
-    <string name="add_note">Añadir nota</string>
-    <string name="edit_note">Editar nota</string>
-    <string name="note_up">Gracias, tu nota ya se ve</string>
-    <string name="note_removed">Tu nota se ha eliminado</string>
-    <string name="note_text">Escanea con el móvil y cuenta cómo funciona en tu TV, por ejemplo qué cambiar en sus ajustes. Hasta 280 caracteres; se muestra con tu reporte.</string>
     <string name="note_no_camera">¿Sin cámara? Ve a %1$s e introduce</string>
     <string name="done">Listo</string>
     <string name="close">Cerrar</string>
@@ -180,13 +169,6 @@
     <string name="update">Actualizar</string>
     <string name="screenshots">Capturas</string>
     <string name="n_of_m">%1$s de %2$s</string>
-    <string name="is_it_working">¿Funciona?</string>
-    <string name="works_on">Funciona en %1$s</string>
-    <string name="broken_on">No funciona en %1$s</string>
-    <string name="a_tv">una TV</string>
-    <string name="it_works">Funciona</string>
-    <string name="its_broken">No funciona</string>
-    <string name="install_to_report">Instálala para decir si funciona en tu TV.</string>
     <string name="browse_sort">Ordenar</string>
     <string name="sort_popular">Populares</string>
     <string name="sort_new">Nuevas</string>
@@ -317,6 +299,4 @@
     <string name="ver_newer">Tienes %1$s, más reciente que esta.</string>
     <string name="ver_android_ok">Requiere Android %1$s; esta TV tiene %2$s.</string>
     <string name="ver_android_old">Requiere Android %1$s o posterior. Esta TV tiene %2$s.</string>
-    <string name="ver_model">De este modelo de TV: %1$s funciona, %2$s no funciona.</string>
-    <string name="ver_model_none">Aún no hay reportes de este modelo de TV.</string>
 </resources>

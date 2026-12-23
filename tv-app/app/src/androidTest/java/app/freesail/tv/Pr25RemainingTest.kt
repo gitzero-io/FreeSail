@@ -82,7 +82,7 @@ class Pr25RemainingTest {
     @After fun reset() { Sizing.update(target.resources.configuration) }
 
     private val rows = (1..3).map {
-        LeaderRow(rank = it.toLong(), appId = "app-$it", name = "App $it", developerName = "Dev", likeCount = 5000 + it, periodLikes = 1230L + it, workingPct = 90.0)
+        LeaderRow(rank = it.toLong(), appId = "app-$it", name = "App $it", developerName = "Dev", likeCount = 5000 + it, periodLikes = 1230L + it, ratingAvg = 4.6, ratingCount = 12)
     }
 
     private fun layout(node: SemanticsNodeInteraction): TextLayoutResult {
@@ -92,7 +92,7 @@ class Pr25RemainingTest {
     }
     private fun text(s: String) = rule.onNode(hasText(s) and !isFocusable(), useUnmergedTree = true)
 
-    // ---- Likes gained this week or month have a plus
+    // ---- Cards show ratings; Charts show favorites, with a plus for those of this week or month
 
     private fun home(weekly: Boolean, listState: LazyListState = LazyListState(), barHeight: () -> Dp = { 60.px }) = rule.setContent {
         FreeSailTheme {
@@ -106,8 +106,12 @@ class Pr25RemainingTest {
     }
     private fun inCard(id: String, s: String) = rule.onNode(hasText(s) and hasAnyAncestor(hasTestTag("popular-card-$id")), useUnmergedTree = true)
 
-    @Test fun thisWeeksLikesOnHomeHaveAPlus() { home(weekly = true); inCard("app-2", "+1,232").assertExists() }
-    @Test fun allLikesOnHomeHaveNone() { home(weekly = false); inCard("app-2", "5,002").assertExists() }
+    @Test fun homeCardsShowTheRatingAndReviewsNotFavorites() {
+        home(weekly = true)
+        inCard("app-2", "4.6").assertExists()
+        inCard("app-2", "(12)").assertExists()
+        for (count in listOf("+1,232", "1,232", "5,002")) inCard("app-2", count).assertDoesNotExist()
+    }
 
     private fun charts(period: Period, refreshing: () -> Boolean = { false }) = rule.setContent {
         FreeSailTheme {

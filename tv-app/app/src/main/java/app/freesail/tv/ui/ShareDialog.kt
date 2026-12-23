@@ -50,7 +50,6 @@ fun ShareDialog(
     iconUrl: String? = null,
     description: String = "",
     likeCount: Int = 0,
-    workingPct: Double? = null,
 ) {
     var ref by remember { mutableStateOf<String?>(null) }
     var ready by remember { mutableStateOf(false) }
@@ -102,10 +101,7 @@ fun ShareDialog(
                 if (description.isNotBlank()) {
                     Text(description, style = FsType.Small.copy(color = FsColors.TextNav), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.px)) {
-                    Likes(likeCount)
-                    WorkingDot(workingPct)
-                }
+                Likes(likeCount)
             }
             Text(t(R.string.share_text), style = FsType.Body)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FsSpacing.Sm)) {

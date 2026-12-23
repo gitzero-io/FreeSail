@@ -89,7 +89,7 @@ class PreReleaseFixesTest {
 
     // ---- 1. Charts: the panel's buttons
 
-    private val row = LeaderRow(rank = 100, appId = "a", name = "An app with quite a long name", developerName = "Dev", likeCount = 12345, periodLikes = 1234, workingPct = 50.0, shortCode = "58535")
+    private val row = LeaderRow(rank = 100, appId = "a", name = "An app with quite a long name", developerName = "Dev", likeCount = 12345, periodLikes = 1234, shortCode = "58535")
     private val app = AppSummary(id = "a", name = "A", packageName = "not.installed")
 
     /** The panel at its height on a 960x540 dp TV: 720 design px, less what is above the list. */

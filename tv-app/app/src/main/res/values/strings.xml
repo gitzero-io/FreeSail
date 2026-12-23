@@ -32,12 +32,6 @@
     <string name="rank_phrase">#%1$s %2$s</string>
     <string name="leaderboard">Charts</string>
     <string name="likes_word">favorites</string>
-    <string name="no_recent_reports">No recent reports</string>
-    <string name="no_reports_short">No reports</string>
-    <string name="no_reports">No reports yet.</string>
-    <string name="pct_working_label">Working %1$s%%</string>
-    <string name="pct_broken_label">Broken %1$s%%</string>
-    <string name="pct_working">%1$s%% working</string>
     <string name="short_code">Short code</string>
     <string name="share">Share</string>
     <string name="tagline">Apps for your TV, picked by the people who use them</string>
@@ -113,7 +107,7 @@
     <string name="open_android_settings">Open Android settings</string>
     <string name="allow_android_settings">Allow in Android settings</string>
     <string name="this_tv">This TV</string>
-    <string name="this_tv_text">No sign-in. Favorites, reports and posted apps stay on this TV.</string>
+    <string name="this_tv_text">No sign-in. Favorites, ratings and posted apps stay on this TV.</string>
     <string name="reset_data">Reset app data</string>
     <string name="reset_confirm">Erase everything FreeSail keeps on this TV? It starts again with a new account, so you can\'t remove your old favorites or manage apps you posted from this TV. Apps you installed stay installed. FreeSail closes; open it again to start fresh.</string>
     <string name="cancel">Cancel</string>
@@ -147,11 +141,6 @@
     <string name="code_15">The code works for 15 minutes. Apps you post are linked to this TV.</string>
     <string name="new_code">New code</string>
     <string name="note_no_code">Couldn\'t get a code. Check the connection and try again.</string>
-    <string name="add_note">Add a note</string>
-    <string name="edit_note">Edit note</string>
-    <string name="note_up">Thanks, your note is up</string>
-    <string name="note_removed">Your note was removed</string>
-    <string name="note_text">Scan with your phone and tell others how it runs on your TV, like what to change in its settings. Up to 280 characters; it\'s shown with your report.</string>
     <string name="note_no_camera">No camera? Go to %1$s and enter</string>
     <string name="done">Done</string>
     <string name="close">Close</string>
@@ -181,13 +170,6 @@
     <string name="update">Update</string>
     <string name="screenshots">Screenshots</string>
     <string name="n_of_m">%1$s of %2$s</string>
-    <string name="is_it_working">Is it working?</string>
-    <string name="works_on">Working on %1$s</string>
-    <string name="broken_on">Broken on %1$s</string>
-    <string name="a_tv">a TV</string>
-    <string name="it_works">It works</string>
-    <string name="its_broken">It\'s broken</string>
-    <string name="install_to_report">Install it to report whether it works on your TV.</string>
     <string name="browse_sort">Sort</string>
     <string name="sort_popular">Popular</string>
     <string name="sort_new">New</string>
@@ -318,6 +300,4 @@
     <string name="ver_newer">You have %1$s, newer than this one.</string>
     <string name="ver_android_ok">Needs Android %1$s; this TV has %2$s.</string>
     <string name="ver_android_old">Needs Android %1$s or newer. This TV has %2$s.</string>
-    <string name="ver_model">From this TV\'s model: %1$s working, %2$s broken.</string>
-    <string name="ver_model_none">No reports from this TV\'s model yet.</string>
 </resources>

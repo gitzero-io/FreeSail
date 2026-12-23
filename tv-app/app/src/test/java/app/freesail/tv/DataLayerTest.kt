@@ -5,10 +5,8 @@ import app.freesail.tv.data.AppSummary
 import app.freesail.tv.data.CodeHit
 import app.freesail.tv.data.LeaderRow
 import app.freesail.tv.data.LikeLimitedException
-import app.freesail.tv.data.MyReport
 import app.freesail.tv.data.MyReview
 import app.freesail.tv.data.Period
-import app.freesail.tv.data.Report
 import app.freesail.tv.data.SourceInfo
 import app.freesail.tv.data.repo.AccountRepository
 import app.freesail.tv.data.repo.AccountSource
@@ -108,7 +106,6 @@ class DataLayerTest {
         override suspend fun allApps() = net("apps").let { apps.values.map { AppSummary(it.id, name = it.name, likeCount = it.likeCount) } }
         override suspend fun app(id: String) = net("app:$id").let { apps[id] }
         override suspend fun appSource(appId: String): SourceInfo? = null
-        override suspend fun recentReports(appId: String) = net("reports:$appId").let { emptyList<Report>() }
         override suspend fun reviews(appId: String, limit: Int, after: app.freesail.tv.data.Review?) = emptyList<app.freesail.tv.data.Review>()
         override suspend fun lookupCode(code: String): CodeHit? = null
         override suspend fun search(query: String, limit: Int, cursor: String?, category: String?, sort: String?) = net("search:$query:$cursor").let { emptyList<app.freesail.tv.data.SearchHit>() }
@@ -193,8 +190,6 @@ class DataLayerTest {
             if (limited) throw LikeLimitedException()
             likes = if (liked) listOf(appId) + likes else likes - appId
         }
-        override suspend fun report(appId: String, versionId: String, working: Boolean) = MyReport("r", if (working) "works" else "broken")
-        override suspend fun myReport(versionId: String): MyReport? = null
         override suspend fun myReview(appId: String): app.freesail.tv.data.MyReview? = null
         override suspend fun rate(appId: String, stars: Int) = MyReview("x", stars)
         override suspend fun deleteReview(appId: String) {}

@@ -41,25 +41,6 @@ import app.freesail.tv.util.t
 import app.freesail.tv.util.typeableAddress
 import kotlinx.coroutines.delay
 
-/** Writing a note on this TV's own "Is it working?" report, from a phone. */
-@Composable
-fun NoteDialog(
-    appName: String,
-    versionId: String,
-    reportId: String,
-    oldNote: String?,
-    onSaved: (String?) -> Unit,
-    onClose: () -> Unit,
-) = PhoneDialog(
-    appName = appName,
-    words = PhoneWords(R.string.add_note, R.string.note_text, R.string.note_up, R.string.note_removed),
-    old = PhoneAnswer(oldNote),
-    startPairing = { Services.api.startNotePairing(reportId) },
-    current = { Services.account.myReport(versionId)?.takeIf { it.id == reportId }?.let { PhoneAnswer(it.note) } },
-    onSaved = { onSaved(it.text) },
-    onClose = onClose,
-)
-
 /** Reviewing an app from a phone: stars, and text if wanted. [old]: this TV's review until now. */
 @Composable
 fun ReviewDialog(appName: String, appId: String, old: MyReview?, onSaved: (MyReview) -> Unit, onClose: () -> Unit) = PhoneDialog(

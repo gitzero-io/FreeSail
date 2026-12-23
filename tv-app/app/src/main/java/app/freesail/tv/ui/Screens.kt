@@ -407,7 +407,6 @@ internal fun Favorites(apps: List<AppSummary>, onOpenApp: (String) -> Unit, onPo
                 developer = a.developerName,
                 icon = a.iconUrl,
                 cover = a.coverUrl,
-                pct = a.workingPct,
                 rating = a.ratingAvg,
                 reviews = a.ratingCount,
                 modifier = Modifier.returnFocusTarget(a.id).testTag("favorite-${a.id}"),

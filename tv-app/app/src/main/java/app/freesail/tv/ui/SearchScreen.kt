@@ -537,7 +537,6 @@ private fun Results(s: SearchState.Results, firstResultFocus: FocusRequester, on
                 developer = a.developerName,
                 icon = a.iconUrl,
                 cover = a.coverUrl,
-                pct = a.workingPct,
                 rating = a.ratingAvg,
                 reviews = a.ratingCount,
                 modifier = Modifier.then(if (index == 0) Modifier.focusRequester(firstResultFocus) else Modifier).returnFocusTarget(a.id),

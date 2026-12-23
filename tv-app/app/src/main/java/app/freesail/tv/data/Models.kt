@@ -16,7 +16,6 @@ data class AppSummary(
     val iconUrl: String? = null,
     val coverUrl: String? = null,
     val likeCount: Int = 0,
-    val workingPct: Double? = null,
     val ratingAvg: Double? = null,
     val ratingCount: Int = 0,
     val packageName: String = "",
@@ -40,7 +39,6 @@ data class LeaderRow(
     val likeCount: Int = 0,
     val periodLikes: Long = 0,
     val score: Double = 0.0,
-    val workingPct: Double? = null,
     val ratingAvg: Double? = null,
     val ratingCount: Int = 0,
 )
@@ -76,7 +74,6 @@ data class AppDetail(
     val coverUrl: String? = null,
     val previewUrls: List<String> = emptyList(),
     val likeCount: Int = 0,
-    val workingPct: Double? = null,
     val ratingAvg: Double? = null,
     val ratingCount: Int = 0,
     val packageName: String,
@@ -90,17 +87,6 @@ data class AppDetail(
 /** Where a tracked app's new versions come from (app_source): kind and domain only. */
 @Serializable
 data class SourceInfo(val kind: String, val domain: String)
-
-@Serializable
-data class Report(
-    val kind: String,
-    val note: String? = null,
-    val deviceModel: String? = null,
-    val androidSdk: Int? = null,
-    val versionName: String? = null,
-    val isLatest: Boolean? = null,
-    val createdAt: String,
-)
 
 @Serializable
 data class CodeHit(val kind: String, val id: String)
@@ -127,7 +113,6 @@ data class SearchHit(
     val iconUrl: String? = null,
     val coverUrl: String? = null,
     val likeCount: Int = 0,
-    val workingPct: Double? = null,
     val ratingAvg: Double? = null,
     val ratingCount: Int = 0,
     val packageName: String = "",
@@ -137,13 +122,10 @@ data class SearchHit(
     val cursor: String = "",
 ) {
     fun toSummary() = AppSummary(
-        id, shortCode, name, description, developerName, iconUrl, coverUrl, likeCount, workingPct,
+        id, shortCode, name, description, developerName, iconUrl, coverUrl, likeCount,
         ratingAvg, ratingCount, packageName, certSha256, tags, latestVersionCode?.let(::LatestCode),
     )
 }
-
-@Serializable
-data class MyReport(val id: String, val kind: String, val note: String? = null)
 
 /** Someone's written review (app_reviews). The server doesn't say whose. */
 @Serializable

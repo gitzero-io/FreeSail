@@ -31,12 +31,6 @@
     <string name="rank_phrase">Nr. %1$s %2$s</string>
     <string name="leaderboard">Charts</string>
     <string name="likes_word">Favoriten</string>
-    <string name="no_recent_reports">Keine neuen Berichte</string>
-    <string name="no_reports_short">Keine Berichte</string>
-    <string name="no_reports">Noch keine Berichte.</string>
-    <string name="pct_working_label">Läuft %1$s %%</string>
-    <string name="pct_broken_label">Defekt %1$s %%</string>
-    <string name="pct_working">Läuft: %1$s %%</string>
     <string name="short_code">Kurzcode</string>
     <string name="share">Teilen</string>
     <string name="tagline">Apps für deinen Fernseher, ausgewählt von Leuten, die sie nutzen</string>
@@ -112,7 +106,7 @@
     <string name="open_android_settings">Android-Einstellungen öffnen</string>
     <string name="allow_android_settings">In Android-Einstellungen erlauben</string>
     <string name="this_tv">Dieser Fernseher</string>
-    <string name="this_tv_text">Keine Anmeldung. Favoriten, Berichte und Apps bleiben auf diesem TV.</string>
+    <string name="this_tv_text">Keine Anmeldung. Favoriten, Bewertungen und Apps bleiben auf diesem TV.</string>
     <string name="reset_data">App-Daten zurücksetzen</string>
     <string name="reset_confirm">Alles löschen, was FreeSail auf diesem Fernseher speichert? Danach beginnt es mit einem neuen Konto. Alte Favoriten kannst du dann nicht mehr entfernen und hier gepostete Apps nicht mehr verwalten. Installierte Apps bleiben. FreeSail wird geschlossen; öffne es neu, um von vorn zu beginnen.</string>
     <string name="cancel">Abbrechen</string>
@@ -146,11 +140,6 @@
     <string name="code_15">Der Code gilt 15 Minuten. Gepostete Apps gehören zu diesem Fernseher.</string>
     <string name="new_code">Neuer Code</string>
     <string name="note_no_code">Kein Code erhalten. Prüfe die Verbindung und versuche es erneut.</string>
-    <string name="add_note">Notiz hinzufügen</string>
-    <string name="edit_note">Notiz ändern</string>
-    <string name="note_up">Danke, deine Notiz ist online</string>
-    <string name="note_removed">Deine Notiz wurde entfernt</string>
-    <string name="note_text">Scanne mit dem Handy und erzähle, wie die App auf deinem Fernseher läuft, z. B. welche Einstellung hilft. Bis zu 280 Zeichen; erscheint bei deinem Bericht.</string>
     <string name="note_no_camera">Keine Kamera? Öffne %1$s und gib ein:</string>
     <string name="done">Fertig</string>
     <string name="close">Schließen</string>
@@ -180,13 +169,6 @@
     <string name="update">Aktualisieren</string>
     <string name="screenshots">Screenshots</string>
     <string name="n_of_m">%1$s von %2$s</string>
-    <string name="is_it_working">Läuft sie?</string>
-    <string name="works_on">Läuft auf %1$s</string>
-    <string name="broken_on">Läuft nicht auf %1$s</string>
-    <string name="a_tv">einem Fernseher</string>
-    <string name="it_works">Läuft</string>
-    <string name="its_broken">Läuft nicht</string>
-    <string name="install_to_report">Installiere sie, um zu berichten, ob sie läuft.</string>
     <string name="browse_sort">Sortieren</string>
     <string name="sort_popular">Beliebt</string>
     <string name="sort_new">Neu</string>
@@ -317,6 +299,4 @@
     <string name="ver_newer">Du hast %1$s, neuer als diese hier.</string>
     <string name="ver_android_ok">Benötigt Android %1$s, hier läuft %2$s.</string>
     <string name="ver_android_old">Benötigt Android %1$s oder neuer. Dieser Fernseher hat %2$s.</string>
-    <string name="ver_model">Von diesem TV-Modell: %1$s funktioniert, %2$s defekt.</string>
-    <string name="ver_model_none">Noch keine Berichte von diesem TV-Modell.</string>
 </resources>

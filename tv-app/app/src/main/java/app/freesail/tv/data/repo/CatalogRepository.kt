@@ -5,7 +5,6 @@ import app.freesail.tv.data.AppSummary
 import app.freesail.tv.data.CodeHit
 import app.freesail.tv.data.LeaderRow
 import app.freesail.tv.data.Period
-import app.freesail.tv.data.Report
 import app.freesail.tv.data.Review
 import app.freesail.tv.data.SearchHit
 import app.freesail.tv.data.SourceInfo
@@ -24,7 +23,6 @@ interface CatalogSource {
     suspend fun allApps(): List<AppSummary>
     suspend fun app(id: String): AppDetail?
     suspend fun appSource(appId: String): SourceInfo?
-    suspend fun recentReports(appId: String): List<Report>
     /** Written reviews, newest first; [after] is the last one of the page before. */
     suspend fun reviews(appId: String, limit: Int, after: Review?): List<Review>
     suspend fun lookupCode(code: String): CodeHit?
@@ -97,7 +95,6 @@ class CatalogRepository(
     fun cachedHomeFeed(): HomeFeed? = home.peek(Unit)
 
     suspend fun appSource(appId: String): SourceInfo? = api.appSource(appId)
-    suspend fun recentReports(appId: String): List<Report> = api.recentReports(appId)
     suspend fun reviews(appId: String, after: Review? = null): List<Review> = api.reviews(appId, REVIEW_PAGE, after)
     suspend fun lookupCode(code: String): CodeHit? = api.lookupCode(code)
 
@@ -112,17 +109,6 @@ class CatalogRepository(
         picks.updateAll { list -> list.map { if (it.appId == appId) it.copy(likeCount = it.likeCount + change) else it } }
         home.update(Unit) { f -> f.copy(hero = f.hero?.let { if (it.id == appId) it.copy(likeCount = it.likeCount + change) else it }) }
         searches.updateAll { p -> p.copy(apps = p.apps.map { if (it.id == appId) it.copy(likeCount = it.likeCount + change) else it }) }
-    }
-
-    /** Reports moved an app's "Is it working?" to [pct]: every cached copy follows. */
-    fun workingChanged(appId: String, pct: Double?) {
-        fun LeaderRow.moved() = if (this.appId == appId) copy(workingPct = pct) else this
-        details.update(appId) { it.copy(workingPct = pct) }
-        apps.updateAll { list -> list.map { if (it.id == appId) it.copy(workingPct = pct) else it } }
-        boards.updateAll { list -> list.map { it.moved() } }
-        picks.updateAll { list -> list.map { it.moved() } }
-        home.update(Unit) { f -> f.copy(rows = f.rows.map { it.moved() }, hero = f.hero?.let { if (it.id == appId) it.copy(workingPct = pct) else it }) }
-        searches.updateAll { p -> p.copy(apps = p.apps.map { if (it.id == appId) it.copy(workingPct = pct) else it }) }
     }
 
     /** This TV's rating went from [old] to [new] stars (null: none): every cached copy of the app's average follows. */
@@ -172,7 +158,5 @@ class CatalogRepository(
         /** Results per page: five rows of six tiles. */
         const val SEARCH_PAGE = 30
         const val REVIEW_PAGE = 20
-        /** How many "Is it working?" reports are fetched for an app (the server's most). */
-        const val REPORTS = 50
     }
 }

@@ -63,6 +63,9 @@ page, and in Charts, which ranks by it.
 - `apps.like_count` is kept by trigger.
 
 ### 4.3 "Is it working?" reports
+**Since 2026-12-22 the TV app has no reports: star ratings replaced them** (4.2, decision 0014). The server
+still takes them from TV apps already out there, and the website shows them.
+
 - A signed-in user reports `working` or `broken` for an app, optionally with a
   short note. Device model and Android version are attached by the TV app.
   The report's timestamp is set by the server, never by the client.

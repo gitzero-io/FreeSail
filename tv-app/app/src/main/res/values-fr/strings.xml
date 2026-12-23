@@ -31,12 +31,6 @@
     <string name="rank_phrase">N° %1$s %2$s</string>
     <string name="leaderboard">Classement</string>
     <string name="likes_word">favoris</string>
-    <string name="no_recent_reports">Aucun avis récent</string>
-    <string name="no_reports_short">Aucun avis</string>
-    <string name="no_reports">Aucun avis pour l\'instant.</string>
-    <string name="pct_working_label">Fonctionne %1$s %%</string>
-    <string name="pct_broken_label">En panne %1$s %%</string>
-    <string name="pct_working">Fonctionne : %1$s %%</string>
     <string name="short_code">Code court</string>
     <string name="share">Partager</string>
     <string name="tagline">Des applis pour votre TV, choisies par ceux qui les utilisent</string>
@@ -112,7 +106,7 @@
     <string name="open_android_settings">Ouvrir les réglages Android</string>
     <string name="allow_android_settings">Autoriser dans les réglages Android</string>
     <string name="this_tv">Cette TV</string>
-    <string name="this_tv_text">Sans connexion. Favoris, avis et apps restent sur cette TV.</string>
+    <string name="this_tv_text">Sans connexion. Favoris, notes et apps restent sur cette TV.</string>
     <string name="reset_data">Réinitialiser l\'appli</string>
     <string name="reset_confirm">Effacer tout ce que FreeSail garde sur cette TV ? Il repart avec un nouveau compte : vous ne pourrez plus retirer vos anciens favoris ni gérer les applis publiées depuis cette TV. Les applis installées restent. FreeSail se ferme ; rouvrez-le pour repartir de zéro.</string>
     <string name="cancel">Annuler</string>
@@ -146,11 +140,6 @@
     <string name="code_15">Le code est valable 15 minutes. Les applis publiées sont liées à cette TV.</string>
     <string name="new_code">Nouveau code</string>
     <string name="note_no_code">Impossible d\'obtenir un code. Vérifiez la connexion et réessayez.</string>
-    <string name="add_note">Ajouter une note</string>
-    <string name="edit_note">Modifier la note</string>
-    <string name="note_up">Merci, votre note est en ligne</string>
-    <string name="note_removed">Votre note a été supprimée</string>
-    <string name="note_text">Scannez avec votre téléphone et dites comment elle tourne sur votre TV, par exemple quel réglage changer. 280 caractères maximum, affichés avec votre avis.</string>
     <string name="note_no_camera">Sans appareil photo : allez sur %1$s et saisissez</string>
     <string name="done">Terminé</string>
     <string name="close">Fermer</string>
@@ -180,13 +169,6 @@
     <string name="update">Mettre à jour</string>
     <string name="screenshots">Captures d\'écran</string>
     <string name="n_of_m">%1$s sur %2$s</string>
-    <string name="is_it_working">Ça marche ?</string>
-    <string name="works_on">Fonctionne sur %1$s</string>
-    <string name="broken_on">Ne marche pas sur %1$s</string>
-    <string name="a_tv">une TV</string>
-    <string name="it_works">Ça marche</string>
-    <string name="its_broken">En panne</string>
-    <string name="install_to_report">Installez-la pour dire si elle marche sur votre TV.</string>
     <string name="browse_sort">Trier</string>
     <string name="sort_popular">Populaires</string>
     <string name="sort_new">Nouvelles</string>
@@ -317,6 +299,4 @@
     <string name="ver_newer">Vous avez %1$s, plus récente que celle-ci.</string>
     <string name="ver_android_ok">Android %1$s requis ; cette TV a %2$s.</string>
     <string name="ver_android_old">Android %1$s ou plus récent requis. Cette TV a %2$s.</string>
-    <string name="ver_model">Sur ce modèle de TV : %1$s fonctionne, %2$s en panne.</string>
-    <string name="ver_model_none">Pas encore de retours pour ce modèle de TV.</string>
 </resources>

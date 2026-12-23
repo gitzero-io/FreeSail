@@ -4,11 +4,9 @@ import app.freesail.tv.data.AppDetail
 import app.freesail.tv.data.AppSummary
 import app.freesail.tv.data.CodeHit
 import app.freesail.tv.data.LeaderRow
-import app.freesail.tv.data.MyReport
 import app.freesail.tv.data.MyReview
 import app.freesail.tv.data.Period
 import app.freesail.tv.data.RatingLimitedException
-import app.freesail.tv.data.Report
 import app.freesail.tv.data.Review
 import app.freesail.tv.data.ReviewLockedException
 import app.freesail.tv.data.ReviewReportReason
@@ -62,13 +60,10 @@ class ReviewsTest {
         override suspend fun allApps() = emptyList<AppSummary>()
         override suspend fun app(id: String): AppDetail? = null
         override suspend fun appSource(appId: String): SourceInfo? = null
-        override suspend fun recentReports(appId: String) = emptyList<Report>()
         override suspend fun lookupCode(code: String): CodeHit? = null
         override suspend fun search(query: String, limit: Int, cursor: String?, category: String?, sort: String?) = emptyList<SearchHit>()
         override suspend fun myLikes() = emptyList<String>()
         override suspend fun setLiked(appId: String, liked: Boolean) {}
-        override suspend fun report(appId: String, versionId: String, working: Boolean) = MyReport("x", "working")
-        override suspend fun myReport(versionId: String): MyReport? = null
     }
 
     private val server = Server()
