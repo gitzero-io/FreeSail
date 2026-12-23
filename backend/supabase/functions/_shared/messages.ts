@@ -47,6 +47,7 @@ export const MESSAGES: Record<string, string> = {
   rating_rate_limited: "Too many ratings just now. Try again later.",
   rating_new_account_limit: "A new TV can rate 10 apps on its first day. Try again tomorrow.",
   review_too_long: "Reviews can be at most 500 characters.",
+  review_name_too_long: "Names can be at most 30 characters.",
   review_locked: "A moderator hid this review, so it can't be changed.",
   name_missing: "This APK has no name in it. Type the app name.",
   internal: "Something went wrong on our side. Try again.",

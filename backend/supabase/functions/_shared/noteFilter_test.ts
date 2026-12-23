@@ -1,5 +1,5 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import { checkNote, checkReview, compileTerms, type FilterTerm } from "./contentFilter.ts";
+import { checkNote, checkReview, checkReviewName, compileTerms, type FilterTerm } from "./contentFilter.ts";
 
 const compiled = compileTerms([
   { term: "free movies", category: "block", match_type: "word", reason: "free_paid_content" },
@@ -63,4 +63,18 @@ Deno.test("reviews follow the same rules, with room for 500 characters", () => {
   assertEquals(review("get FR33 M0V!ES here"), "review_blocked");
   assertEquals(review("xxx stuff"), "review_adult");
   assertEquals(review("Better than Netflix"), "ok");
+});
+
+Deno.test("names on reviews", () => {
+  const name = (s: string) => {
+    const r = checkReviewName(s, compiled);
+    return r.ok ? r.name : r.code;
+  };
+  assertEquals(name("  Sam   from Leeds "), "Sam from Leeds");
+  assertEquals(name(" "), "");
+  assertEquals(name("x".repeat(31)), "review_name_too_long");
+  assertEquals(name("sam.com"), "review_name_link");
+  assertEquals(name("premium unlocked"), "review_name_blocked");
+  assertEquals(name("xxx"), "review_name_adult");
+  assertEquals(name("Free Sail team"), "review_name_reserved");
 });

@@ -245,3 +245,20 @@ export function checkReview(raw: string, compiled: CompileResult): ReviewResult 
   const { text, problem } = checkText(raw, REVIEW_MAX, compiled);
   return problem ? { ok: false, code: `review_${problem}`, message: REVIEW_MESSAGES[problem] } : { ok: true, review: text };
 }
+
+/** The optional name on a review: the review's rules, and nobody signs as FreeSail. */
+export const REVIEW_NAME_MAX = 30;
+const NAME_MESSAGES: Record<Problem | "reserved", string> = {
+  too_long: `Names can be at most ${REVIEW_NAME_MAX} characters.`,
+  link: "Names can't contain links.",
+  blocked: "That name isn't allowed. Choose another.",
+  adult: "That name isn't allowed. Choose another.",
+  reserved: "That name isn't allowed. Choose another.",
+};
+
+export function checkReviewName(raw: string, compiled: CompileResult):
+  { ok: true; name: string } | { ok: false; code: string; message: string } {
+  const { text, problem } = checkText(raw, REVIEW_NAME_MAX, compiled);
+  const p = problem ?? (/free\W*sail/i.test(text ?? "") ? "reserved" : undefined);
+  return p ? { ok: false, code: `review_name_${p}`, message: NAME_MESSAGES[p] } : { ok: true, name: text ?? "" };
+}
