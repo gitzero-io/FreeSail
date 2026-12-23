@@ -38,3 +38,13 @@ fun sameModelLine(reports: List<Report>, model: String): TrustLine {
     val working = same.count { it.kind == "working" }
     return TrustLine(R.string.ver_model, listOf(working.toString(), (same.size - working).toString()))
 }
+
+/**
+ * The share of [reports] that say it works, as the server counts it (private.recompute_working_pct):
+ * on the latest version, from the last 30 days. Null when there are none.
+ */
+fun workingPct(reports: List<Report>, nowMillis: Long = System.currentTimeMillis()): Double? {
+    val since = nowMillis - 30L * 24 * 60 * 60 * 1000
+    val counted = reports.filter { r -> r.isLatest == true && (isoMillis(r.createdAt) ?: 0) > since }
+    return if (counted.isEmpty()) null else 100.0 * counted.count { it.kind == "working" } / counted.size
+}

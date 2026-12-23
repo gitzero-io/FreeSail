@@ -31,8 +31,7 @@
     <string name="rank_phrase">#%1$s %2$s</string>
     <string name="leaderboard">Charts</string>
     <string name="likes_word">likes</string>
-    <string name="not_enough_reports_yet">Not enough reports</string>
-    <string name="not_enough_reports">Not enough reports</string>
+    <string name="no_recent_reports">No recent reports</string>
     <string name="no_reports_short">No reports</string>
     <string name="no_reports">No reports yet.</string>
     <string name="pct_working_label">Working %1$s%%</string>

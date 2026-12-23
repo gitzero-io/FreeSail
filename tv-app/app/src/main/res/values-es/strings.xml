@@ -30,8 +30,7 @@
     <string name="rank_phrase">N.º %1$s %2$s</string>
     <string name="leaderboard">Clasificación</string>
     <string name="likes_word">me gusta</string>
-    <string name="not_enough_reports_yet">Pocos informes aún</string>
-    <string name="not_enough_reports">Faltan reportes</string>
+    <string name="no_recent_reports">Sin reportes recientes</string>
     <string name="no_reports_short">Sin informes</string>
     <string name="no_reports">Aún no hay reportes.</string>
     <string name="pct_working_label">Funciona %1$s%%</string>

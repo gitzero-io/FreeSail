@@ -30,8 +30,7 @@
     <string name="rank_phrase">Nr. %1$s %2$s</string>
     <string name="leaderboard">Charts</string>
     <string name="likes_word">Likes</string>
-    <string name="not_enough_reports_yet">Zu wenige Berichte</string>
-    <string name="not_enough_reports">Zu wenige Berichte</string>
+    <string name="no_recent_reports">Keine neuen Berichte</string>
     <string name="no_reports_short">Keine Berichte</string>
     <string name="no_reports">Noch keine Berichte.</string>
     <string name="pct_working_label">Läuft %1$s %%</string>

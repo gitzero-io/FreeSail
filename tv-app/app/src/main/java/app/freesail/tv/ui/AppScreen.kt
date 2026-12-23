@@ -6,6 +6,8 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.foundation.layout.BoxWithConstraints
+import app.freesail.tv.data.repo.CatalogRepository
+import app.freesail.tv.util.workingPct
 import app.freesail.tv.util.t
 import app.freesail.tv.util.Lang
 import android.app.Application
@@ -244,7 +246,14 @@ class AppVm(app: Application) : AndroidViewModel(app) {
 
     private fun refreshReports() {
         val d = detail ?: return
-        viewModelScope.launch { reports = runCatching { Services.catalog.recentReports(d.id) }.getOrDefault(reports) }
+        viewModelScope.launch {
+            reports = runCatching { Services.catalog.recentReports(d.id) }.getOrNull() ?: return@launch
+            // This TV's report counts at once, here and on the cards. With more reports than were fetched, the server's number stays.
+            if (reports.size < CatalogRepository.REPORTS) workingPct(reports).let { pct ->
+                Services.catalog.workingChanged(d.id, pct)
+                page.update { it.copy(workingPct = pct) }
+            }
+        }
     }
 }
 
@@ -848,7 +857,7 @@ internal fun WorkingCard(
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.px), verticalAlignment = Alignment.CenterVertically) {
         CardTitle(t(R.string.is_it_working), Icons.Rounded.CheckCircle)
         if (pct != null) Text(t(R.string.pct_working, pct.toInt()), style = FsType.Small.copy(fontWeight = FontWeight(700), color = workingColor(pct)), textAlign = TextAlign.End, modifier = Modifier.weight(1f))
-        else Text(t(if (reports.isEmpty()) R.string.no_reports else R.string.not_enough_reports), style = FsType.Small, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+        else Text(t(if (reports.isEmpty()) R.string.no_reports else R.string.no_recent_reports), style = FsType.Small, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
     }
     SplitBar(pct, 6)
 }) {

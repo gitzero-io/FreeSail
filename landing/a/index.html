@@ -143,7 +143,7 @@ function render(a) {
   $("dev").textContent = a.developer_name ? "By " + a.developer_name : "";
   $("likes").textContent = "♥ " + count(a.like_count || 0) + " likes";
   var w = $("work");
-  if (a.working_pct == null) { w.textContent = "Not enough reports yet"; w.className = "quiet"; }
+  if (a.working_pct == null) { w.textContent = "No reports yet"; w.className = "quiet"; }
   else { var p = Math.round(a.working_pct); w.textContent = "● " + p + "% working"; w.className = p >= 50 ? "working" : "broken"; }
   $("desc").textContent = a.description || "";
   (a.tags || []).slice(0, 3).forEach(function (t) { var s = document.createElement("span"); s.textContent = t; $("tags").appendChild(s); });

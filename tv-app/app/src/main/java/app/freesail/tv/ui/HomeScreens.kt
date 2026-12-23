@@ -1714,7 +1714,7 @@ internal fun LeaderPanel(
             }
             Column(verticalArrangement = Arrangement.spacedBy(FsSpacing.Xs)) {
                 val pct = f.workingPct
-                if (pct == null) Text(t(R.string.not_enough_reports_yet), style = FsType.Small)
+                if (pct == null) Text(t(R.string.no_reports_short), style = FsType.Small)
                 else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(t(R.string.pct_working_label, pct.toInt()), style = FsType.Small.copy(fontWeight = FontWeight(600), color = FsColors.Working))
                     Text(t(R.string.pct_broken_label, 100 - pct.toInt()), style = FsType.Small.copy(fontWeight = FontWeight(600), color = FsColors.Broken))

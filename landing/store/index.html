@@ -651,7 +651,7 @@ function leaderboard(n, period) {
       [h("div", { class: "who" }, appIcon(x.icon_url, x.name, true), h("div", null, h("h2", { text: x.name }), h("p", { text: period === "rising" ? "#" + x.rank + " rising" : "#" + x.rank + " " + name }))),
         h("div", { class: "total", text: count(x.like_count) }),
         h("div", { class: "up" }, ic("heart"), h("span", null, x.like_count === 1 ? "like" : "likes", timed ? " · " : null, timed ? h("b", { text: "+" + count(x.period_likes) + " " + name }) : null)),
-        pct == null ? h("p", { class: "quiet", text: "Not enough reports yet" }) : [h("div", { class: "split" }, h("span", { class: "good", text: "Working " + Math.floor(pct) + "%" }), h("span", { class: "bad", text: "Broken " + (100 - Math.floor(pct)) + "%" })), splitBar(pct)],
+        pct == null ? h("p", { class: "quiet", text: "No reports yet" }) : [h("div", { class: "split" }, h("span", { class: "good", text: "Working " + Math.floor(pct) + "%" }), h("span", { class: "bad", text: "Broken " + (100 - Math.floor(pct)) + "%" })), splitBar(pct)],
         h("div", { class: "code-line" }, h("span", null, ic("code"), "Short code"), h("b", { text: x.short_code })),
         btn("filled", "See the app", { href: "#/app/" + x.short_code, icon: "info" }), shareButton(x, "ghost")
       ].forEach(function (c) { (Array.isArray(c) ? c : [c]).forEach(function (e) { panel.appendChild(e); }); });
@@ -751,7 +751,7 @@ function appPage(n, code) {
           h("p", null, "No FreeSail yet? In the ", h("b", { text: "Downloader" }), " app on your TV, enter ", h("b", { text: DOWNLOADER }), " to get it first.")),
         h("div", { class: "box" },
           h("h2", null, ic("verified"), "Is it working?", pct == null ? null : h("span", { class: "end " + (works(pct) ? "good" : "bad"), text: Math.floor(pct) + "% working" })),
-          pct == null ? h("p", { text: "Not enough reports yet. Reports come from people who installed it on their TV." }) : splitBar(pct),
+          pct == null ? h("p", { text: "No reports yet. Reports come from people who installed it on their TV." }) : splitBar(pct),
           reports.map(function (x, i) {
             var ok = x.kind === "working";
             return h("div", { class: "report", hidden: i > 2 ? "" : null }, h("span", { class: ok ? "good" : "bad" }, ic(ok ? "check" : "broken")),
