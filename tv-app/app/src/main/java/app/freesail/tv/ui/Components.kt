@@ -48,6 +48,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -1708,6 +1709,11 @@ fun Modifier.upToTopBar(): Modifier {
     return this.focusProperties { up = upTarget }
 }
 
+/** Up from the top of this part of a page goes to [target], not to whatever is nearest above. */
+fun Modifier.upExit(target: FocusRequester?): Modifier = if (target == null) this else this
+    .focusProperties { onExit = { if (requestedFocusDirection == FocusDirection.Up) target.requestFocus() } }
+    .focusGroup()
+
 @Composable
 fun Modifier.topBarDownTarget(existing: FocusRequester? = null): Modifier {
     val targets = LocalDownTargets.current
@@ -1753,6 +1759,24 @@ fun Modifier.returnFocusTarget(key: String): Modifier {
         }
     }
     return this.focusRequester(requester)
+}
+
+/** The card that was opened is no longer here ([gone]): focus goes where Down from the top bar would. */
+@Composable
+internal fun ReturnFocusFallback(gone: Boolean) {
+    val target = LocalReturnFocus.current
+    val downTargets = LocalDownTargets.current
+    val key = LocalScreenKey.current
+    LaunchedEffect(gone) {
+        if (!gone) return@LaunchedEffect
+        repeat(10) {
+            if (downTargets[key]?.requestWhenReady(frames = 1) == true) {
+                target.value = null
+                return@LaunchedEffect
+            }
+            withFrameNanos { }
+        }
+    }
 }
 
 /**

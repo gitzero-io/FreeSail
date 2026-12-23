@@ -183,14 +183,14 @@ class DataLayerTest {
     // ------------------------------------------------------------ AccountRepository
 
     private class FakeAccount : AccountSource {
-        var likes = mutableSetOf("a")
+        var likes = listOf("a")
         var likeLoads = 0
         var offline = false
         var limited = false
-        override suspend fun myLikes(): Set<String> { if (offline) throw IOException("offline"); likeLoads++; return likes.toSet() }
+        override suspend fun myLikes(): List<String> { if (offline) throw IOException("offline"); likeLoads++; return likes }
         override suspend fun setLiked(appId: String, liked: Boolean) {
             if (limited) throw LikeLimitedException()
-            if (liked) likes += appId else likes -= appId
+            likes = if (liked) listOf(appId) + likes else likes - appId
         }
         override suspend fun report(appId: String, versionId: String, working: Boolean) = MyReport("r", if (working) "works" else "broken")
         override suspend fun myReport(versionId: String): MyReport? = null
@@ -226,6 +226,20 @@ class DataLayerTest {
         repo.setLiked("b", false)
         assertEquals(false, repo.isLiked("b"))
         assertEquals(3, catalog.cachedApp("b")?.likeCount)
+    }
+
+    @Test fun likingAddsAFavoriteAndUnlikingRemovesIt() = runBlocking {
+        val catalog = CatalogRepository(FakeCatalog(), clock = { now })
+        val repo = AccountRepository(FakeAccount().apply { likes = listOf("gone", "a") }, catalog)
+        repo.loadLikes()
+        assertNull(repo.favorites()) // the catalog isn't there yet
+        catalog.allApps()
+        assertEquals(listOf("a"), repo.favorites()?.map { it.id }) // an app taken off FreeSail isn't shown
+        repo.setLiked("b", true)
+        assertEquals(listOf("b", "a"), repo.favorites()?.map { it.id }) // newest first
+        assertEquals(4, repo.favorites()?.first()?.likeCount)
+        repo.setLiked("a", false)
+        assertEquals(listOf("b"), repo.favorites()?.map { it.id })
     }
 
     @Test fun aRefusedLikeChangesNothing() = runBlocking {

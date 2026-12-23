@@ -9,7 +9,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +24,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -38,6 +39,7 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ChildCare
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Dialpad
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Leaderboard
 import androidx.compose.material.icons.rounded.LiveTv
@@ -75,6 +77,7 @@ import androidx.compose.ui.input.key.nativeKeyCode
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.AndroidViewModel
@@ -114,6 +117,9 @@ import kotlinx.coroutines.withContext
 class CatalogVm(app: Application) : AndroidViewModel(app) {
     /** Every app this TV can see (roadmap PR 10: skeleton, Try again, refresh on resume). */
     val apps = Loader(viewModelScope, { OFFLINE }, cached = { Services.catalog.cachedApps() }) { Services.catalog.allApps() }.also { it.load() }
+
+    /** Only for its loading and errors: what's shown is [favorites], which follows every like and unlike. */
+    val likes by lazy { Loader(viewModelScope, { OFFLINE }, cached = { Services.account.likes }) { Services.account.loadLikes() }.also { it.load() } }
 
     /** From the installed-app index (no call to Android per app); re-read when it changes. */
     fun stateOf(a: AppSummary): InstallState? = Services.installed.info(a.packageName)?.let {
@@ -219,13 +225,42 @@ fun MyAppsScreen(
     onPopular: () -> Unit = {},
     onEnterCode: () -> Unit = {},
     onBrowseApps: () -> Unit = {},
+    showFavorites: Boolean = false,
+    onShowFavorites: (Boolean) -> Unit = {},
 ) {
     val vm: CatalogVm = viewModel(key = "myapps")
+    val tabs = remember { FocusRequester() }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.apps.refreshIfStale() }
     when (val s = vm.apps.state) {
         LoadState.Loading -> FsLoadingList(5, 84.px)
         is LoadState.Failed -> OfflineMyApps(s.message, vm.apps::retry)
-        is LoadState.Loaded -> MyApps(vm, s.value, onOpenApp, onPopular, onEnterCode, onBrowseApps)
+        is LoadState.Loaded -> Column(verticalArrangement = Arrangement.spacedBy(FsSpacing.Md)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Row(horizontalArrangement = Arrangement.spacedBy(FsSpacing.Sm), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(if (showFavorites) Icons.Rounded.Favorite else Icons.Rounded.Apps, contentDescription = null, tint = FsColors.Accent, modifier = Modifier.size(28.px))
+                    Text(t(R.string.tab_myapps), style = FsType.Title)
+                }
+                Box(Modifier.focusRequester(tabs).upExit(LocalTopBarFocus.current)) {
+                    Segmented(
+                        options = listOf(false, true),
+                        selected = showFavorites,
+                        label = { t(if (it) R.string.favorites else R.string.installed) },
+                        onSelect = onShowFavorites,
+                    )
+                }
+            }
+            Box(Modifier.upExit(tabs)) {
+                if (!showFavorites) MyApps(vm, s.value, onOpenApp, onPopular, onEnterCode, onBrowseApps)
+                else Loaded(
+                    loader = vm.likes,
+                    skeleton = { FsLoadingGrid(columns = 4, count = 8) },
+                    upToTopBar = false,
+                    autoFocusPrimary = false, // the tabs keep focus
+                ) {
+                    Favorites(remember(Services.account.likes, s.value) { Services.account.favorites() }.orEmpty(), onOpenApp, onPopular, onBrowseApps)
+                }
+            }
+        }
     }
 }
 
@@ -333,6 +368,55 @@ private fun OfflineMyApps(message: String, onRetry: () -> Unit) {
     }
 }
 
+/** Every liked app, newest like first. Liking adds, unliking removes; there's nothing else to manage. */
+@Composable
+internal fun Favorites(apps: List<AppSummary>, onOpenApp: (String) -> Unit, onPopular: () -> Unit, onBrowseApps: () -> Unit) {
+    // Unliked on its own page just now.
+    ReturnFocusFallback(gone = LocalReturnFocus.current.value?.let { id -> apps.none { it.id == id } } == true)
+    if (apps.isEmpty()) {
+        FsRecoverySurface(
+            RecoveryConfig(
+                icon = Icons.Rounded.Favorite,
+                title = t(R.string.no_favorites),
+                body = t(R.string.no_favorites_text),
+                primaryAction = RecoveryAction(t(R.string.see_popular), Icons.Rounded.Leaderboard, onPopular),
+                shortcuts = listOf(RecoveryAction(t(R.string.recovery_browse_all), Icons.Rounded.Apps, onBrowseApps)),
+                upToTopBar = false,
+                autoFocusPrimary = false,
+                registerTopBarDownTarget = true,
+            ),
+        )
+        return
+    }
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(4),
+        modifier = Modifier.focusRestorer().topBarDownTarget().testTag("favorites-grid"),
+        contentPadding = PaddingValues(
+            start = FsSpacing.FocusSafePadding,
+            top = FsSpacing.FocusSafePadding,
+            end = FsSpacing.FocusSafePadding,
+            bottom = FsSpacing.ScreenBottom,
+        ),
+        horizontalArrangement = Arrangement.spacedBy(22.px),
+        verticalArrangement = Arrangement.spacedBy(22.px),
+    ) {
+        items(apps.size, key = { apps[it].id }) { i ->
+            val a = apps[i]
+            AppBannerCard(
+                name = a.name,
+                developer = a.developerName,
+                icon = a.iconUrl,
+                cover = a.coverUrl,
+                likes = a.likeCount,
+                pct = a.workingPct,
+                rating = a.ratingAvg,
+                modifier = Modifier.returnFocusTarget(a.id).testTag("favorite-${a.id}"),
+                onClick = { onOpenApp(a.id) },
+            )
+        }
+    }
+}
+
 @Composable
 private fun MyApps(
     vm: CatalogVm,
@@ -355,6 +439,9 @@ private fun MyApps(
                     RecoveryAction(t(R.string.enter_a_code), Icons.Rounded.Dialpad, onEnterCode),
                     RecoveryAction(t(R.string.recovery_browse_all), Icons.Rounded.Apps, onBrowseApps),
                 ),
+                upToTopBar = false,
+                autoFocusPrimary = false, // the tabs keep focus
+                registerTopBarDownTarget = true,
             ),
         )
         return

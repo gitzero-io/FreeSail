@@ -15,8 +15,11 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -24,8 +27,6 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -35,14 +36,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -61,14 +63,13 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Tag
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.gestures.BringIntoViewSpec
-import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -77,7 +78,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
@@ -97,11 +97,13 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -144,8 +146,6 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.toBitmap
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.foundation.layout.offset
 import kotlin.math.max
 import kotlin.math.min
 import kotlinx.coroutines.CancellationException
@@ -284,7 +284,8 @@ class HomeVm : ViewModel() {
     private val controller = HomeController(viewModelScope, Services.catalog, Services.account::isLiked)
 
     val loader: Loader<HomeData> get() = controller.loader
-    val likedIds: Set<String> get() = controller.likedIds
+    /** The account's own list once it's there: it also follows likes made on other screens. */
+    val likedIds: Set<String> get() = Services.account.likes?.toSet() ?: controller.likedIds
     val categories: HomeCategories get() = controller.categories
 
     init {
@@ -312,6 +313,10 @@ internal fun homeRecoveryInsets(): Modifier =
 
 private const val HERO_KEY = "hero-"
 private const val HERO_DETAILS_KEY = "hero-details:"
+
+/** How many favorites Home shows; the rest are under My apps. */
+private const val HOME_FAVORITES = 10
+private const val FAVORITE_KEY = "favorite-"
 
 /** Where Back goes after an app was opened from a banner: its main button, or Details. */
 internal fun heroReturnFocusKey(appId: String, details: Boolean = false): String = (if (details) HERO_DETAILS_KEY else HERO_KEY) + appId
@@ -342,6 +347,7 @@ fun HomeScreen(
     topBarHeight: Dp = 60.px,
     onReady: () -> Unit = {},
     onMyApps: () -> Unit = {},
+    onSeeFavorites: () -> Unit = {},
     onEnterCode: () -> Unit = {},
     onBrowseApps: () -> Unit = {},
 ) {
@@ -382,6 +388,8 @@ fun HomeScreen(
             rows = data.rows,
             allApps = vm.categories.apps,
             likedIds = vm.likedIds,
+            favorites = remember(Services.account.likes, vm.categories) { Services.account.favorites() },
+            onSeeFavorites = onSeeFavorites,
             weekly = data.weekly,
             onToggleLike = vm::toggleLike,
             onOpenApp = onOpenApp,
@@ -416,12 +424,16 @@ internal fun HomeContent(
     categoriesLoading: Boolean = false,
     categoriesFailed: Boolean = false,
     onRetryCategories: () -> Unit = {},
+    /** The apps this TV likes; null while they load. */
+    favorites: List<AppSummary>? = emptyList(),
+    onSeeFavorites: () -> Unit = {},
     carouselState: CarouselState? = null,
     listState: LazyListState = rememberLazyListState(),
     // The banners don't move by themselves when animations are off; left and right still do.
     autoScrollDurationMillis: Long = if (FsMotion.reduced) Long.MAX_VALUE else 7_500L,
 ) {
     val returnFocus = LocalReturnFocus.current
+    ReturnFocusFallback(gone = returnFocus.value?.let { k -> k.startsWith(FAVORITE_KEY) && favorites != null && favorites.none { FAVORITE_KEY + it.id == k } } == true)
     val initialSlide = remember(featured) {
         heroReturnSlideIndex(returnFocus.value, featured.map { it.id })
     }
@@ -622,6 +634,49 @@ internal fun HomeContent(
 
             // Not there yet: its place is kept, so nothing below it moves when it arrives.
             val categoriesPending = categoriesLoading && !categoriesFailed && allApps.isEmpty()
+            val favoritesPending = favorites == null && categoriesPending && likedIds.isNotEmpty()
+            if (!favorites.isNullOrEmpty() || favoritesPending) {
+                item(key = "favorites-row") {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.px)) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = FsSpacing.ScreenHorizontal),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.px),
+                        ) {
+                            Icon(Icons.Rounded.Favorite, contentDescription = null, tint = FsColors.Accent, modifier = Modifier.size(22.px))
+                            Text(t(R.string.favorites), style = FsType.Heading)
+                        }
+                        CompositionLocalProvider(LocalBringIntoViewSpec provides defaultSpec) {
+                            LazyRow(
+                                modifier = Modifier.focusRestorer(),
+                                contentPadding = PaddingValues(horizontal = FsSpacing.ScreenHorizontal, vertical = 10.px),
+                                horizontalArrangement = Arrangement.spacedBy(18.px),
+                            ) {
+                                if (favorites == null) items(4) { FsSkeletonBox(Modifier.width(236.px).height(188.px), FsShapes.Card) }
+                                items(favorites.orEmpty().take(HOME_FAVORITES), key = { it.id }) { a ->
+                                    AppBannerCard(
+                                        name = a.name,
+                                        developer = a.developerName,
+                                        icon = a.iconUrl,
+                                        cover = a.coverUrl,
+                                        likes = a.likeCount,
+                                        pct = a.workingPct,
+                                        rating = a.ratingAvg,
+                                        modifier = Modifier.width(236.px).returnFocusTarget(FAVORITE_KEY + a.id).testTag("favorite-${a.id}"),
+                                        onClick = {
+                                            onOpenApp(a.id)
+                                            returnFocus.value = FAVORITE_KEY + a.id // the app can be in another row too
+                                        },
+                                    )
+                                }
+                                if (favorites != null) item(key = "see-all-favorites") {
+                                    SeeAllCard(title = t(R.string.see_all), subtitle = t(R.string.favorites), onClick = onSeeFavorites)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             if (groups.isNotEmpty() || categoriesFailed || categoriesPending) {
                 item(key = "categories-row") {
                     Column(verticalArrangement = Arrangement.spacedBy(12.px)) {

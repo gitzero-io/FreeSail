@@ -56,6 +56,9 @@
     <string name="later">Später</string>
     <string name="nothing_here">Noch nichts hier</string>
     <string name="nothing_here_text">Installierte Apps und Updates erscheinen hier.</string>
+    <string name="favorites">Favoriten</string>
+    <string name="no_favorites">Noch keine Favoriten</string>
+    <string name="no_favorites_text">Apps, die dir gefallen, findest du hier.</string>
     <string name="see_popular">Beliebte Apps ansehen</string>
     <string name="enter_a_code">Code eingeben</string>
     <string name="installed_other">Aus anderer Quelle installiert</string>

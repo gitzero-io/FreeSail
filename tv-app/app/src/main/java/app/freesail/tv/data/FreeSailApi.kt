@@ -253,11 +253,11 @@ class FreeSailApi(context: Context) : app.freesail.tv.data.repo.CatalogSource, a
 
     // ---------------------------------------------------------------- signed-in actions
 
-    /** This account's likes. Filtered by user as well as by RLS: a moderator can read everyone's. */
-    override suspend fun myLikes(): Set<String> {
+    /** This account's likes, newest first. Filtered by user as well as by RLS: a moderator can read everyone's. */
+    override suspend fun myLikes(): List<String> {
         val me = session().userId
-        return json.decodeFromString<List<LikedApp>>(call("/rest/v1/likes?select=app_id&user_id=eq.$me", signedIn = true))
-            .mapTo(HashSet()) { it.appId }
+        return json.decodeFromString<List<LikedApp>>(call("/rest/v1/likes?select=app_id&user_id=eq.$me&order=created_at.desc", signedIn = true))
+            .map { it.appId }
     }
 
     override suspend fun setLiked(appId: String, liked: Boolean) {
