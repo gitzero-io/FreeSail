@@ -99,9 +99,9 @@ function dbFail(error: { message: string; details?: string | null; code?: string
   return new Fail(known ? 422 : 500, known ? code : "internal", { detail: known ? detail : undefined, extra });
 }
 
-type Poster = { user: string; pairingId?: string; newToken?: string; reportId?: string; reviewId?: string };
+type Poster = { user: string; pairingId?: string; newToken?: string; reportId?: string; reviewAppId?: string };
 
-// A pairing is for posting, or for one report's note or one review's text (both
+// A pairing is for posting, or for one report's note or the review of one app (both
 // "note" here); each endpoint takes only its own kind.
 async function poster(req: Request, kind: "post" | "note" = "post"): Promise<Poster> {
   const token = req.headers.get("x-freesail-pair-token") ?? "";
@@ -113,10 +113,10 @@ async function poster(req: Request, kind: "post" | "note" = "post"): Promise<Pos
     });
     if (error) throw dbFail(error);
     const row = Array.isArray(data) ? data[0] : null;
-    if (!row || (kind === "note") !== (row.report_id != null || row.review_id != null)) throw new Fail(401, "pairing_invalid");
+    if (!row || (kind === "note") !== (row.report_id != null || row.review_app_id != null)) throw new Fail(401, "pairing_invalid");
     return {
       user: row.user_id, pairingId: row.pairing_id, newToken: row.new_token ?? undefined,
-      reportId: row.report_id ?? undefined, reviewId: row.review_id ?? undefined,
+      reportId: row.report_id ?? undefined, reviewAppId: row.review_app_id ?? undefined,
     };
   }
   if (kind === "note") throw new Fail(401, "pairing_invalid");
@@ -316,13 +316,13 @@ async function pair(req: Request): Promise<Response> {
 
 async function notePair(req: Request): Promise<Response> {
   const p = await poster(req, "note");
-  const { data, error } = p.reviewId
-    ? await db.rpc("review_target", { p_review_id: p.reviewId })
+  const { data, error } = p.reviewAppId
+    ? await db.rpc("review_target", { p_user_id: p.user, p_app_id: p.reviewAppId })
     : await db.rpc("note_target", { p_report_id: p.reportId });
   if (error) throw dbFail(error);
   const row = Array.isArray(data) ? data[0] : null;
   if (!row) throw new Fail(401, "pairing_invalid");
-  const t = p.reviewId ? { ...row, kind: "review" } : row;
+  const t = p.reviewAppId ? { ...row, kind: "review" } : row;
   return json(200, { ...(p.newToken ? { token: p.newToken } : {}), ...t });
 }
 
@@ -333,12 +333,15 @@ async function saveNote(req: Request): Promise<Response> {
   const terms = await db.from("filter_terms").select("term,category,match_type,reason");
   if (terms.error) throw new Fail(500, "internal");
   const compiled = compileTerms(terms.data as FilterTerm[]);
-  if (p.reviewId) {
+  if (p.reviewAppId) {
+    if (!Number.isInteger(body.stars) || body.stars < 1 || body.stars > 5) throw new Fail(422, "invalid_stars", { field: "stars" });
     const checked = checkReview(body.note, compiled);
     if (!checked.ok) throw new Fail(422, checked.code, { field: "note", detail: checked.message });
-    const saved = await db.rpc("set_review_body", { p_review_id: p.reviewId, p_body: checked.review ?? "" });
+    const saved = await db.rpc("save_review", {
+      p_user_id: p.user, p_app_id: p.reviewAppId, p_stars: body.stars, p_body: checked.review ?? "",
+    });
     if (saved.error) throw dbFail(saved.error);
-    return json(200, { note: saved.data });
+    return json(200, saved.data[0]);
   }
   const r = checkNote(body.note, compiled);
   if (!r.ok) throw new Fail(422, r.code, { field: "note", detail: r.message });
