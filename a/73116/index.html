@@ -14,14 +14,14 @@
 <meta property="og:url" content="https://gitzero-io.github.io/FreeSail/a/73116/">
 <meta property="og:title" content="TV Bro on FreeSail">
 <meta property="og:description" content="A web browser designed for TV remotes: D-pad cursor, voice search, bookmarks, tabs and downloads. This build uses the system WebView. ♥ 0 favorites. Install it on your Android TV or Google TV with code 73116.">
-<meta property="og:image" content="https://gitzero-io.github.io/FreeSail/a/73116/card.jpg?v=a9f09bb3d7">
+<meta property="og:image" content="https://gitzero-io.github.io/FreeSail/a/73116/card.jpg?v=66d5424083">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="TV Bro on FreeSail">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="TV Bro on FreeSail">
 <meta name="twitter:description" content="A web browser designed for TV remotes: D-pad cursor, voice search, bookmarks, tabs and downloads. This build uses the system WebView. ♥ 0 favorites. Install it on your Android TV or Google TV with code 73116.">
-<meta name="twitter:image" content="https://gitzero-io.github.io/FreeSail/a/73116/card.jpg?v=a9f09bb3d7">
+<meta name="twitter:image" content="https://gitzero-io.github.io/FreeSail/a/73116/card.jpg?v=66d5424083">
 <base href="../">
 <!-- /share-meta -->
 <!-- Each live app also has a copy of this page at a/<code>/ with its own preview
@@ -186,6 +186,9 @@ if (!navigator.share) $("share").hidden = true;
     var hit = hits && hits[0];
     if (!hit || hit.kind !== "app") throw new Error("not found");
     var sel = "name,developer_name,description,icon_url,cover_url,preview_urls,like_count,rating_avg,rating_count,tags";
+    // A page view for the poster's numbers (decision 0016); no id is sent or kept here.
+    fetch(API + "/rest/v1/rpc/record_app_event", { method: "POST", keepalive: true, headers: { "apikey": KEY, "authorization": "Bearer " + KEY, "content-type": "application/json" },
+      body: JSON.stringify({ p_app_id: hit.id, p_kind: "view" }) }).catch(function () {});
     return rest("/rest/v1/apps?select=" + sel + "&id=eq." + encodeURIComponent(hit.id));
   }).then(function (rows) {
     if (!rows || !rows[0]) throw new Error("not found");
