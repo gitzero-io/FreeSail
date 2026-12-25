@@ -314,4 +314,26 @@
     <string name="ver_newer">Você tem %1$s, mais recente que esta.</string>
     <string name="ver_android_ok">Requer Android %1$s; esta TV tem %2$s.</string>
     <string name="ver_android_old">Requer Android %1$s ou mais recente. Esta TV tem %2$s.</string>
+
+    <!-- My apps, Posted: how your apps are doing -->
+    <string name="posted">Publicados</string>
+    <string name="posted_empty">Nada publicado nesta TV</string>
+    <string name="posted_empty_text">Os apps que você publicar com esta TV aparecem aqui com os números deles. Publicou um no site? Entre lá e abra “My posts”.</string>
+    <string name="posted_post">Publicar um app</string>
+    <string name="stat_days">%1$s dias</string>
+    <string name="stat_new_devices">Novos dispositivos</string>
+    <string name="stat_devices">Todos os dispositivos</string>
+    <string name="stat_installs">Instalações</string>
+    <string name="stat_views">Visitas à página</string>
+    <string name="stat_opens">Aberturas</string>
+    <string name="stat_shares">Compartilhamentos</string>
+    <string name="stat_rating">Nota</string>
+    <string name="stat_more">%1$s a mais que antes</string>
+    <string name="stat_fewer">%1$s a menos que antes</string>
+    <string name="stat_same">Igual a antes</string>
+    <string name="stat_per_day">%1$s por dia</string>
+    <string name="stat_highest">Máximo: %1$s</string>
+    <string name="stat_none">Nada neste período ainda.</string>
+    <string name="stat_today">Hoje</string>
+    <string name="posted_note">Só você vê isto. Uma instalação conta uma vez por versão e dispositivo; uma visita, uma vez por dispositivo e dia. As aberturas são as iniciadas pelo FreeSail.</string>
 </resources>

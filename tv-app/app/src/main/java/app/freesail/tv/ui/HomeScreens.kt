@@ -1166,7 +1166,7 @@ private fun ImmersiveHeroSlide(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     val state = rememberInstallState(app.packageName, app.latest?.versionCode ?: 0, app.certSha256)
-                    MainActionButton(app.packageName, state, onInstall, Modifier.testTag("hero-action-${app.id}").focusRequester(actionFocus).topBarDownTarget().upToTopBar())
+                    MainActionButton(app.id, app.packageName, state, onInstall, Modifier.testTag("hero-action-${app.id}").focusRequester(actionFocus).topBarDownTarget().upToTopBar())
                     UninstallButton(app.packageName, state, Modifier.upToTopBar())
                     FsButton(
                         text = t(R.string.details),
@@ -1741,7 +1741,7 @@ internal fun LeaderPanel(
         if (app != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.px)) {
                 val state = rememberInstallState(app.packageName, app.latest?.versionCode ?: 0, app.certSha256.orEmpty())
-                MainActionButton(app.packageName, state, onInstall, mainFocus.weight(1f), padH = 12)
+                MainActionButton(app.id, app.packageName, state, onInstall, mainFocus.weight(1f), padH = 12)
                 UninstallButton(app.packageName, state, Modifier.weight(1f), padH = 12)
             }
         } else {

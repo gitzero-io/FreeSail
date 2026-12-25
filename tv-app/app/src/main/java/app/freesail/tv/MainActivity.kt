@@ -75,6 +75,7 @@ import app.freesail.tv.ui.LocalScreenKey
 import app.freesail.tv.ui.LocalTopBarFocus
 import app.freesail.tv.ui.LocalTopBarHasFocus
 import app.freesail.tv.ui.MyAppsScreen
+import app.freesail.tv.ui.MyAppsTab
 import app.freesail.tv.ui.PostScreen
 import app.freesail.tv.ui.RouteStack
 import app.freesail.tv.ui.RouteOwner
@@ -114,6 +115,14 @@ object Services {
     /** App installs and their results, for the whole process. */
     lateinit var installs: InstallCoordinator
     private lateinit var app: Application
+
+    /** Outlives the screens: opening an app leaves FreeSail while the count is still on its way. */
+    private val eventScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /** Counts a page view or an opening for the app's poster; never waits or fails. */
+    fun count(event: app.freesail.tv.data.AppEvent, appId: String, ownerId: String? = catalog.cachedApp(appId)?.ownerId) {
+        eventScope.launch { api.recordEvent(appId, event, ownerId) }
+    }
 
     fun init(app: Application) { this.app = app }
 
@@ -237,7 +246,7 @@ class MainActivity : ComponentActivity() {
 
         var tab by rememberSaveable { mutableStateOf(Tab.Home) }
         var category by rememberSaveable { mutableStateOf<String?>(null) }
-        var showFavorites by rememberSaveable { mutableStateOf(false) } // the tab chosen under My apps
+        var myAppsTab by rememberSaveable { mutableStateOf(MyAppsTab.Installed) }
         var focusAppsGrid by rememberSaveable { mutableStateOf(false) }
         // App pages get their own view models, released when they leave the stack (RouteStack).
         val nav: RouteStack<Route> = viewModel { RouteStack { it is Route.App } }
@@ -400,7 +409,7 @@ class MainActivity : ComponentActivity() {
                                         onSeeFavorites = {
                                             returnFocus.value = Services.account.favorites()?.firstOrNull()?.id // focus goes to the first one
                                             homeScrolled = false
-                                            showFavorites = true
+                                            myAppsTab = MyAppsTab.Favorites
                                             tab = Tab.MyApps
                                         },
                                         onEnterCode = { homeScrolled = false; nav.clear(); nav.push(Route.Code) },
@@ -428,8 +437,9 @@ class MainActivity : ComponentActivity() {
                                         onPopular = { tab = Tab.Charts },
                                         onEnterCode = { nav.clear(); nav.push(Route.Code) },
                                         onBrowseApps = { category = null; tab = Tab.Apps },
-                                        showFavorites = showFavorites,
-                                        onShowFavorites = { showFavorites = it },
+                                        selected = myAppsTab,
+                                        onSelect = { myAppsTab = it },
+                                        onPost = { nav.clear(); nav.push(Route.Post) },
                                     )
                                 } }
                             }

@@ -315,4 +315,26 @@
     <string name="ver_newer">You have %1$s, newer than this one.</string>
     <string name="ver_android_ok">Needs Android %1$s; this TV has %2$s.</string>
     <string name="ver_android_old">Needs Android %1$s or newer. This TV has %2$s.</string>
+
+    <!-- My apps, Posted: how your apps are doing -->
+    <string name="posted">Posted</string>
+    <string name="posted_empty">Nothing posted from this TV</string>
+    <string name="posted_empty_text">Apps you post with this TV show up here, with how they\'re doing. Posted one on the website? Sign in there and open My posts.</string>
+    <string name="posted_post">Post an app</string>
+    <string name="stat_days">%1$s days</string>
+    <string name="stat_new_devices">New devices</string>
+    <string name="stat_devices">All devices</string>
+    <string name="stat_installs">Installs</string>
+    <string name="stat_views">Page views</string>
+    <string name="stat_opens">Opens</string>
+    <string name="stat_shares">Shares</string>
+    <string name="stat_rating">Rating</string>
+    <string name="stat_more">%1$s more than before</string>
+    <string name="stat_fewer">%1$s fewer than before</string>
+    <string name="stat_same">Same as before</string>
+    <string name="stat_per_day">%1$s per day</string>
+    <string name="stat_highest">Highest: %1$s</string>
+    <string name="stat_none">Nothing in this period yet.</string>
+    <string name="stat_today">Today</string>
+    <string name="posted_note">Only you see this. An install counts once per version and device, a page view once per device and day. Opens are the ones started from FreeSail.</string>
 </resources>

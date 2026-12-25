@@ -80,10 +80,37 @@ data class AppDetail(
     val ratingCount: Int = 0,
     val packageName: String,
     val certSha256: String,
+    /** The account that posted it; null for apps FreeSail added. */
+    val ownerId: String? = null,
     /** apk_url, github or upload: how it was posted. */
     val sourceType: String = "",
     @SerialName("latest") val latest: Version? = null,
     @SerialName("modified_of") val modifiedOf: OriginalRef? = null,
+)
+
+/** One UTC day of [PosterStats]. */
+@Serializable
+data class StatDay(val day: String, val devices: Int = 0, val installs: Int = 0, val views: Int = 0, val opens: Int = 0)
+
+/** How an app this account posted is doing (my_app_stats): totals only. The prev values are null for an app too new to compare. */
+@Serializable
+data class PosterStats(
+    val appId: String,
+    val name: String,
+    val iconUrl: String? = null,
+    val devices: Int = 0,
+    val newDevices: Int = 0,
+    val prevDevices: Int? = null,
+    val installs: Int = 0,
+    val newInstalls: Int = 0,
+    val prevInstalls: Int? = null,
+    val views: Int = 0,
+    val opens: Int = 0,
+    val favorites: Int = 0,
+    val ratingAvg: Double? = null,
+    val ratingCount: Int = 0,
+    val shares: Int = 0,
+    val daily: List<StatDay> = emptyList(),
 )
 
 /** Where a tracked app's new versions come from (app_source): kind and domain only. */
