@@ -7,6 +7,7 @@ import app.freesail.tv.data.AppSummary
 import app.freesail.tv.data.CodeHit
 import app.freesail.tv.data.LeaderRow
 import app.freesail.tv.data.Period
+import app.freesail.tv.data.PosterBadge
 import app.freesail.tv.data.Review
 import app.freesail.tv.data.SearchHit
 import app.freesail.tv.data.SourceInfo
@@ -25,6 +26,9 @@ interface CatalogSource {
     suspend fun allApps(): List<AppSummary>
     suspend fun app(id: String): AppDetail?
     suspend fun appSource(appId: String): SourceInfo?
+    suspend fun appBadge(appId: String): PosterBadge? = null
+    suspend fun adultApps(): List<AppSummary> = emptyList()
+    suspend fun adultApp(id: String): AppDetail? = null
     /** Written reviews, newest first; [after] is the last one of the page before. */
     suspend fun reviews(appId: String, limit: Int, after: Review?): List<Review>
     /** How the ratings split over the stars. */
@@ -101,6 +105,11 @@ class CatalogRepository(
     fun cachedHomeFeed(): HomeFeed? = home.peek(Unit)
 
     suspend fun appSource(appId: String): SourceInfo? = api.appSource(appId)
+    suspend fun appBadge(appId: String): PosterBadge? = api.appBadge(appId)
+
+    /** The 18+ section. Never cached: nothing of it stays in memory once it's locked. */
+    suspend fun adultApps(): List<AppSummary> = api.adultApps()
+    suspend fun adultApp(id: String): AppDetail? = api.adultApp(id)
     suspend fun reviews(appId: String, after: Review? = null): List<Review> = api.reviews(appId, REVIEW_PAGE, after)
     suspend fun reviewBreakdown(appId: String): List<RatingCount> = api.reviewBreakdown(appId)
 

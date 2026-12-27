@@ -315,6 +315,13 @@ class FreeSailApi(context: Context) : app.freesail.tv.data.repo.CatalogSource, a
     override suspend fun appSource(appId: String): SourceInfo? =
         rpcGet<List<SourceInfo>>("app_source", "p_app_id" to appId).firstOrNull()
 
+    /** Who posted a live app: "user", "developer" or nothing. */
+    override suspend fun appBadge(appId: String): PosterBadge? = PosterBadge.of(rpcGet<String?>("app_badge", "p_app_id" to appId))
+
+    /** The 18+ section's apps (decision 0017). Only asked for while the section is unlocked. */
+    override suspend fun adultApps(): List<AppSummary> = rpcGet("adult_apps")
+    override suspend fun adultApp(id: String): AppDetail? = rpcGet<AppDetail?>("adult_app", "p_app_id" to id)
+
     /** Every app the server shows to this TV (RLS already hides 18+ and non-live). */
     override suspend fun allApps(): List<AppSummary> = json.decodeFromString(
         call("/rest/v1/apps?select=$SUMMARY&status=eq.live&order=name"),

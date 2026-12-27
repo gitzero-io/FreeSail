@@ -124,8 +124,8 @@ still takes them from TV apps already out there, and the website shows them.
 - `apps.is_adult` flag. Set automatically when the content filter matches
   adult terms, or by a moderator. "18+" is this flag only: it is not stored
   in `tags` and does not count toward the 3-tag limit.
-- Excluded from **every** default query, leaderboard and code lookup in phase 1.
-- The 18+ section and PIN come later (not phase 1).
+- Excluded from **every** default query, leaderboard and code lookup.
+- Shown only in the 18+ section, behind an "over 18" question and a PIN (decision 0017).
 
 ### 4.7 Install flow (TV)
 Download with progress → verify SHA-256 against the listing (mismatch = abort
@@ -277,7 +277,8 @@ All ids are UUIDs unless noted. Timestamps are `timestamptz`.
   the ingest endpoint, so the content filter always runs.
 - Moderators can read everything. Their changes (approve, reject, remove,
   edit word lists) go through backend functions, not direct table writes.
-- Phase 1: 18+ apps are visible only to moderators and their owner.
+- 18+ apps are hidden from the tables for everyone but moderators and their owner. The 18+ section reads them
+  through `adult_apps` and `adult_app` (decision 0017).
 
 ## 7. Design (TV)
 

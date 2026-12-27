@@ -8,6 +8,7 @@ import app.freesail.tv.util.githubProject
 import app.freesail.tv.util.ReleaseNotes
 import androidx.tv.material3.LocalTextStyle
 import app.freesail.tv.data.AppReportReason
+import app.freesail.tv.data.PosterBadge
 import kotlinx.coroutines.CancellationException
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.material.icons.rounded.Flag
@@ -67,6 +68,8 @@ import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material.icons.rounded.HowToReg
+import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.runtime.Composable
@@ -143,26 +146,31 @@ import kotlinx.coroutines.launch
 
 class AppVm(app: Application) : AndroidViewModel(app) {
     private var appId: String? = null
+    private var adult = false
     private var viewCounted = false
     /** The page's data (roadmap PR 10): skeleton, error with Try again, refresh on resume. */
     val page: Loader<AppDetail> = Loader(
         viewModelScope, { if (it is GoneException) t(R.string.app_unavailable) else OFFLINE },
-        cached = { appId?.let { Services.catalog.cachedApp(it) }?.also { refreshInstalled(it) } },
+        cached = { appId?.takeIf { !adult }?.let { Services.catalog.cachedApp(it) }?.also { refreshInstalled(it) } },
     ) {
         val id = appId!!
-        val d = Services.catalog.app(id) ?: throw GoneException()
+        val d = (if (adult) Services.catalog.adultApp(id) else Services.catalog.app(id)) ?: throw GoneException()
         refreshInstalled(d)
-        if (!viewCounted) { viewCounted = true; Services.count(AppEvent.View, d.id, d.ownerId) }
+        if (!viewCounted && !adult) { viewCounted = true; Services.count(AppEvent.View, d.id, d.ownerId) }
         Services.installs.restoreFailure(d.packageName)
         // The rest fills in after the page shows (each has its own fallback).
-        viewModelScope.launch {
+        if (!adult) viewModelScope.launch {
+            // Without the function, or an answer, the page just has no badge.
+            badge = runCatching { Services.catalog.appBadge(id) }.getOrNull()
+        }
+        if (!adult) viewModelScope.launch {
             // Servers without app_source yet: the card falls back to the link's domain.
             source = runCatching { Services.catalog.appSource(id) }.getOrNull()
             liked = Services.account.isLiked(id) ?: liked
         }
         // Without notes, or without an answer, the page just goes without "What's new".
         viewModelScope.launch { notes = d.latest?.let { runCatching { Services.catalog.releaseNotes(it.apkUrl) }.getOrNull() } }
-        reviews.load()
+        if (!adult) reviews.load()
         d
     }
     /** Ratings and reviews; this TV's own rating moves the page's average at once. */
@@ -174,6 +182,8 @@ class AppVm(app: Application) : AndroidViewModel(app) {
     var source by mutableStateOf<SourceInfo?>(null); private set
     /** What the developer wrote about this version. */
     var notes by mutableStateOf<ReleaseNotes?>(null); private set
+    /** Whether the poster is signed in, or confirmed as the app's developer. */
+    var badge by mutableStateOf<PosterBadge?>(null); private set
     var liked by mutableStateOf(false); private set
     var state by mutableStateOf<InstallState>(InstallState.NotInstalled); private set
     /** This TV's copy, when it's installed. */
@@ -182,9 +192,10 @@ class AppVm(app: Application) : AndroidViewModel(app) {
     val progress: Progress get() = detail?.let { Services.installs.progress(it.packageName) } ?: Progress.Idle
     var autoInstallHandled = false
 
-    fun load(id: String) {
+    fun load(id: String, adult: Boolean = false) {
         if (appId == id) return
         appId = id
+        this.adult = adult
         page.load()
     }
 
@@ -239,9 +250,9 @@ class AppVm(app: Application) : AndroidViewModel(app) {
 
 /** App page, M3 Expressive tonal layout. */
 @Composable
-fun AppScreen(appId: String, autoInstall: Boolean, onBack: () -> Unit, needsSetup: () -> Unit) {
+fun AppScreen(appId: String, autoInstall: Boolean, onBack: () -> Unit, needsSetup: () -> Unit, adult: Boolean = false) {
     val vm: AppVm = pageViewModel("app-$appId")
-    LaunchedEffect(appId) { vm.load(appId) }
+    LaunchedEffect(appId) { vm.load(appId, adult) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refreshInstalled() }
     // The installed-app index was rebuilt (an app was installed, updated or removed).
     LaunchedEffect(Services.installed.index) { vm.refreshInstalled() }
@@ -291,7 +302,8 @@ private fun AppPage(vm: AppVm, d: AppDetail, primaryFocus: FocusRequester, autoI
         }
     }, rest = buildList {
         if (shots.isNotEmpty()) add { ScreenshotsPage(shots, Modifier.fillMaxSize().padding(bottom = FsSpacing.ScreenBottom)) }
-        add {
+        // 18+ apps have no ratings, likes or sharing: those are public or tied to this TV's account.
+        if (!d.isAdult) add {
             val installed = vm.state == InstallState.UpToDate || vm.state == InstallState.UpdateAvailable
             ReviewsSection(vm.reviews, d.name, d.ratingAvg, d.ratingCount, canReview = installed, rateFocus, Modifier.fillMaxSize().padding(bottom = FsSpacing.ScreenBottom))
         }
@@ -353,16 +365,24 @@ private fun AppScreenLoadingSkeleton(onBack: () -> Unit) {
 
 /** What the app is, above its name: a modified version of another app, and its first two tags. */
 @Composable
-internal fun HeroBadges(modified: String?, tags: List<String>) {
+internal fun HeroBadges(modified: String?, tags: List<String>, poster: PosterBadge? = null) {
     val labels = tags.take(2).map(::tagLabel).filter { it.isNotEmpty() }
-    if (modified == null && labels.isEmpty()) return
+    if (modified == null && labels.isEmpty() && poster == null) return
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(FsSpacing.Xs),
         verticalArrangement = Arrangement.spacedBy(FsSpacing.Xs),
     ) {
         if (modified != null) FsStatusBadge(modified, FsColors.PrimaryContainer, FsColors.OnPrimaryContainer)
         labels.forEach { FsStatusBadge(it, FsColors.SurfaceContainerHigh, FsColors.TextNav) }
+        poster?.let { VerifiedBadge(it) }
     }
+}
+
+/** "Verified developer" next to the developer's name, or "Posted by a verified user" after the tags (decision 0018). */
+@Composable
+internal fun VerifiedBadge(badge: PosterBadge) = when (badge) {
+    PosterBadge.Developer -> FsStatusBadge(t(R.string.badge_developer), FsColors.PrimaryContainer, FsColors.OnPrimaryContainer, Modifier.testTag("badge-developer"), icon = Icons.Rounded.Verified)
+    PosterBadge.User -> FsStatusBadge(t(R.string.badge_posted_by_user), FsColors.SurfaceContainerHigh, FsColors.TextNav, Modifier.testTag("badge-user"), icon = Icons.Rounded.HowToReg)
 }
 
 /** "screensaver" as "Screensaver". */
@@ -406,7 +426,8 @@ private fun Hero(vm: AppVm, d: AppDetail, focus: FocusRequester, onBack: () -> U
                         Text(t(R.string.back_link), style = FsType.Button.copy(color = FsColors.TextNav))
                     }
                 }
-                HeroBadges(d.modifiedOf?.let { t(R.string.modified_version, it.name) }, d.tags)
+                if (d.isAdult) FsStatusBadge("18+", FsColors.DestructiveContainer, FsColors.OnDestructiveContainer)
+                HeroBadges(d.modifiedOf?.let { t(R.string.modified_version, it.name) }, d.tags, vm.badge?.takeIf { it == PosterBadge.User })
             }
             val titlePx = when {
                 d.name.length > 30 -> 36
@@ -426,7 +447,7 @@ private fun Hero(vm: AppVm, d: AppDetail, focus: FocusRequester, onBack: () -> U
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(FsSpacing.Sm),
                 ) {
-                    RatingButton(d.ratingAvg, d.ratingCount, onReviews)
+                    if (!d.isAdult) RatingButton(d.ratingAvg, d.ratingCount, onReviews)
                     if (developerName.isNotEmpty()) {
                         Text(
                             t(R.string.by_developer, developerName),
@@ -436,6 +457,8 @@ private fun Hero(vm: AppVm, d: AppDetail, focus: FocusRequester, onBack: () -> U
                             modifier = Modifier.weight(1f, fill = false),
                         )
                     }
+                    // "Posted by a verified user" is up with the tags: here it could leave no room for the developer's name.
+                    vm.badge?.takeIf { it == PosterBadge.Developer }?.let { VerifiedBadge(it) }
                     if (descriptionOverflows) {
                         TonalSurface(
                             onClick = { readingMore = true },
@@ -473,7 +496,7 @@ private fun Hero(vm: AppVm, d: AppDetail, focus: FocusRequester, onBack: () -> U
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 InstallButtons(vm.state, vm.progress, d, focus, onInstall, vm::cancelDownload)
-                FsButton(
+                if (!d.isAdult) FsButton(
                     text = "${t(if (vm.liked) R.string.liked else R.string.like)} · ${formatCount(d.likeCount)}",
                     onClick = vm::toggleLike,
                     selected = vm.liked,
@@ -485,13 +508,13 @@ private fun Hero(vm: AppVm, d: AppDetail, focus: FocusRequester, onBack: () -> U
                 val reportFocus = remember { FocusRequester() }
                 RestoreFocusOnClose(reporting, reportFocus)
                 RestoreFocusOnClose(sharing, shareFocus)
-                d.shortCode?.let { code ->
+                d.shortCode?.takeIf { !d.isAdult }?.let { code ->
                     FsButton(t(R.string.share), { sharing = true }, Modifier.focusRequester(shareFocus), kind = ButtonKind.Ghost, icon = Icons.Rounded.Share)
                     if (sharing) ShareDialog(code, d.name, iconUrl = d.iconUrl, description = d.description, likeCount = d.likeCount, onClose = { sharing = false })
                 }
                 FsButton(t(R.string.report), { reporting = true }, Modifier.focusRequester(reportFocus).testTag("report-app"), kind = ButtonKind.Ghost, icon = Icons.Rounded.Flag)
                 if (reporting) ReportAppDialog(d.name, vm::reportApp, onClose = { reporting = false })
-                if (vm.state == InstallState.NotInstalled) Box(Modifier.padding(start = FsSpacing.Xs)) { CodeText(d.shortCode) }
+                if (vm.state == InstallState.NotInstalled && !d.isAdult) Box(Modifier.padding(start = FsSpacing.Xs)) { CodeText(d.shortCode) }
             }
             // Under the buttons (the hero grows to fit): some messages, like a changed file's,
             // take two or three lines.
@@ -629,7 +652,7 @@ internal fun InstallButtons(
     val size = v?.fileSize?.let { " · ${formatSize(it)}" }.orEmpty()
     val open: @Composable (Modifier) -> Unit = { m ->
         Installed.launchIntent(context, d.packageName)?.let { intent ->
-            FsButton(t(R.string.open), { context.startActivity(intent); Services.count(AppEvent.Open, d.id, d.ownerId) }, m, kind = ButtonKind.Primary, icon = Icons.AutoMirrored.Rounded.OpenInNew)
+            FsButton(t(R.string.open), { context.startActivity(intent); if (!d.isAdult) Services.count(AppEvent.Open, d.id, d.ownerId) }, m, kind = ButtonKind.Primary, icon = Icons.AutoMirrored.Rounded.OpenInNew)
         }
     }
     when {

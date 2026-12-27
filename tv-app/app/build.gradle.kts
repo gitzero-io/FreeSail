@@ -62,6 +62,8 @@ android {
         buildConfigField("String", "SHARE_PAGE_URL", "\"${prop("freesail.sharePageUrl", RELEASE_SHARE_PAGE)}\"")
         buildConfigField("String", "NOTE_PAGE_URL", "\"${prop("freesail.notePageUrl", RELEASE_NOTE_PAGE)}\"")
         buildConfigField("String", "UPDATE_APK_PREFIX", "\"${prop("freesail.updateApkPrefix", RELEASE_UPDATE_PREFIX)}\"")
+        // Google Play doesn't allow apps that lead to sexual content, so its build has no 18+ section.
+        buildConfigField("boolean", "ADULT_SECTION", (!playBuild).toString())
     }
 
     signingConfigs {

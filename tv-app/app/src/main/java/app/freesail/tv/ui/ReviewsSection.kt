@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.HowToReg
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -322,6 +323,7 @@ private fun ReviewRow(r: Review, own: Boolean, modifier: Modifier, onClick: () -
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.px)) {
                 Stars(r.stars.toDouble(), 18)
                 r.author?.let { Text(it, style = FsType.Small.copy(fontWeight = FontWeight(600), color = FsColors.TextNav), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false)) }
+                if (r.verified) Icon(Icons.Rounded.HowToReg, contentDescription = t(R.string.badge_user), tint = FsColors.Accent, modifier = Modifier.size(16.px))
                 Text(ageLabel(r.updatedAt), style = FsType.Small)
                 if (own) Text(t(R.string.your_review), style = FsType.Small.copy(fontWeight = FontWeight(600), color = FsColors.Accent))
             }
@@ -354,6 +356,7 @@ internal fun ReadReviewDialog(r: Review, report: suspend (ReviewReportReason) ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.px)) {
                 Stars(r.stars.toDouble(), 28)
                 r.author?.let { Text(it, style = FsType.Label, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false)) }
+                if (r.verified) Icon(Icons.Rounded.HowToReg, contentDescription = t(R.string.badge_user), tint = FsColors.Accent, modifier = Modifier.size(16.px))
                 Text(ageLabel(r.updatedAt), style = FsType.Small)
             }
             DialogBody { Text(r.body, style = FsType.Body.copy(color = FsColors.Text)) }

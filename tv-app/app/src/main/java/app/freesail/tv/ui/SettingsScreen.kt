@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Settings
@@ -45,6 +46,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -59,6 +61,7 @@ import androidx.tv.material3.ListItemDefaults
 import androidx.tv.material3.Switch
 import androidx.tv.material3.SwitchDefaults
 import androidx.tv.material3.Text
+import app.freesail.tv.BuildConfig
 import app.freesail.tv.R
 import app.freesail.tv.Services
 import app.freesail.tv.install.UnknownSources
@@ -91,7 +94,7 @@ internal fun updateMessagePresentation(
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
-fun SettingsScreen() {
+fun SettingsScreen(onAdult: () -> Unit = {}) {
     val context = LocalContext.current
     val up = Services.updates
     val scope = rememberCoroutineScope()
@@ -286,6 +289,12 @@ fun SettingsScreen() {
                     kind = if (allowed) ButtonKind.Secondary else ButtonKind.Primary,
                     icon = Icons.AutoMirrored.Rounded.OpenInNew,
                 )
+            }
+
+            // ---- 18+ apps (not in the Google Play build, which may not have them)
+            if (BuildConfig.ADULT_SECTION) Section(t(R.string.adult_title), Icons.Rounded.Lock) {
+                Text(t(if (Services.adult.enabled) R.string.adult_settings_on else R.string.adult_settings_off), style = FsType.Body)
+                FsButton(t(R.string.adult_open), onAdult, Modifier.returnFocusTarget(ADULT_OPEN).testTag(ADULT_OPEN), icon = Icons.Rounded.Lock)
             }
 
             // ---- This TV / reset

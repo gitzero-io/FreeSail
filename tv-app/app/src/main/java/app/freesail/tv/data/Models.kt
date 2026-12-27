@@ -86,7 +86,21 @@ data class AppDetail(
     val sourceType: String = "",
     @SerialName("latest") val latest: Version? = null,
     @SerialName("modified_of") val modifiedOf: OriginalRef? = null,
+    /** Only from adult_app: the normal catalog never has these. */
+    val isAdult: Boolean = false,
 )
+
+/** app_badge: what FreeSail knows about who posted an app (decision 0018). */
+enum class PosterBadge {
+    /** Signed in with an account. */
+    User,
+    /** Signed in, and confirmed as the developer of this app. */
+    Developer;
+
+    companion object {
+        fun of(api: String?): PosterBadge? = when (api) { "user" -> User; "developer" -> Developer; else -> null }
+    }
+}
 
 /** One UTC day of [PosterStats]. */
 @Serializable
@@ -156,9 +170,9 @@ data class SearchHit(
     )
 }
 
-/** Someone's written review (app_reviews), with the name they gave, if any. */
+/** Someone's written review (app_reviews), with the name they gave, if any. [verified]: they're signed in with an account. */
 @Serializable
-data class Review(val id: String, val stars: Int, val body: String, val updatedAt: String, val author: String? = null)
+data class Review(val id: String, val stars: Int, val body: String, val updatedAt: String, val author: String? = null, val verified: Boolean = false)
 
 /** How many reviews gave this many stars (review_breakdown). */
 @Serializable
