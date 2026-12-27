@@ -58,6 +58,8 @@ import app.freesail.tv.install.PackageChanges
 import app.freesail.tv.install.PendingInstalls
 import app.freesail.tv.install.installFailureText
 import app.freesail.tv.install.pendingInstallsStore
+import app.freesail.tv.ui.AdultOnly
+import app.freesail.tv.ui.AdultScreen
 import app.freesail.tv.ui.AppScreen
 import app.freesail.tv.ui.AppsScreen
 import app.freesail.tv.ui.EnterCodeScreen
@@ -77,6 +79,7 @@ import app.freesail.tv.ui.LocalTopBarHasFocus
 import app.freesail.tv.ui.MyAppsScreen
 import app.freesail.tv.ui.MyAppsTab
 import app.freesail.tv.ui.PostScreen
+import app.freesail.tv.ui.PrefsLockStore
 import app.freesail.tv.ui.RouteStack
 import app.freesail.tv.ui.RouteOwner
 import app.freesail.tv.ui.SearchScreen
@@ -91,6 +94,7 @@ import app.freesail.tv.ui.launchScreenKeys
 import app.freesail.tv.ui.px
 import app.freesail.tv.update.SelfUpdater
 import app.freesail.tv.ui.requestWhenReady
+import app.freesail.tv.util.AdultLock
 import app.freesail.tv.util.BackAction
 import app.freesail.tv.util.backAction
 import app.freesail.tv.util.Category
@@ -112,6 +116,8 @@ object Services {
     /** What's installed, as one index rebuilt when apps change. */
     lateinit var installed: InstalledApps
     lateinit var updates: SelfUpdater
+    /** The lock on the 18+ section. */
+    lateinit var adult: AdultLock
     /** App installs and their results, for the whole process. */
     lateinit var installs: InstallCoordinator
     private lateinit var app: Application
@@ -139,6 +145,7 @@ class FreeSailApplication : Application() {
         Services.init(this)
         Services.api = FreeSailApi(this)
         Services.catalog = CatalogRepository(Services.api)
+        Services.adult = AdultLock(PrefsLockStore(this))
         Services.account = AccountRepository(Services.api, Services.catalog)
         Services.installed = InstalledApps(
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
@@ -167,12 +174,14 @@ class FreeSailApplication : Application() {
 
 /** Screens beyond the top-level tabs, pushed on a small back stack. */
 sealed interface Route {
-    data class App(val id: String, val install: Boolean = false) : Route
+    /** [adult]: from the 18+ section, so only shown while that's unlocked. */
+    data class App(val id: String, val install: Boolean = false, val adult: Boolean = false) : Route
     data object Search : Route
     data object Code : Route
     data object Setup : Route
     data object Post : Route
     data object Settings : Route
+    data object Adult : Route
 }
 
 internal data class ScreenInsets(val top: Dp, val side: Dp)
@@ -230,9 +239,15 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        Services.adult.back() // locked if we were away for a while
         Services.installs.onForeground() // retry install records that certainly weren't sent
         Services.installed.refresh() // an app may have been added or removed while we were away
         lifecycleScope.launch { Services.api.markActive() } // the daily active count, once a day (roadmap PR 12)
+    }
+
+    override fun onStop() {
+        Services.adult.away()
+        super.onStop()
     }
 
     @Composable
@@ -249,7 +264,7 @@ class MainActivity : ComponentActivity() {
         var myAppsTab by rememberSaveable { mutableStateOf(MyAppsTab.Installed) }
         var focusAppsGrid by rememberSaveable { mutableStateOf(false) }
         // App pages get their own view models, released when they leave the stack (RouteStack).
-        val nav: RouteStack<Route> = viewModel { RouteStack { it is Route.App } }
+        val nav: RouteStack<Route> = viewModel { RouteStack { it is Route.App || it == Route.Adult } }
         val returnFocus = remember { mutableStateOf<String?>(null) }
         // A list keeps its place while an app opened from it is on screen.
         val places = rememberSaveableStateHolder()
@@ -261,7 +276,11 @@ class MainActivity : ComponentActivity() {
 
         val open: (String) -> Unit = { returnFocus.value = it; nav.push(Route.App(it)) }
         val install: (String) -> Unit = { returnFocus.value = it; nav.push(Route.App(it, install = true)) }
+        val openAdult: (String) -> Unit = { returnFocus.value = it; nav.push(Route.App(it, adult = true)) }
         val back: () -> Unit = { nav.pop() }
+        // Leaving the 18+ section, by Back or a tab, locks it.
+        val inAdult = nav.entries.any { val r = it.route; r == Route.Adult || r is Route.App && r.adult }
+        LaunchedEffect(inAdult) { if (!inAdult) Services.adult.lock() }
 
         val topEntry = nav.top
         val onSearch = topEntry?.route == Route.Search
@@ -303,6 +322,7 @@ class MainActivity : ComponentActivity() {
             Route.Setup -> "setup"
             Route.Post -> "post"
             Route.Settings -> "settings"
+            Route.Adult -> "adult"
             null -> "tab-${tab.name}"
         }
 
@@ -365,7 +385,8 @@ class MainActivity : ComponentActivity() {
                                     when (val top = entry.route) {
                                         is Route.App -> {
                                             RouteOwner(nav, entry, application) {
-                                                AppScreen(top.id, top.install, onBack = back, needsSetup = { nav.push(Route.Setup) })
+                                                val page = @Composable { AppScreen(top.id, top.install, onBack = back, needsSetup = { nav.push(Route.Setup) }, adult = top.adult) }
+                                                if (top.adult) AdultOnly(back, page) else page()
                                             }
                                         }
                                         Route.Search -> SearchScreen(
@@ -392,7 +413,10 @@ class MainActivity : ComponentActivity() {
                                         Route.Code -> EnterCodeScreen(open)
                                         Route.Setup -> SetupGuideScreen(onDone = { nav.pop() })
                                         Route.Post -> PostScreen()
-                                        Route.Settings -> SettingsScreen()
+                                        Route.Settings -> SettingsScreen(onAdult = { nav.push(Route.Adult) })
+                                        Route.Adult -> RouteOwner(nav, entry, application) {
+                                            AdultOnly(back) { AdultScreen(onOpenApp = openAdult, onBack = back) }
+                                        }
                                     }
                                 }
                             } else {
