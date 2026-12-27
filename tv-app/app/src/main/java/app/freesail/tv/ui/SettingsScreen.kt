@@ -294,7 +294,7 @@ fun SettingsScreen(onAdult: () -> Unit = {}) {
             // ---- 18+ apps (not in the Google Play build, which may not have them)
             if (BuildConfig.ADULT_SECTION) Section(t(R.string.adult_title), Icons.Rounded.Lock) {
                 Text(t(if (Services.adult.enabled) R.string.adult_settings_on else R.string.adult_settings_off), style = FsType.Body)
-                FsButton(t(R.string.adult_open), onAdult, Modifier.testTag("adult-open"), icon = Icons.Rounded.Lock)
+                FsButton(t(R.string.adult_open), onAdult, Modifier.returnFocusTarget(ADULT_OPEN).testTag(ADULT_OPEN), icon = Icons.Rounded.Lock)
             }
 
             // ---- This TV / reset

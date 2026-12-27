@@ -58,6 +58,7 @@ import app.freesail.tv.install.PackageChanges
 import app.freesail.tv.install.PendingInstalls
 import app.freesail.tv.install.installFailureText
 import app.freesail.tv.install.pendingInstallsStore
+import app.freesail.tv.ui.ADULT_OPEN
 import app.freesail.tv.ui.AdultOnly
 import app.freesail.tv.ui.AdultScreen
 import app.freesail.tv.ui.AppScreen
@@ -245,9 +246,9 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch { Services.api.markActive() } // the daily active count, once a day (roadmap PR 12)
     }
 
-    override fun onStop() {
-        Services.adult.away()
-        super.onStop()
+    override fun onPause() {
+        Services.adult.away() // not onStop: Android's install screen is a dialog over FreeSail, which is only paused
+        super.onPause()
     }
 
     @Composable
@@ -280,7 +281,11 @@ class MainActivity : ComponentActivity() {
         val back: () -> Unit = { nav.pop() }
         // Leaving the 18+ section, by Back or a tab, locks it.
         val inAdult = nav.entries.any { val r = it.route; r == Route.Adult || r is Route.App && r.adult }
-        LaunchedEffect(inAdult) { if (!inAdult) Services.adult.lock() }
+        LaunchedEffect(inAdult) {
+            if (inAdult) return@LaunchedEffect
+            Services.adult.lock()
+            if (nav.top?.route == Route.Settings) returnFocus.value = ADULT_OPEN // back on the button that opened it
+        }
 
         val topEntry = nav.top
         val onSearch = topEntry?.route == Route.Search
@@ -386,7 +391,7 @@ class MainActivity : ComponentActivity() {
                                         is Route.App -> {
                                             RouteOwner(nav, entry, application) {
                                                 val page = @Composable { AppScreen(top.id, top.install, onBack = back, needsSetup = { nav.push(Route.Setup) }, adult = top.adult) }
-                                                if (top.adult) AdultOnly(back, page) else page()
+                                                if (top.adult) AdultOnly(itemKey == screenKey, back, page) else page()
                                             }
                                         }
                                         Route.Search -> SearchScreen(
@@ -413,9 +418,13 @@ class MainActivity : ComponentActivity() {
                                         Route.Code -> EnterCodeScreen(open)
                                         Route.Setup -> SetupGuideScreen(onDone = { nav.pop() })
                                         Route.Post -> PostScreen()
-                                        Route.Settings -> SettingsScreen(onAdult = { nav.push(Route.Adult) })
+                                        Route.Settings -> SettingsScreen(onAdult = {
+                                            // A PIN still being checked when the section was left may have opened it since.
+                                            Services.adult.lock()
+                                            nav.push(Route.Adult)
+                                        })
                                         Route.Adult -> RouteOwner(nav, entry, application) {
-                                            AdultOnly(back) { AdultScreen(onOpenApp = openAdult, onBack = back) }
+                                            AdultOnly(itemKey == screenKey, back) { AdultScreen(onOpenApp = openAdult, onBack = back) }
                                         }
                                     }
                                 }

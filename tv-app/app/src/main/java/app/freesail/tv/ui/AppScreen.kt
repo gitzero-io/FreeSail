@@ -365,19 +365,20 @@ private fun AppScreenLoadingSkeleton(onBack: () -> Unit) {
 
 /** What the app is, above its name: a modified version of another app, and its first two tags. */
 @Composable
-internal fun HeroBadges(modified: String?, tags: List<String>) {
+internal fun HeroBadges(modified: String?, tags: List<String>, poster: PosterBadge? = null) {
     val labels = tags.take(2).map(::tagLabel).filter { it.isNotEmpty() }
-    if (modified == null && labels.isEmpty()) return
+    if (modified == null && labels.isEmpty() && poster == null) return
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(FsSpacing.Xs),
         verticalArrangement = Arrangement.spacedBy(FsSpacing.Xs),
     ) {
         if (modified != null) FsStatusBadge(modified, FsColors.PrimaryContainer, FsColors.OnPrimaryContainer)
         labels.forEach { FsStatusBadge(it, FsColors.SurfaceContainerHigh, FsColors.TextNav) }
+        poster?.let { VerifiedBadge(it) }
     }
 }
 
-/** "Verified developer" next to the developer's name, or "Posted by a verified user" (decision 0018). */
+/** "Verified developer" next to the developer's name, or "Posted by a verified user" after the tags (decision 0018). */
 @Composable
 internal fun VerifiedBadge(badge: PosterBadge) = when (badge) {
     PosterBadge.Developer -> FsStatusBadge(t(R.string.badge_developer), FsColors.PrimaryContainer, FsColors.OnPrimaryContainer, Modifier.testTag("badge-developer"), icon = Icons.Rounded.Verified)
@@ -426,7 +427,7 @@ private fun Hero(vm: AppVm, d: AppDetail, focus: FocusRequester, onBack: () -> U
                     }
                 }
                 if (d.isAdult) FsStatusBadge("18+", FsColors.DestructiveContainer, FsColors.OnDestructiveContainer)
-                HeroBadges(d.modifiedOf?.let { t(R.string.modified_version, it.name) }, d.tags)
+                HeroBadges(d.modifiedOf?.let { t(R.string.modified_version, it.name) }, d.tags, vm.badge?.takeIf { it == PosterBadge.User })
             }
             val titlePx = when {
                 d.name.length > 30 -> 36
@@ -456,7 +457,8 @@ private fun Hero(vm: AppVm, d: AppDetail, focus: FocusRequester, onBack: () -> U
                             modifier = Modifier.weight(1f, fill = false),
                         )
                     }
-                    vm.badge?.let { VerifiedBadge(it) }
+                    // "Posted by a verified user" is up with the tags: here it could leave no room for the developer's name.
+                    vm.badge?.takeIf { it == PosterBadge.Developer }?.let { VerifiedBadge(it) }
                     if (descriptionOverflows) {
                         TonalSurface(
                             onClick = { readingMore = true },

@@ -32,6 +32,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -64,6 +65,9 @@ import kotlinx.coroutines.withContext
 
 // =============================================================== 18+ section (decision 0017)
 
+/** The button in Settings that opens the section, for returning focus to it. */
+internal const val ADULT_OPEN = "adult-open"
+
 /** [AdultLock]'s values, in a preferences file of their own. */
 class PrefsLockStore(context: Context) : LockStore {
     private val prefs = context.getSharedPreferences("adult", Context.MODE_PRIVATE)
@@ -79,10 +83,31 @@ class AdultVm(app: Application) : AndroidViewModel(app) {
     val apps = Loader(viewModelScope, { OFFLINE }) { Services.catalog.adultApps() }.also { it.load() }
 }
 
-/** Shows [content] only while the section is unlocked; otherwise asks. */
+/**
+ * Shows [content] only while the section is unlocked; otherwise asks. Once the page isn't
+ * [showing] any more (it locked, and is fading out) it stays as it was: the number pad
+ * would take the focus from the page that comes next.
+ */
 @Composable
-fun AdultOnly(onBack: () -> Unit, content: @Composable () -> Unit) {
-    if (Services.adult.unlocked) content() else AdultGate(Services.adult, onBack)
+fun AdultOnly(showing: Boolean, onBack: () -> Unit, content: @Composable () -> Unit) {
+    val last = remember { booleanArrayOf(false) }
+    val unlocked = if (showing) Services.adult.unlocked.also { last[0] = it } else last[0]
+    if (unlocked) content() else AdultGate(Services.adult, onBack)
+
+    // The number pad goes away with the focus on it, which then drops to the top bar: bring it back into the page.
+    var asked by remember { mutableStateOf(false) }
+    val topBarHasFocus = LocalTopBarHasFocus.current
+    val downTargets = LocalDownTargets.current
+    val screenKey = LocalScreenKey.current
+    LaunchedEffect(unlocked) {
+        if (!unlocked) { asked = true; return@LaunchedEffect }
+        if (!asked) return@LaunchedEffect
+        asked = false
+        repeat(10) {
+            withFrameNanos { }
+            if (topBarHasFocus.value && downTargets[screenKey]?.requestWhenReady(frames = 1) == true) return@LaunchedEffect
+        }
+    }
 }
 
 @Composable
@@ -103,42 +128,47 @@ fun AdultScreen(onOpenApp: (String) -> Unit, onBack: () -> Unit) {
             FsButton(t(R.string.adult_lock), onBack, Modifier.focusRequester(lockButton).topBarDownTarget(existing = lockButton).testTag("adult-lock"), icon = Icons.Rounded.Lock)
             FsButton(t(R.string.adult_off), { turningOff = true }, Modifier.focusRequester(offFocus), kind = ButtonKind.Ghost, icon = Icons.Rounded.DeleteOutline)
         }
-        Loaded(
-            vm.apps,
-            skeleton = { FsLoadingGrid(4, 4) },
-            isEmpty = { it.isEmpty() },
-            emptyRecovery = {
-                RecoveryConfig(
-                    icon = Icons.Rounded.Lock,
-                    title = t(R.string.adult_none),
-                    body = t(R.string.adult_none_body),
-                    primaryAction = RecoveryAction(t(R.string.try_again), Icons.Rounded.Refresh, vm.apps::retry),
-                    registerTopBarDownTarget = false,
-                )
-            },
-            contentFocus = first,
-        ) { apps ->
-            val returning = LocalReturnFocus.current
-            LaunchedEffect(Unit) { if (returning.value == null) first.requestWhenReady() }
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(4),
-                modifier = Modifier.focusRestorer().testTag("adult-grid"),
-                contentPadding = PaddingValues(
-                    start = FsSpacing.FocusSafePadding, top = FsSpacing.FocusSafePadding,
-                    end = FsSpacing.FocusSafePadding, bottom = FsSpacing.ScreenBottom,
-                ),
-                horizontalArrangement = Arrangement.spacedBy(22.px),
-                verticalArrangement = Arrangement.spacedBy(22.px),
-            ) {
-                items(apps.size, key = { apps[it].id }) { i ->
-                    val a = apps[i]
-                    AppBannerCard(
-                        name = a.name, developer = a.developerName, icon = a.iconUrl, cover = a.coverUrl,
-                        modifier = Modifier
-                            .then(if (i == 0) Modifier.focusRequester(first) else Modifier)
-                            .returnFocusTarget(a.id),
-                        onClick = { onOpenApp(a.id) },
+        // Up goes to Lock and Turn off, which are too far right to be the nearest thing above.
+        Box(Modifier.weight(1f).upExit(lockButton)) {
+            Loaded(
+                vm.apps,
+                skeleton = { FsLoadingGrid(4, 4) },
+                isEmpty = { it.isEmpty() },
+                emptyRecovery = {
+                    RecoveryConfig(
+                        icon = Icons.Rounded.Lock,
+                        title = t(R.string.adult_none),
+                        body = t(R.string.adult_none_body),
+                        primaryAction = RecoveryAction(t(R.string.try_again), Icons.Rounded.Refresh, vm.apps::retry),
+                        registerTopBarDownTarget = false,
+                        upToTopBar = false,
                     )
+                },
+                upToTopBar = false,
+                contentFocus = first,
+            ) { apps ->
+                val returning = LocalReturnFocus.current
+                LaunchedEffect(Unit) { if (returning.value == null) first.requestWhenReady() }
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(4),
+                    modifier = Modifier.focusRestorer().testTag("adult-grid"),
+                    contentPadding = PaddingValues(
+                        start = FsSpacing.FocusSafePadding, top = FsSpacing.FocusSafePadding,
+                        end = FsSpacing.FocusSafePadding, bottom = FsSpacing.ScreenBottom,
+                    ),
+                    horizontalArrangement = Arrangement.spacedBy(22.px),
+                    verticalArrangement = Arrangement.spacedBy(22.px),
+                ) {
+                    items(apps.size, key = { apps[it].id }) { i ->
+                        val a = apps[i]
+                        AppBannerCard(
+                            name = a.name, developer = a.developerName, icon = a.iconUrl, cover = a.coverUrl,
+                            modifier = Modifier
+                                .then(if (i == 0) Modifier.focusRequester(first) else Modifier)
+                                .returnFocusTarget(a.id),
+                            onClick = { onOpenApp(a.id) },
+                        )
+                    }
                 }
             }
         }
