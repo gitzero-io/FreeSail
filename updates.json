@@ -1,9 +1,9 @@
 {
-  "version_code": 15,
-  "version_name": "0.10.0",
-  "url": "https://github.com/gitzero-io/FreeSail/releases/download/v0.10.0/FreeSail.apk",
-  "sha256": "ddcde4ca3f19ff7c3e1b2f928d9894d135e7585a95a047f3932eb3d5b413508e",
-  "size": 2990871,
-  "notes": "Rate and review apps, see what's new in each version, report a bad app, and find the community's picks on Home.",
+  "version_code": 16,
+  "version_name": "0.11.0",
+  "url": "https://github.com/gitzero-io/FreeSail/releases/download/v0.11.0/FreeSail.apk",
+  "sha256": "468478e4d0fad8fe0feac69b8265960a40066da51ccc79db28853e4f04bf781b",
+  "size": 3039531,
+  "notes": "Verified badges show who posted an app, people who post apps can see their statistics, and an optional 18+ section is locked with a PIN.",
   "min_sdk": 29
 }
