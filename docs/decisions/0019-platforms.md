@@ -6,7 +6,7 @@ with an app per kind of device. Migration: `20261228001000_platforms.sql`.
 | Part | Shows |
 |---|---|
 | TV app | Android only, as before |
-| Website | Every system (next step) |
+| Website | Every system |
 
 - **One row per project** in `apps`, so one page, one code and one set of reviews. APKs stay in
   `versions`; everything else is in the new `downloads`.
@@ -18,9 +18,20 @@ with an app per kind of device. Migration: `20261228001000_platforms.sql`.
   website reads `catalog_apps` and `catalog_app` instead.
 - **`tv_ready`:** false means made for phones. Unknown is null and still shown on TVs.
 
+## On the website
+- **Your own system comes first,** guessed from the browser. With several files for it (Intel and ARM),
+  the visitor picks: browsers don't say which processor they run on.
+- **Unsigned files say so,** with what that means. Every file shows its scan result and its hash.
+- **Phone apps** (`tv_ready` false) offer their APK instead of a code for the TV.
+- **System filters** stay hidden until something other than Android is listed.
+- Files are downloaded from the developer's own site, so FreeSail can't stop a file from changing
+  there; the hash on the page is how to check it.
+
 ## Not yet
+- Share links with a preview exist for Android apps only; other projects share their store page.
+- Charts and picks on the website are Android only.
 - Nothing writes `downloads`: posting, inspecting, scanning and tracking come in later steps.
-- Codes of projects without an Android version don't open anywhere until the website can show them.
+- Codes of projects without an Android version open on the website, not on a TV.
 - 18+ projects without an Android version show nowhere: the 18+ section is on the TV.
 - The TV app doesn't use `tv_ready` yet.
 
