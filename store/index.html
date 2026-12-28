@@ -204,6 +204,17 @@
   .box p { margin:8px 0 0; color:var(--fs-text-2); font-size:14.5px; }
   .box p b { color:var(--fs-text); font-weight:600; }
   .box .desc { margin:0; font-size:15.5px; line-height:1.65; max-width:80ch; white-space:pre-wrap; word-break:break-word; }
+  /* Downloads: a row per file or link, your own system first. */
+  .cards.two { grid-template-columns:repeat(2, minmax(0,1fr)); }
+  .downloads { scroll-margin-top:104px; }
+  .dl { display:grid; grid-template-columns:40px minmax(0,1fr) auto; gap:4px 16px; align-items:center; padding:16px 0; border-top:1px solid var(--md-sys-color-outline-variant); }
+  .dl:first-of-type { border-top:0; padding-top:4px; } .dl:last-child { padding-bottom:0; }
+  .dl b { font-size:16px; font-weight:600; } .dl .yours { margin-left:10px; } .dl .what { color:var(--fs-text-2); font-size:14px; overflow-wrap:anywhere; }
+  .dl details { grid-column:2 / -1; font-size:13px; color:var(--fs-text-2); } .dl summary { cursor:pointer; width:fit-content; } .dl code { overflow-wrap:anywhere; }
+  .unsigned { display:inline-block; padding:1px 8px; border-radius:999px; font-size:12.5px; font-weight:600; background:var(--fs-warning-container); color:var(--fs-warning); }
+  .sys { display:inline-flex; gap:6px; color:var(--fs-text-2); } .sys .ic { --m3e-icon-size:16px; }
+  .card .sys { margin-top:6px; } .apphero .sys { margin-top:14px; gap:8px 16px; flex-wrap:wrap; font-size:14px; } .apphero .sys span { display:inline-flex; align-items:center; gap:6px; }
+  .chips.systems { margin-bottom:0; } .chips.systems + .chips { margin-top:12px; }
   .code { display:inline-flex; align-items:center; gap:12px; margin:8px 0 4px -10px; padding:4px 10px; border:0; border-radius:var(--r-md); background:transparent;
           font:700 46px/1.1 var(--font-display); letter-spacing:.06em; font-variant-numeric:tabular-nums; color:var(--fs-text);
           transition:background-color var(--d-2) var(--ease); }
@@ -264,7 +275,7 @@
   /* ---- Tablet */
   @media (max-width: 1100px) {
     .charts { grid-template-columns:minmax(0,1fr); } .panel { display:none; }
-    .cards { grid-template-columns:repeat(2, minmax(0,1fr)); } .cards .box:first-child { grid-column:1 / -1; }
+    .cards { grid-template-columns:repeat(2, minmax(0,1fr)); } .cards .box:first-child { grid-column:1 / -1; } .cards.two .box:first-child { grid-column:auto; }
     .slide { gap:44px; min-height:380px; } .apphero > .appicon { --size:320px; }
   }
   @media (max-width: 900px) {
@@ -294,7 +305,8 @@
     .rowl .state-cell { grid-column:3; grid-row:2; margin-top:-8px; } .rowl .state-cell.empty { display:none; }
     .head { align-items:stretch; } .periods { width:100%; --m3e-segmented-button-font-size:13px; }
     .apphero { padding:18px 20px 24px; } .apphero > .appicon { --size:150px; right:-30px; }
-    .cards { grid-template-columns:minmax(0,1fr); gap:14px; } .box { padding:20px; } .box.wide { margin-top:14px; }
+    .cards, .cards.two { grid-template-columns:minmax(0,1fr); gap:14px; } .box { padding:20px; }
+    .dl { grid-template-columns:28px minmax(0,1fr); } .dl m3e-button { grid-column:2; justify-self:start; margin-top:6px; } .box.wide { margin-top:14px; }
     .shots img { height:160px; }
     .code { font-size:40px; }
     .post { padding:14px; gap:12px; }
@@ -369,7 +381,15 @@ function inCat(a, label) {
   return (a.tags || []).some(function (t) { return keys.indexOf(tagKey(t)) >= 0; });
 }
 var DOWNLOADER = "4644450";
-var APP_COLS = "id,short_code,name,description,developer_name,icon_url,cover_url,like_count,rating_avg,rating_count,tags";
+// Every system a project can be for (decision 0019), in the database's order: name, icon.
+var SYSTEMS = { android:["Android", "android"], windows:["Windows", "window"], macos:["Mac", "laptop_mac"], linux:["Linux", "terminal"], ios:["iPhone and iPad", "mobile"], web:["Web", "public"] };
+// The visitor's own system, only used to put it first. An iPad says it's a Mac, but has a touchscreen.
+var MINE = (function () {
+  var u = navigator.userAgent;
+  return /Android/i.test(u) ? "android" : /iPhone|iPad|iPod/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1) ? "ios"
+    : /Windows/.test(u) ? "windows" : /Macintosh/.test(u) ? "macos" : /Linux|X11/.test(u) && !/CrOS/.test(u) ? "linux" : "";
+})();
+function mineFirst(list, of) { return list.filter(function (x) { return of(x) === MINE; }).concat(list.filter(function (x) { return of(x) !== MINE; })); }
 
 // ---- Small helpers. Everything from the database goes in as text, never HTML.
 function h(tag, attrs) {
@@ -401,7 +421,9 @@ function img(u) {
 var ICON = { star:"star", heart:"favorite", trend:"trending_up", category:"category", chart:"leaderboard", check:"check_circle", broken:"error",
   back:"arrow_back", forward:"arrow_forward", share:"share", code:"tag", apps:"apps", movie:"movie", music:"music_note", game:"sports_esports",
   livetv:"live_tv", globe:"public", shield:"shield", home:"home", tools:"build", kids:"mood", photos:"photo_library", verified:"verified",
-  tv:"tv", info:"info", clock:"schedule", pause:"pause", play:"play_arrow", add:"add", search:"search" };
+  tv:"tv", info:"info", clock:"schedule", pause:"pause", play:"play_arrow", add:"add", search:"search",
+  download:"download", open:"open_in_new", devices:"devices" };
+Object.keys(SYSTEMS).forEach(function (s) { ICON[s] = SYSTEMS[s][1]; });
 function ic(name, slot) { return h("m3e-icon", { class: "ic", name: ICON[name], variant: "rounded", filled: "", slot: slot || null, "aria-hidden": "true" }); }
 // An M3E button: kind is filled, tonal, outlined or text. o: href, icon, trailing, onclick, size, label (accessible name), title.
 function btn(kind, text, o) {
@@ -477,9 +499,11 @@ function rating(a) {
 }
 function many(n, one) { return count(n) + " " + one + (n === 1 ? "" : "s"); }
 function shareButton(a, cls) {
-  var url = new URL("../a/" + a.short_code + "/", location.href).href;   // the app's page with its rich link preview
+  // The app's page with its rich link preview. Those are only made for Android apps so far.
+  var onTv = !a.platforms || a.platforms.indexOf("android") >= 0;
+  var url = new URL(onTv ? "../a/" + a.short_code + "/" : "#/app/" + a.short_code, location.href.split("#")[0]).href;
   return btn(cls === "ghost" ? "outlined" : "tonal", "Share", { icon: "share", onclick: function () {
-    if (navigator.share) navigator.share({ title: a.name, text: a.name + " on FreeSail: type code " + a.short_code + " on your TV.", url: url }).catch(function () {});
+    if (navigator.share) navigator.share({ title: a.name, text: a.name + " on FreeSail" + (onTv && a.tv_ready !== false ? ": type code " + a.short_code + " on your TV." : ""), url: url }).catch(function () {});
     else if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { FSUI.toast("Link copied"); });
   } });
 }
@@ -541,7 +565,7 @@ function rest(path, body, signed) {
 }
 var allApps = null;   // loaded once, then searched in the browser
 function loadAll() {
-  if (!allApps) allApps = rest("/rest/v1/apps?select=" + APP_COLS + ",listed_at&status=eq.live&order=name").catch(function (e) { allApps = null; throw e; });
+  if (!allApps) allApps = rest("/rest/v1/rpc/catalog_apps", {}).catch(function (e) { allApps = null; throw e; });
   return allApps;
 }
 
@@ -551,7 +575,13 @@ function tile(a) {
   b.appendChild(h("m3e-state-layer")); b.appendChild(h("m3e-ripple"));
   return h("a", { class: "card", href: "#/app/" + a.short_code }, b,
     h("div", { class: "text" }, h("b", { text: a.name }),
-      h("div", { class: "line" }, h("span", { class: "dev", text: a.developer_name || "" }), rating(a))));
+      h("div", { class: "line" }, h("span", { class: "dev", text: a.developer_name || "" }), rating(a)), systems(a)));
+}
+// A small icon per system. Android alone is what most apps are, so it isn't pointed out.
+function systems(a) {
+  var list = a.platforms || [];
+  if (!list.length || (list.length === 1 && list[0] === "android")) return null;
+  return h("div", { class: "sys", role: "img", "aria-label": "For " + list.map(function (s) { return SYSTEMS[s] ? SYSTEMS[s][0] : s; }).join(", ") }, list.map(function (s) { return ICON[s] ? ic(s) : null; }));
 }
 function grid(list) { return h("div", { class: "grid" }, list.map(tile)); }
 function section(icon, title, href, more) {
@@ -738,7 +768,10 @@ function leaderboard(n, period) {
 }
 
 function browse(n, params) {
-  var q = params.get("q") || "", tag = params.get("tag") || "", cat = params.get("cat") || "";
+  var q = params.get("q") || "", tag = params.get("tag") || "", cat = params.get("cat") || "", os = params.get("os") || "";
+  if (!SYSTEMS[os]) os = "";
+  function link() { return "#/browse?" + new URLSearchParams(Object.assign(q ? { q: q } : {}, tag ? { tag: tag } : {}, cat ? { cat: cat } : {}, os ? { os: os } : {})); }
+  function onOs(a) { return !os || (a.platforms || []).indexOf(os) >= 0; }
   var input = h("input", { slot: "input", type: "search", placeholder: "Search apps", value: q, "aria-label": "Search apps", autocomplete: "off" });
   var bar = h("m3e-search-bar", { clearable: "" }, ic("search", "leading"), input);
   bar.addEventListener("clear", function () { input.value = ""; input.oninput(); });
@@ -747,38 +780,51 @@ function browse(n, params) {
       cat = on ? on.value : ""; tag = ""; go(); } }, [["", null, "apps"]].concat(CATS).map(function (c) {
     var t = c[0], label = h("span", { text: t || "All" });
     if (t) loadAll().then(function (apps) {
-      var many = apps.filter(function (a) { return inCat(a, t); }).length;
+      var many = apps.filter(function (a) { return onOs(a) && inCat(a, t); }).length;
       label.textContent = t + " · " + many; chip.hidden = !many && t !== cat;
     }).catch(function () {});
     var chip = h("m3e-filter-chip", { value: t, selected: t === cat && (!!t || !tag) ? "" : null }, ic(c[2], "icon"), label);
     return chip;
   }));
+  // Which system, your own first. Only shown once there is something for more than one.
+  var osChips = h("m3e-filter-chip-set", { class: "chips systems", hidden: os ? null : "", "hide-selection-indicator": "", "aria-label": "System", onchange: function () {
+      var on = Array.prototype.filter.call(osChips.children, function (c) { return c.selected; })[0];
+      os = on ? on.value : ""; go(); } }, [""].concat(mineFirst(Object.keys(SYSTEMS), function (s) { return s; })).map(function (s) {
+    var chip = h("m3e-filter-chip", { value: s, selected: s === os ? "" : null, hidden: s && s !== os ? "" : null }, ic(s || "devices", "icon"), h("span", { text: s ? SYSTEMS[s][0] : "All systems" }));
+    if (s) loadAll().then(function (apps) {
+      if (!apps.some(function (a) { return (a.platforms || []).indexOf(s) >= 0; })) return;
+      chip.hidden = false;
+      if (s !== "android") osChips.hidden = false;
+    }).catch(function () {});
+    return chip;
+  }));
   var results = h("div", null, skGrid(8));
   var counter = h("p", { class: "count", "aria-live": "polite" });
-  function go() { location.replace("#/browse?" + new URLSearchParams(Object.assign(q ? { q: q } : {}, tag ? { tag: tag } : {}, cat ? { cat: cat } : {}))); }
+  function go() { location.replace(link()); }
   var timer;
-  input.oninput = function () { clearTimeout(timer); timer = setTimeout(function () { q = input.value.trim(); draw(); history.replaceState(null, "", "#/browse?" + new URLSearchParams(Object.assign(q ? { q: q } : {}, tag ? { tag: tag } : {}, cat ? { cat: cat } : {}))); }, 150); };
+  input.oninput = function () { clearTimeout(timer); timer = setTimeout(function () { q = input.value.trim(); draw(); history.replaceState(null, "", link()); }, 150); };
   function draw() {
     loadAll().then(function (apps) {
       var words = q.toLowerCase().split(/\s+/).filter(Boolean);
       var list = apps.filter(function (a) {
         if (tag && (a.tags || []).map(tagKey).indexOf(tagKey(tag)) < 0) return false;
         if (cat && !inCat(a, cat)) return false;
-        var hay = (a.name + " " + (a.developer_name || "") + " " + (a.description || "") + " " + (a.tags || []).join(" ") + " " + a.short_code).toLowerCase();
+        if (!onOs(a)) return false;
+        var hay = (a.name + " " + (a.developer_name || "") + " " + (a.description || "") + " " + (a.tags || []).join(" ") + " " + (a.platforms || []).join(" ") + " " + a.short_code).toLowerCase();
         return words.every(function (w) { return hay.indexOf(w) >= 0; });
       });
       results.textContent = "";
       counter.textContent = !list.length ? "" : list.length === 1 ? "1 app" : list.length + " apps";
-      var filtered = q || tag || cat;
+      var filtered = q || tag || cat || os;
       // On phones the filters are one scrolling row: bring the chosen one into it.
       var on = cat && chips.querySelector("[selected]");
       if (on) chips.scrollLeft += on.getBoundingClientRect().left - chips.getBoundingClientRect().left - 16;
-      results.appendChild(list.length ? grid(list) : state("⌕", "No apps match", (q ? "Nothing for “" + q + "”" : "Nothing") + (tag ? " tagged " + tag : "") + (cat ? " in " + cat : "") + ".",
+      results.appendChild(list.length ? grid(list) : state("⌕", "No apps match", (q ? "Nothing for “" + q + "”" : "Nothing") + (tag ? " tagged " + tag : "") + (cat ? " in " + cat : "") + (os ? " for " + SYSTEMS[os][0] : "") + ".",
         filtered ? [btn("tonal", "Clear search", { href: "#/browse" })] : null));
     }).catch(function () { results.textContent = ""; results.appendChild(failed(draw)); });
   }
   put(n, h("div", null, h("h1", { class: "page" }, ic("apps"), "Apps"), h("p", { class: "sub", text: "Every app on FreeSail. Search by name, developer or code." }),
-    h("div", { class: "search" }, bar), chips, counter, results));
+    h("div", { class: "search" }, bar), osChips, chips, counter, results));
   draw();
   if (!matchMedia("(pointer:coarse)").matches) input.focus();
 }
@@ -789,23 +835,27 @@ function countView(id) {
 }
 function appPage(n, code) {
   if (!/^\d{5,7}$/.test(code)) { put(n, missing()); return; }
-  rest("/rest/v1/rpc/lookup_code", { p_code: code }).then(function (hits) {
-    var hit = hits && hits[0];
-    if (!hit || hit.kind !== "app") return null;
-    var sel = "*,latest:versions!apps_latest_version_fk(*)";
-    return Promise.all([rest("/rest/v1/apps?select=" + encodeURIComponent(sel) + "&id=eq." + hit.id, null, !!FS.user()),
+  // The code is looked up in the full list: lookup_code only knows Android apps, for the TV.
+  loadAll().then(function (apps) {
+    var hit = apps.filter(function (x) { return x.short_code === code; })[0];
+    if (!hit) return null;
+    return Promise.all([rest("/rest/v1/rpc/catalog_app", { p_app_id: hit.id }),
                         rest("/rest/v1/rpc/app_reviews", { p_app_id: hit.id, p_limit: 20 }).catch(function () { return []; }),
                         rest("/rest/v1/rpc/review_breakdown", { p_app_id: hit.id }).catch(function () { return []; }),
                         rest("/rest/v1/rpc/app_badge", { p_app_id: hit.id }).catch(function () { return null; })]);
   }).then(function (r) {
-    if (!r || !r[0][0]) { put(n, missing()); return; }
-    var a = r[0][0], v = a.latest || {}, reviews = r[1];
+    if (!r || !r[0]) { put(n, missing()); return; }
+    var a = r[0], v = a.latest || {}, reviews = r[1], files = a.downloads || [];
+    // The code installs it on a TV: only for Android apps that aren't made for phones.
+    var onTv = !!a.latest && a.tv_ready !== false;
+    var forMe = files.filter(function (d) { return d.platform === MINE; }), own = forMe[0], list = files.length || (a.latest && !onTv) ? downloads(a) : null;
     document.title = a.name + " · FreeSail";
     // A page view for the poster's numbers (decision 0016). No id is sent or kept here; your own app isn't counted.
-    if (!FS.user() || FS.user().id !== a.owner_id) countView(a.id);
+    notMine(a.id).then(function (yes) { if (yes) countView(a.id); });
     var shots = (a.preview_urls || []).map(img).filter(Boolean);
-    var release = githubRelease(v.apk_url), news = h("div", { class: "box wide", hidden: "" });
-    whatsNew(news, v);
+    var newest = a.latest ? v : files.filter(function (d) { return d.kind === "file"; })[0] || {};
+    var release = githubRelease(v.apk_url || newest.url), news = h("div", { class: "box wide", hidden: "" });
+    whatsNew(news, { apk_url: v.apk_url || newest.url, version_name: newest.version_name });
     var long = (a.description || "").length > 200;
     if (img(a.cover_url)) shots.unshift(img(a.cover_url));
     put(n, h("div", null,
@@ -817,20 +867,25 @@ function appPage(n, code) {
           // Who posted it (decision 0018). Nothing when it's unknown.
           r[3] === "developer" ? h("div", { class: "vbadge dev" }, "✓ Verified developer") : r[3] === "user" ? h("div", { class: "vbadge" }, "Posted by a verified user") : null,
           rating(a),
+          files.length ? h("div", { class: "sys" }, a.platforms.map(function (s) { return SYSTEMS[s] ? h("span", null, ic(s), SYSTEMS[s][0]) : null; })) : null,
           h("p", { class: "lead", text: a.description || "" }),
           h("div", { class: "acts" },
-            btn("filled", "Code " + a.short_code, { title: "Copy code", label: "Copy code " + a.short_code, icon: "code", size: "medium", onclick: function () { copyCode(a); } }),
+            // A browser doesn't say which processor it runs on: with several files, the visitor picks.
+            forMe.length > 1 ? btn("filled", "Download for " + SYSTEMS[MINE][0], { icon: "download", size: "medium", onclick: function () { list.scrollIntoView({ behavior: "smooth" }); } }) : own ? getButton(own, "filled", "medium") : null,
+            !onTv && a.latest && (MINE === "android" || !files.length) ? apkButton(v, "filled", "medium") : null,
+            onTv ? btn(own ? "tonal" : "filled", "Code " + a.short_code, { title: "Copy code", label: "Copy code " + a.short_code, icon: "code", size: "medium", onclick: function () { copyCode(a); } }) : null,
             h("span", { class: "stat" }, ic("heart"), many(a.like_count, "favorite")),
             shareButton(a, "ghost")))),
-      h("div", { class: "cards" },
-        h("div", { class: "box" },
+      list,
+      h("div", { class: "cards" + (onTv ? "" : " two") },
+        !onTv ? null : h("div", { class: "box" },
           h("h2", null, ic("tv"), "Install on your TV"),
           h("p", null, "Open FreeSail on your TV, choose ", h("b", { text: "Enter code" }), " and type"),
           h("button", { class: "code", type: "button", title: "Copy code", "aria-label": "Code " + a.short_code + ". Copy", text: a.short_code, onclick: function () { copyCode(a); } }),
           h("p", null, "No FreeSail yet? In the ", h("b", { text: "Downloader" }), " app on your TV, enter ", h("b", { text: DOWNLOADER }), " to get it first.")),
         h("div", { class: "box" },
           h("h2", null, ic("star"), "Ratings and reviews", a.rating_avg == null ? null : h("span", { class: "end quiet", text: many(a.rating_count, "rating") })),
-          a.rating_avg == null ? h("p", { text: "No ratings yet. They come from people who use FreeSail on their TV." })
+          a.rating_avg == null ? h("p", { text: onTv ? "No ratings yet. They come from people who use FreeSail on their TV." : "No ratings yet." })
             : h("div", { class: "score" }, h("span", { class: "avg", text: Number(a.rating_avg).toFixed(1) }), r[2].length ? breakdown(r[2], a.rating_count) : null),
           reviews.map(function (x, i) {
             return h("div", { class: "report rev", hidden: i > 2 ? "" : null },
@@ -843,19 +898,68 @@ function appPage(n, code) {
           h("h2", null, ic("info"), "Information"),
           h("dl", null,
             a.developer_name ? [h("dt", { text: "Developer" }), h("dd", { text: a.developer_name })] : null,
-            v.version_name ? [h("dt", { text: "Version" }), h("dd", { text: v.version_name })] : null,
+            newest.version_name ? [h("dt", { text: "Version" }), h("dd", { text: newest.version_name })] : null,
             v.min_sdk ? [h("dt", { text: "Requires" }), h("dd", { text: "Android " + (ANDROID[v.min_sdk] || "API " + v.min_sdk) + " or newer" })] : null,
             v.file_size ? [h("dt", { text: "Size" }), h("dd", { text: mb(v.file_size) })] : null,
-            v.created_at ? [h("dt", { text: "Updated" }), h("dd", { text: ago(v.created_at) })] : null,
+            newest.created_at ? [h("dt", { text: "Updated" }), h("dd", { text: ago(newest.created_at) })] : null,
             release ? [h("dt", { text: "Website" }), h("dd", null, h("a", { href: "https://" + release.page, target: "_blank", rel: "noopener", text: release.page }))] : null,
-            [h("dt", { text: "Package" }), h("dd", { text: a.package_name || "" })],
-            a.cert_sha256 ? [h("dt", { text: "Signature" }), h("dd", { text: a.cert_sha256.slice(0, 16).toUpperCase().match(/.{4}/g).join(" ") + "…" })] : null),
+            a.package_name ? [h("dt", { text: "Package" }), h("dd", { text: a.package_name })] : null,
+            v.cert_sha256 ? [h("dt", { text: "Signature" }), h("dd", { text: v.cert_sha256.slice(0, 16).toUpperCase().match(/.{4}/g).join(" ") + "…" })] : null),
           SCAN[v.scan_status] ? h("p", null, h("span", { class: SCAN[v.scan_status][1], text: SCAN[v.scan_status][0] }), ". " + permissionSummary(v.permissions)) : null)),
       news,
       long ? h("div", { class: "box wide" }, h("h2", null, ic("apps"), "About"), h("p", { class: "desc", text: a.description })) : null,
       shots.length ? h("div", { class: "box wide" }, h("h2", null, ic("photos"), "Screenshots"), h("div", { class: "shots scroll-x" }, shots.map(function (u, i) {
         return h("a", { href: u, target: "_blank", rel: "noopener", "aria-label": "Picture " + (i + 1) + " of " + shots.length + " (opens full size)" }, art(u)); }))) : null));
   }).catch(function () { put(n, failed(route)); });
+}
+// Whether this visitor didn't post the app. A signed-in poster can read their own posts.
+function notMine(id) {
+  if (!FS.user()) return Promise.resolve(true);
+  return rest("/rest/v1/posts?select=id&limit=1&app_id=eq." + id + "&user_id=eq." + encodeURIComponent(FS.user().id), null, true)
+    .then(function (rows) { return !rows.length; }, function () { return false; });
+}
+// ---- Downloads. Files stay on the developer's own site; FreeSail checked this exact file (decision 0019).
+var ARCH = { universal: "all processors", x64: "64-bit Intel/AMD", arm64: "ARM", x86: "32-bit" };
+function web(u) { return /^https:\/\//.test(u || "") ? u : null; }
+function hostOf(u) { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return ""; } }
+function away(kind, text, url, icon, label, size) {
+  var b = btn(kind, text, { href: web(url), icon: icon, label: label, size: size });
+  b.setAttribute("target", "_blank"); b.setAttribute("rel", "noopener noreferrer");
+  return b;
+}
+function storeName(d) {
+  var host = hostOf(d.url);
+  return host === "testflight.apple.com" ? "TestFlight" : host === "apps.apple.com" ? "App Store" : host === "apps.microsoft.com" ? "Microsoft Store" : host === "flathub.org" ? "Flathub" : host === "snapcraft.io" ? "Snap Store" : host;
+}
+function getButton(d, kind, size) {
+  var name = SYSTEMS[d.platform][0];
+  return d.kind === "web" ? away(kind, "Open website", d.url, "open", null, size)
+    : d.kind === "store" ? away(kind, storeName(d), d.url, "open", "Get it for " + name + " from " + storeName(d), size)
+    : away(kind, size ? "Download for " + name : "Download", d.url, "download", "Download for " + name + ", " + (d.format || "").toUpperCase() + ", " + ARCH[d.arch], size);
+}
+function apkButton(v, kind, size) { return away(kind, size ? "Download APK" : "Download", v.apk_url, "download", "Download for Android, APK", size); }
+function downloads(a) {
+  function row(s, what, badge, button, hash, scan) {
+    return h("div", { class: "dl" }, ic(s),
+      h("div", null, h("b", { text: SYSTEMS[s][0] }), s === MINE ? h("span", { class: "vbadge yours", text: "Your system" }) : null,
+        h("div", { class: "what" }, what.filter(Boolean).join(" · "), badge ? [" ", badge] : null),
+        scan ? h("div", { class: "what" }, h("span", { class: scan[1], text: scan[0] })) : null),
+      button,
+      hash ? h("details", null, h("summary", { text: "Check the file" }), "SHA-256: ", h("code", { text: hash })) : null);
+  }
+  var rows = (a.downloads || []).filter(function (d) { return SYSTEMS[d.platform] && web(d.url); }).map(function (d) {
+    var file = d.kind === "file";
+    return [d.platform, row(d.platform, [d.version_name, file ? (d.format || "").toUpperCase() : "", file ? ARCH[d.arch] : "", mb(d.file_size), "from " + hostOf(d.url)],
+      !file ? null : d.signed_by ? "· Signed by " + d.signed_by : h("span", { class: "unsigned", text: "Unsigned" }), getButton(d, "tonal"), d.file_sha256, file ? SCAN[d.scan_status] : null)];
+  });
+  var v = a.latest;
+  if (v && web(v.apk_url)) rows.unshift(["android", row("android", [v.version_name, "APK", mb(v.file_size), v.min_sdk ? "Android " + (ANDROID[v.min_sdk] || "API " + v.min_sdk) + " or newer" : "", "from " + hostOf(v.apk_url)],
+    null, apkButton(v, "tonal"), v.file_sha256, SCAN[v.scan_status])]);
+  if (!rows.length) return null;
+  var unsigned = (a.downloads || []).some(function (d) { return d.kind === "file" && !d.signed_by; });
+  return h("div", { class: "box wide downloads" }, h("h2", null, ic("download"), "Downloads"),
+    mineFirst(rows, function (r) { return r[0]; }).map(function (r) { return r[1]; }),
+    unsigned ? h("p", null, h("b", { text: "Unsigned" }), " means the file doesn't prove who made it, and your system may warn you before opening it. Only continue if you trust the developer.") : null);
 }
 function missing() {
   return state("?", "Not available", "There's no live app with that code. It may have been removed, or it's still being reviewed.",
