@@ -174,6 +174,7 @@ internal class SearchSubmitFocusState {
 @Composable
 fun SearchScreen(
     onOpenApp: (String) -> Unit,
+    onOpenAdult: (String) -> Unit,
     onCategory: (Category) -> Unit,
     onBrowseAll: () -> Unit = {},
     onEnterCode: () -> Unit = {},
@@ -273,7 +274,7 @@ fun SearchScreen(
                     upToTopBar = false,
                 ),
             )
-            is SearchState.Results -> Results(s, firstResultFocus, onOpenApp, onEnd = m::loadMore)
+            is SearchState.Results -> Results(s, firstResultFocus, onOpenApp, onOpenAdult, onEnd = m::loadMore)
         }
     }
 }
@@ -511,7 +512,7 @@ private fun Suggestions(onTerm: (String) -> Unit, onCategory: (Category) -> Unit
 }
 
 @Composable
-private fun Results(s: SearchState.Results, firstResultFocus: FocusRequester, onOpenApp: (String) -> Unit, onEnd: () -> Unit) {
+private fun Results(s: SearchState.Results, firstResultFocus: FocusRequester, onOpenApp: (String) -> Unit, onOpenAdult: (String) -> Unit, onEnd: () -> Unit) {
     val grid = rememberLazyGridState()
     // Near the end of what's loaded: fetch the next page.
     LaunchedEffect(grid, s.apps.size) {
@@ -539,8 +540,9 @@ private fun Results(s: SearchState.Results, firstResultFocus: FocusRequester, on
                 cover = a.coverUrl,
                 rating = a.ratingAvg,
                 reviews = a.ratingCount,
+                adult = a.isAdult,
                 modifier = Modifier.then(if (index == 0) Modifier.focusRequester(firstResultFocus) else Modifier).returnFocusTarget(a.id),
-                onClick = { onOpenApp(a.id) },
+                onClick = { if (a.isAdult) onOpenAdult(a.id) else onOpenApp(a.id) },
             )
         }
     }

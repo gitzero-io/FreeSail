@@ -1,5 +1,7 @@
 # 0017: The 18+ section
 
+**Changed by [0020](0020-adult-in-catalog.md):** 18+ apps now show in Apps and Search with a tag, and opening one asks.
+
 **Decided:** 2026-12-27. The owner asked for a section for 18+ apps with an "I'm over 18" question
 and a 4-digit PIN. Migration: `20261227001000_adult_section.sql`.
 

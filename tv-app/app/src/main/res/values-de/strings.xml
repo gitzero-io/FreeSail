@@ -337,8 +337,8 @@
     <string name="stat_today">Heute</string>
     <string name="posted_note">Nur du siehst das. Eine Installation zählt einmal pro Version und Gerät, ein Seitenaufruf einmal pro Gerät und Tag. Starts sind die aus FreeSail heraus.</string>
     <string name="adult_title">18+-Apps</string>
-    <string name="adult_settings_off">Aus. Beim Einschalten wirst du gefragt, ob du über 18 bist, und legst eine 4-stellige PIN fest.</string>
-    <string name="adult_settings_on">An, mit deiner PIN gesperrt. Diese Apps erscheinen sonst nirgends in FreeSail.</string>
+    <string name="adult_settings_off">Noch keine PIN. Wenn du zum ersten Mal eine 18+-App öffnest, wirst du gefragt, ob du über 18 bist, und legst eine 4-stellige PIN fest.</string>
+    <string name="adult_settings_on">Mit deiner PIN gesperrt. Diese Apps sind in Apps und Suche mit 18+ markiert, und zum Öffnen brauchst du die PIN.</string>
     <string name="adult_open">18+-Apps öffnen</string>
     <string name="adult_private">Wird gesperrt, sobald du den Bereich verlässt.</string>
     <string name="adult_lock">Sperren</string>
@@ -347,7 +347,7 @@
     <string name="adult_none">Noch keine 18+-Apps</string>
     <string name="adult_none_body">Sie erscheinen hier, sobald sie eingestellt und geprüft sind.</string>
     <string name="adult_age_title">Bist du über 18?</string>
-    <string name="adult_age_body">Dieser Bereich enthält Apps mit Inhalten für Erwachsene. Danach legst du eine 4-stellige PIN fest, damit ihn sonst niemand öffnen kann.</string>
+    <string name="adult_age_body">Diese App enthält Inhalte für Erwachsene. Danach legst du eine 4-stellige PIN fest, damit sonst niemand 18+-Apps öffnen kann.</string>
     <string name="adult_not_now">Nicht jetzt</string>
     <string name="adult_over_18">Ich bin über 18</string>
     <string name="adult_pin_new">4-stellige PIN festlegen</string>

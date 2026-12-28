@@ -309,6 +309,8 @@ class FreeSailApi(context: Context) : app.freesail.tv.data.repo.CatalogSource, a
         rpcGet("search_apps", *listOfNotNull(
             "p_query" to query, "p_limit" to limit,
             cursor?.let { "p_cursor" to it }, category?.let { "p_category" to it }, sort?.let { "p_sort" to it },
+            // Only sent by versions that ask before opening an 18+ app (decision 0020).
+            ("p_adult" to true).takeIf { BuildConfig.ADULT_SECTION },
         ).toTypedArray())
 
     /** The tracked source of a public app, if it has one (for the trust card). */
@@ -318,7 +320,7 @@ class FreeSailApi(context: Context) : app.freesail.tv.data.repo.CatalogSource, a
     /** Who posted a live app: "user", "developer" or nothing. */
     override suspend fun appBadge(appId: String): PosterBadge? = PosterBadge.of(rpcGet<String?>("app_badge", "p_app_id" to appId))
 
-    /** The 18+ section's apps (decision 0017). Only asked for while the section is unlocked. */
+    /** Every 18+ app, for the list in Settings and the numbers on the category chips. */
     override suspend fun adultApps(): List<AppSummary> = rpcGet("adult_apps")
     override suspend fun adultApp(id: String): AppDetail? = rpcGet<AppDetail?>("adult_app", "p_app_id" to id)
 

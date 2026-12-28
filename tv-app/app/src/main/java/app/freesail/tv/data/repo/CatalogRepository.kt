@@ -107,7 +107,7 @@ class CatalogRepository(
     suspend fun appSource(appId: String): SourceInfo? = api.appSource(appId)
     suspend fun appBadge(appId: String): PosterBadge? = api.appBadge(appId)
 
-    /** The 18+ section. Never cached: nothing of it stays in memory once it's locked. */
+    /** The 18+ apps. Their pages are never cached: nothing of them stays in memory once locked. */
     suspend fun adultApps(): List<AppSummary> = api.adultApps()
     suspend fun adultApp(id: String): AppDetail? = api.adultApp(id)
     suspend fun reviews(appId: String, after: Review? = null): List<Review> = api.reviews(appId, REVIEW_PAGE, after)

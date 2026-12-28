@@ -24,6 +24,8 @@ data class AppSummary(
     val certSha256: String = "",
     val tags: List<String> = emptyList(),
     @SerialName("latest") val latest: LatestCode? = null,
+    /** Marked 18+ in lists, and asks before it opens (decision 0020). */
+    val isAdult: Boolean = false,
 )
 
 @Serializable
@@ -86,7 +88,7 @@ data class AppDetail(
     val sourceType: String = "",
     @SerialName("latest") val latest: Version? = null,
     @SerialName("modified_of") val modifiedOf: OriginalRef? = null,
-    /** Only from adult_app: the normal catalog never has these. */
+    /** Only from adult_app: the apps table never has these. */
     val isAdult: Boolean = false,
 )
 
@@ -163,10 +165,11 @@ data class SearchHit(
     val tags: List<String> = emptyList(),
     val latestVersionCode: Long? = null,
     val cursor: String = "",
+    val isAdult: Boolean = false,
 ) {
     fun toSummary() = AppSummary(
         id, shortCode, name, description, developerName, iconUrl, coverUrl, likeCount,
-        ratingAvg, ratingCount, packageName, certSha256, tags, latestVersionCode?.let(::LatestCode),
+        ratingAvg, ratingCount, packageName, certSha256, tags, latestVersionCode?.let(::LatestCode), isAdult,
     )
 }
 

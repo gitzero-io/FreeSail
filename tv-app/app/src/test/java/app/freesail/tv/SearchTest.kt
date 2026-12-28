@@ -81,6 +81,14 @@ class SearchTest {
         assertEquals(2, api.calls.size)
     }
 
+    /** The card's tag, and whether opening it asks first (decision 0020), both come from this. */
+    @Test fun an18PlusAppIsMarkedInSearchAndBrowse() = runBlocking {
+        val api = FakeSearch().apply { rows = { _, _ -> hits("a", 1) + hits("b", 1).map { it.copy(isAdult = true) } } }
+        val repo = CatalogRepository(api)
+        assertEquals(listOf(false, true), repo.search("x").apps.map { it.isAdult })
+        assertEquals(listOf(false, true), repo.browse(null, app.freesail.tv.util.BrowseSort.New).apps.map { it.isAdult })
+    }
+
     @Test fun aLikeMovesTheCountInCachedResults() = runBlocking {
         val api = FakeSearch().apply { rows = { _, _ -> hits("a", 2) } }
         val repo = CatalogRepository(api)
