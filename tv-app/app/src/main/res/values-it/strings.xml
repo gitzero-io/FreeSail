@@ -337,8 +337,8 @@
     <string name="stat_today">Oggi</string>
     <string name="posted_note">Lo vedi solo tu. Un\'installazione conta una volta per versione e dispositivo, una visita una volta per dispositivo e giorno. Le aperture sono quelle avviate da FreeSail.</string>
     <string name="adult_title">App 18+</string>
-    <string name="adult_settings_off">Disattivato. Quando lo attivi, ti viene chiesto se hai più di 18 anni e di scegliere un PIN di 4 cifre.</string>
-    <string name="adult_settings_on">Attivo, bloccato con il tuo PIN. Queste app non compaiono altrove in FreeSail.</string>
+    <string name="adult_settings_off">Ancora nessun PIN. La prima volta che apri un\'app 18+ ti viene chiesto se hai più di 18 anni e di scegliere un PIN di 4 cifre.</string>
+    <string name="adult_settings_on">Bloccate con il tuo PIN. Queste app hanno l\'etichetta 18+ in App e nella ricerca, e per aprirle serve il PIN.</string>
     <string name="adult_open">Apri le app 18+</string>
     <string name="adult_private">Si blocca appena esci.</string>
     <string name="adult_lock">Blocca</string>
@@ -347,7 +347,7 @@
     <string name="adult_none">Ancora nessuna app 18+</string>
     <string name="adult_none_body">Compaiono qui dopo la pubblicazione e la verifica.</string>
     <string name="adult_age_title">Hai più di 18 anni?</string>
-    <string name="adult_age_body">Questa sezione ha app con contenuti per adulti. Poi scegli un PIN di 4 cifre, così nessun altro può aprirla.</string>
+    <string name="adult_age_body">Questa app ha contenuti per adulti. Poi scegli un PIN di 4 cifre, così nessun altro può aprire le app 18+.</string>
     <string name="adult_not_now">Non ora</string>
     <string name="adult_over_18">Ho più di 18 anni</string>
     <string name="adult_pin_new">Scegli un PIN di 4 cifre</string>

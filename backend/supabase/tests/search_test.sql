@@ -212,10 +212,10 @@ select is(pg_temp.names('qwzhidden'), '{}', 'a moderator does not find hidden ap
 reset role;
 
 -- The function itself ---------------------------------------------------------------
-select is((select provolatile::text from pg_proc where oid = 'public.search_apps(text,text,text,int,text)'::regprocedure), 's',
+select is((select provolatile::text from pg_proc where oid = 'public.search_apps(text,text,text,int,text,boolean)'::regprocedure), 's',
   'stable, so the TV can call it with GET');
-select ok(not (select prosecdef from pg_proc where oid = 'public.search_apps(text,text,text,int,text)'::regprocedure),
-  'security invoker: RLS applies');
+select ok((select prosecdef and proconfig @> array['search_path=""'] from pg_proc where oid = 'public.search_apps(text,text,text,int,text,boolean)'::regprocedure),
+  'runs with its owner''s rights and an empty search path; what it may show is checked in it (decision 0020)');
 
 -- A like doesn't count as an edit (search_doc is derived).
 select ok((select updated_at from public.apps where id = (select id from fx where k = 'media')) < now() + interval '1 second', 'fixture present');

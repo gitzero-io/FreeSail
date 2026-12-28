@@ -337,8 +337,8 @@
     <string name="stat_today">Aujourd\'hui</string>
     <string name="posted_note">Vous seul voyez ceci. Une installation compte une fois par version et par appareil, une page vue une fois par appareil et par jour. Les ouvertures sont celles lancées depuis FreeSail.</string>
     <string name="adult_title">Applis 18+</string>
-    <string name="adult_settings_off">Désactivé. À l\'activation, on vous demande si vous avez plus de 18 ans et de choisir un code PIN à 4 chiffres.</string>
-    <string name="adult_settings_on">Activé, verrouillé par votre code PIN. Ces applis n\'apparaissent nulle part ailleurs dans FreeSail.</string>
+    <string name="adult_settings_off">Pas encore de code PIN. La première fois que vous ouvrez une appli 18+, on vous demande si vous avez plus de 18 ans et de choisir un code PIN à 4 chiffres.</string>
+    <string name="adult_settings_on">Verrouillées par votre code PIN. Ces applis portent la mention 18+ dans Apps et dans la recherche, et leur ouverture demande le code.</string>
     <string name="adult_open">Ouvrir les applis 18+</string>
     <string name="adult_private">Se verrouille dès que vous quittez.</string>
     <string name="adult_lock">Verrouiller</string>
@@ -347,7 +347,7 @@
     <string name="adult_none">Pas encore d\'applis 18+</string>
     <string name="adult_none_body">Elles apparaissent ici une fois publiées et vérifiées.</string>
     <string name="adult_age_title">Avez-vous plus de 18 ans ?</string>
-    <string name="adult_age_body">Cette section contient des applis au contenu pour adultes. Vous choisirez ensuite un code PIN à 4 chiffres pour que personne d\'autre ne l\'ouvre.</string>
+    <string name="adult_age_body">Cette appli a du contenu pour adultes. Vous choisirez ensuite un code PIN à 4 chiffres pour que personne d\'autre n\'ouvre les applis 18+.</string>
     <string name="adult_not_now">Pas maintenant</string>
     <string name="adult_over_18">J\'ai plus de 18 ans</string>
     <string name="adult_pin_new">Choisissez un code PIN à 4 chiffres</string>

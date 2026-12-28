@@ -63,7 +63,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-// =============================================================== 18+ section (decision 0017)
+// =============================================================== 18+ apps (decisions 0017 and 0020)
 
 /** The button in Settings that opens the section, for returning focus to it. */
 internal const val ADULT_OPEN = "adult-open"
@@ -162,7 +162,7 @@ fun AdultScreen(onOpenApp: (String) -> Unit, onBack: () -> Unit) {
                     items(apps.size, key = { apps[it].id }) { i ->
                         val a = apps[i]
                         AppBannerCard(
-                            name = a.name, developer = a.developerName, icon = a.iconUrl, cover = a.coverUrl,
+                            name = a.name, developer = a.developerName, icon = a.iconUrl, cover = a.coverUrl, adult = true,
                             modifier = Modifier
                                 .then(if (i == 0) Modifier.focusRequester(first) else Modifier)
                                 .returnFocusTarget(a.id),

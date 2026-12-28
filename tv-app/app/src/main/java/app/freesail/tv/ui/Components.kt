@@ -678,10 +678,12 @@ fun AppBannerCard(
     rating: Double? = null,
     /** How many reviews [rating] comes from. */
     reviews: Int = 0,
+    /** An 18+ app: tagged, and its icon instead of its banner, which could show more than a public list should. */
+    adult: Boolean = false,
     onClick: () -> Unit,
 ) {
     var isFocused by remember { mutableStateOf(false) }
-    val resolvedCover = remember(cover) { resolveStorageUrl(cover, BuildConfig.SUPABASE_URL) }
+    val resolvedCover = remember(cover, adult) { if (adult) null else resolveStorageUrl(cover, BuildConfig.SUPABASE_URL) }
     val (brandTint, _) = remember(name) { tileColors(name) }
 
     Column(
@@ -739,6 +741,7 @@ fun AppBannerCard(
                         modifier = Modifier.align(Alignment.Center),
                     )
                 }
+                if (adult) FsStatusBadge("18+", FsColors.Destructive, FsColors.DestructiveContainer, Modifier.align(Alignment.TopStart).padding(10.px))
             }
         }
         Column(Modifier.padding(horizontal = 4.px), verticalArrangement = Arrangement.spacedBy(4.px)) {

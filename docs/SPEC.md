@@ -125,7 +125,7 @@ still takes them from TV apps already out there, and the website shows them.
   adult terms, or by a moderator. "18+" is this flag only: it is not stored
   in `tags` and does not count toward the 3-tag limit.
 - Excluded from **every** default query, leaderboard and code lookup.
-- Shown only in the 18+ section, behind an "over 18" question and a PIN (decision 0017).
+- Tagged 18+ in Apps and Search; opening one asks an "over 18" question and a PIN (decisions 0017, 0020).
 
 ### 4.7 Install flow (TV)
 Download with progress → verify SHA-256 against the listing (mismatch = abort
@@ -278,7 +278,7 @@ All ids are UUIDs unless noted. Timestamps are `timestamptz`.
 - Moderators can read everything. Their changes (approve, reject, remove,
   edit word lists) go through backend functions, not direct table writes.
 - 18+ apps are hidden from the tables for everyone but moderators and their owner. The 18+ section reads them
-  through `adult_apps` and `adult_app` (decision 0017).
+  through `adult_apps` and `adult_app` (decision 0017), and Apps and Search through `p_adult` (decision 0020).
 
 ## 7. Design (TV)
 

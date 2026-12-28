@@ -175,7 +175,7 @@ class FreeSailApplication : Application() {
 
 /** Screens beyond the top-level tabs, pushed on a small back stack. */
 sealed interface Route {
-    /** [adult]: from the 18+ section, so only shown while that's unlocked. */
+    /** [adult]: an 18+ app, so only shown after the question and PIN (AdultOnly). */
     data class App(val id: String, val install: Boolean = false, val adult: Boolean = false) : Route
     data object Search : Route
     data object Code : Route
@@ -278,8 +278,10 @@ class MainActivity : ComponentActivity() {
         val open: (String) -> Unit = { returnFocus.value = it; nav.push(Route.App(it)) }
         val install: (String) -> Unit = { returnFocus.value = it; nav.push(Route.App(it, install = true)) }
         val openAdult: (String) -> Unit = { returnFocus.value = it; nav.push(Route.App(it, adult = true)) }
+        // From Apps or Search: always asks. A PIN still being checked when the last one was left may have opened the lock since.
+        val askAdult: (String) -> Unit = { Services.adult.lock(); openAdult(it) }
         val back: () -> Unit = { nav.pop() }
-        // Leaving the 18+ section, by Back or a tab, locks it.
+        // Leaving an 18+ app or their list, by Back or a tab, locks them.
         val inAdult = nav.entries.any { val r = it.route; r == Route.Adult || r is Route.App && r.adult }
         LaunchedEffect(inAdult) {
             if (inAdult) return@LaunchedEffect
@@ -396,6 +398,7 @@ class MainActivity : ComponentActivity() {
                                         }
                                         Route.Search -> SearchScreen(
                                             onOpenApp = open,
+                                            onOpenAdult = askAdult,
                                             onCategory = { cat: Category ->
                                                 category = cat.name
                                                 focusAppsGrid = true
@@ -450,6 +453,7 @@ class MainActivity : ComponentActivity() {
                                     )
                                     Tab.Apps -> AppsScreen(
                                         onOpenApp = open,
+                                        onOpenAdult = askAdult,
                                         chosen = category,
                                         onChoose = { category = it },
                                         focusFirstCard = focusAppsGrid,

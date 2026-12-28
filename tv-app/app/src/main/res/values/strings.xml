@@ -338,8 +338,8 @@
     <string name="stat_today">Today</string>
     <string name="posted_note">Only you see this. An install counts once per version and device, a page view once per device and day. Opens are the ones started from FreeSail.</string>
     <string name="adult_title">18+ apps</string>
-    <string name="adult_settings_off">Off. Turning it on asks if you\'re over 18 and for a new 4-digit PIN.</string>
-    <string name="adult_settings_on">On, locked with your PIN. These apps don\'t show up anywhere else in FreeSail.</string>
+    <string name="adult_settings_off">No PIN yet. The first time you open an 18+ app, you\'re asked if you\'re over 18 and choose a 4-digit PIN.</string>
+    <string name="adult_settings_on">Locked with your PIN. These apps are tagged 18+ in Apps and Search, and opening one asks for the PIN.</string>
     <string name="adult_open">Open 18+ apps</string>
     <string name="adult_private">Locked again as soon as you leave.</string>
     <string name="adult_lock">Lock</string>
@@ -348,7 +348,7 @@
     <string name="adult_none">No 18+ apps yet</string>
     <string name="adult_none_body">They appear here once they\'re posted and reviewed.</string>
     <string name="adult_age_title">Are you over 18?</string>
-    <string name="adult_age_body">This section has apps with adult content. Next, you choose a 4-digit PIN so nobody else can open it.</string>
+    <string name="adult_age_body">This app has adult content. Next, you choose a 4-digit PIN so nobody else can open 18+ apps.</string>
     <string name="adult_not_now">Not now</string>
     <string name="adult_over_18">I\'m over 18</string>
     <string name="adult_pin_new">Choose a 4-digit PIN</string>

@@ -48,14 +48,17 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.tv.material3.Text
+import app.freesail.tv.BuildConfig
 import app.freesail.tv.R
 import app.freesail.tv.Services
+import app.freesail.tv.data.AppSummary
 import app.freesail.tv.ui.components.Shimmer
 import app.freesail.tv.ui.theme.FsReveal
 import app.freesail.tv.util.BrowseModel
 import app.freesail.tv.util.BrowseSort
 import app.freesail.tv.util.BrowseState
 import app.freesail.tv.util.Category
+import app.freesail.tv.util.Loader
 import app.freesail.tv.util.byCategory
 import app.freesail.tv.util.t
 
@@ -67,6 +70,9 @@ class BrowseVm(app: Application) : AndroidViewModel(app) {
         viewModelScope, { OFFLINE },
         cached = { category, sort -> Services.catalog.cachedBrowse(category, sort) },
     ) { category, sort, cursor -> Services.catalog.browse(category, sort, cursor) }.also { it.load() }
+
+    /** Only for the numbers on the chips. */
+    val adult = Loader(viewModelScope, { OFFLINE }) { if (BuildConfig.ADULT_SECTION) Services.catalog.adultApps() else emptyList() }.also { it.load() }
 
     /** Where the grid is scrolled to. A new choice starts at the top. */
     var grid by mutableStateOf(LazyGridState())
@@ -86,6 +92,7 @@ class BrowseVm(app: Application) : AndroidViewModel(app) {
 @Composable
 fun AppsScreen(
     onOpenApp: (String) -> Unit,
+    onOpenAdult: (String) -> Unit,
     chosen: String?,
     onChoose: (String?) -> Unit,
     onMyApps: () -> Unit = {},
@@ -100,8 +107,11 @@ fun AppsScreen(
     val category = remember(chosen) { Category.entries.firstOrNull { it.name == chosen } }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { m.refreshIfStale() }
     LaunchedEffect(category) { vm.select(category = category) }
-    val counts = remember(catalog.apps.value) {
-        byCategory(catalog.apps.value.orEmpty()) { it.tags }.associate { (c, apps) -> c to apps.size }
+    val counts = remember(catalog.apps.value, vm.adult.value) {
+        fun count(apps: List<AppSummary>?) = byCategory(apps.orEmpty()) { it.tags }.associate { (c, a) -> c to a.size }
+        val adult = count(vm.adult.value) - Category.Kids // the server never lists them there
+        val all = count(catalog.apps.value)
+        if (all.isEmpty()) all else (all.keys + adult.keys).associateWith { (all[it] ?: 0) + (adult[it] ?: 0) }
     }
     AppsContent(
         // Until the choice above has been made, the apps are still another category's.
@@ -115,6 +125,7 @@ fun AppsScreen(
         onRetry = m::load,
         onEnd = m::loadMore,
         onOpenApp = onOpenApp,
+        onOpenAdult = onOpenAdult,
         onMyApps = onMyApps,
         onEnterCode = onEnterCode,
         onSearch = onSearch,
@@ -135,6 +146,7 @@ internal fun AppsContent(
     onRetry: () -> Unit,
     onEnd: () -> Unit,
     onOpenApp: (String) -> Unit,
+    onOpenAdult: (String) -> Unit = {},
     onMyApps: () -> Unit = {},
     onEnterCode: () -> Unit = {},
     onSearch: () -> Unit = {},
@@ -187,7 +199,7 @@ internal fun AppsContent(
                         primaryFocus = tryAgain,
                     )
                     is BrowseState.Loaded -> when {
-                        state.apps.isNotEmpty() -> AppsGrid(state, grid, firstCard, onOpenApp, onEnd)
+                        state.apps.isNotEmpty() -> AppsGrid(state, grid, firstCard, onOpenApp, onOpenAdult, onEnd)
                         category != null -> FsRecoverySurface(
                             RecoveryConfig(
                                 icon = categoryIcon(category),
@@ -277,7 +289,7 @@ private fun CategoryChips(category: Category?, counts: Map<Category, Int>, chose
 }
 
 @Composable
-private fun AppsGrid(s: BrowseState.Loaded, grid: LazyGridState, firstCard: FocusRequester, onOpenApp: (String) -> Unit, onEnd: () -> Unit) {
+private fun AppsGrid(s: BrowseState.Loaded, grid: LazyGridState, firstCard: FocusRequester, onOpenApp: (String) -> Unit, onOpenAdult: (String) -> Unit, onEnd: () -> Unit) {
     // Near the end of what's loaded: fetch the next page.
     LaunchedEffect(grid, s.apps.size) {
         snapshotFlow { grid.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }
@@ -305,11 +317,12 @@ private fun AppsGrid(s: BrowseState.Loaded, grid: LazyGridState, firstCard: Focu
                 cover = a.coverUrl,
                 rating = a.ratingAvg,
                 reviews = a.ratingCount,
+                adult = a.isAdult,
                 modifier = Modifier
                     .then(if (index == 0) Modifier.focusRequester(firstCard) else Modifier)
                     .returnFocusTarget(a.id)
                     .testTag("app-${a.id}"),
-                onClick = { onOpenApp(a.id) },
+                onClick = { if (a.isAdult) onOpenAdult(a.id) else onOpenApp(a.id) },
             )
         }
     }
