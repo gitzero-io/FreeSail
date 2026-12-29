@@ -1,9 +1,9 @@
 {
-  "version_code": 18,
-  "version_name": "0.13.0",
-  "url": "https://github.com/gitzero-io/FreeSail/releases/download/v0.13.0/FreeSail.apk",
-  "sha256": "4f578209a39c9bc825e3b278f8a0ca58a2128d8df232597f79c5dae7246e1484",
-  "size": 3067087,
-  "notes": "Search on Google TV: one press of Back closes the keyboard, and Down goes on to the results.",
+  "version_code": 19,
+  "version_name": "0.13.1",
+  "url": "https://github.com/gitzero-io/FreeSail/releases/download/v0.13.1/FreeSail.apk",
+  "sha256": "9a7878d33500c6794f30ff4db7427313f8b36672d66b49d8e83ca1c53d346315",
+  "size": 3066735,
+  "notes": "Sending apps from the website is switched off for now, so its section in Settings is gone. The badge now reads \"Verified Developer\".",
   "min_sdk": 29
 }
