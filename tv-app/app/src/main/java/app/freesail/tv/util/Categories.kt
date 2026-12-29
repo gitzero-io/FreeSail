@@ -28,25 +28,55 @@ enum class BrowseSort(val key: String, @StringRes val label: Int) {
     Name("name", R.string.sort_name),
 }
 
-private val CATEGORY_TAG_KEYS: Map<Category, Set<String>> = mapOf(
-    Category.Video to setOf("media", "video", "player", "players", "movies", "mediacenter"),
-    Category.Music to setOf("music", "audio", "radio", "podcasts"),
-    Category.Games to setOf("games", "game", "emulator", "emulators", "remoteplay", "retro"),
-    Category.LiveTv to setOf("livetv", "sports", "news"),
-    Category.Browsers to setOf("browser", "browsers", "web"),
-    Category.Network to setOf("vpn", "network", "networking", "remoteaccess"),
-    Category.Launchers to setOf("launcher", "launchers", "keyboard", "homescreen"),
-    Category.Tools to setOf("tools", "tool", "utilities", "utility", "files"),
-    Category.Kids to setOf("kids", "children", "family"),
-)
+/** The categories inside the bigger groups. The other groups are one category, with the group's key. */
+enum class Kind(val key: String, val group: Category, @StringRes val label: Int) {
+    Streaming("streaming", Category.Video, R.string.kind_streaming),
+    Players("players", Category.Video, R.string.kind_players),
+    Servers("servers", Category.Video, R.string.kind_servers),
+    Photos("photos", Category.Video, R.string.kind_photos),
+    Files("files", Category.Tools, R.string.kind_files),
+    Privacy("privacy", Category.Tools, R.string.kind_privacy),
+    SmartHome("smart_home", Category.Tools, R.string.kind_smart_home),
+    Screensavers("screensavers", Category.Tools, R.string.kind_screensavers),
+    AppStores("app_stores", Category.Tools, R.string.kind_app_stores),
+    Everyday("everyday", Category.Tools, R.string.kind_everyday),
+    Utilities("utilities", Category.Tools, R.string.kind_utilities);
 
-private fun tagKey(tag: String): String = tag.lowercase().filter { it.isLetterOrDigit() }
-
-/** Each category with the items matching its tags; empty categories are omitted. */
-fun <T> byCategory(items: List<T>, tagsOf: (T) -> List<String>): List<Pair<Category, List<T>>> {
-    val withKeys = items.map { it to tagsOf(it).map(::tagKey).toSet() }
-    return Category.entries.mapNotNull { c ->
-        val keys = CATEGORY_TAG_KEYS[c].orEmpty()
-        withKeys.filter { (_, k) -> keys.any { it in k } }.map { it.first }.takeIf { it.isNotEmpty() }?.let { c to it }
+    companion object {
+        fun of(category: Category?): List<Kind> = entries.filter { it.group == category }
     }
+}
+
+/** Show only apps known to be this; [key] is one of search_apps' p_only. */
+enum class AppFilter(val key: String, @StringRes val label: Int) {
+    Tv("tv", R.string.only_tv),
+    Open("open", R.string.only_open),
+    Free("free", R.string.only_free),
+    NoAccount("noaccount", R.string.only_noaccount),
+}
+
+/** Everything chosen on the Apps page. */
+data class BrowseChoice(
+    val category: Category? = null,
+    val sort: BrowseSort = BrowseSort.Popular,
+    /** Null: everything in [category]. */
+    val kind: Kind? = null,
+    val only: Set<AppFilter> = emptySet(),
+) {
+    val categoryKey: String? get() = kind?.key ?: category?.key
+    val filterKeys: List<String> get() = AppFilter.entries.filter { it in only }.map { it.key }
+}
+
+/** The group an app's category is in; null for one this version doesn't know. */
+fun groupOf(category: String?): Category? =
+    Kind.entries.firstOrNull { it.key == category }?.group ?: Category.entries.firstOrNull { it.key == category }
+
+/** The name of an app's category. */
+@StringRes fun categoryLabel(category: String?): Int? =
+    Kind.entries.firstOrNull { it.key == category }?.label ?: Category.entries.firstOrNull { it.key == category }?.label
+
+/** Each group with its items; empty ones are omitted. */
+fun <T> byCategory(items: List<T>, categoryOf: (T) -> String?): List<Pair<Category, List<T>>> {
+    val groups = items.groupBy { groupOf(categoryOf(it)) }
+    return Category.entries.mapNotNull { c -> groups[c]?.let { c to it } }
 }

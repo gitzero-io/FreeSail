@@ -26,6 +26,8 @@ data class AppSummary(
     @SerialName("latest") val latest: LatestCode? = null,
     /** Marked 18+ in lists, and asks before it opens (decision 0020). */
     val isAdult: Boolean = false,
+    /** Its one category (decision 0023): a key of Kind, or of Category for groups with only one. */
+    val category: String? = null,
 )
 
 @Serializable
@@ -90,6 +92,12 @@ data class AppDetail(
     @SerialName("modified_of") val modifiedOf: OriginalRef? = null,
     /** Only from adult_app: the apps table never has these. */
     val isAdult: Boolean = false,
+    val category: String? = null,
+    /** What was checked about it (decision 0023); null when nobody knows. */
+    val openSource: Boolean? = null,
+    /** free, extras (paid extras) or paid. */
+    val price: String? = null,
+    val needsAccount: Boolean? = null,
 )
 
 /** app_badge: what FreeSail knows about who posted an app (decision 0018). */

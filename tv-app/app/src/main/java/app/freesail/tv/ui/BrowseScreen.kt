@@ -3,11 +3,13 @@ package app.freesail.tv.ui
 import android.app.Application
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,6 +21,7 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Dialpad
@@ -35,6 +38,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.Brush
@@ -42,6 +46,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -54,12 +59,15 @@ import app.freesail.tv.Services
 import app.freesail.tv.data.AppSummary
 import app.freesail.tv.ui.components.Shimmer
 import app.freesail.tv.ui.theme.FsReveal
+import app.freesail.tv.util.AppFilter
+import app.freesail.tv.util.BrowseChoice
 import app.freesail.tv.util.BrowseModel
 import app.freesail.tv.util.BrowseSort
 import app.freesail.tv.util.BrowseState
 import app.freesail.tv.util.Category
 import app.freesail.tv.util.Loader
-import app.freesail.tv.util.byCategory
+import app.freesail.tv.util.Kind
+import app.freesail.tv.util.groupOf
 import app.freesail.tv.util.t
 
 // =============================================================== Apps (roadmap 0.10 item 17)
@@ -68,8 +76,8 @@ import app.freesail.tv.util.t
 class BrowseVm(app: Application) : AndroidViewModel(app) {
     val model = BrowseModel(
         viewModelScope, { OFFLINE },
-        cached = { category, sort -> Services.catalog.cachedBrowse(category, sort) },
-    ) { category, sort, cursor -> Services.catalog.browse(category, sort, cursor) }.also { it.load() }
+        cached = { Services.catalog.cachedBrowse(it) },
+    ) { choice, cursor -> Services.catalog.browse(choice, cursor) }.also { it.load() }
 
     /** Only for the numbers on the chips. */
     val adult = Loader(viewModelScope, { OFFLINE }) { if (BuildConfig.ADULT_SECTION) Services.catalog.adultApps() else emptyList() }.also { it.load() }
@@ -78,16 +86,16 @@ class BrowseVm(app: Application) : AndroidViewModel(app) {
     var grid by mutableStateOf(LazyGridState())
         private set
 
-    fun select(category: Category? = model.category, sort: BrowseSort = model.sort) {
-        if (model.select(category, sort)) grid = LazyGridState()
+    fun select(choice: BrowseChoice) {
+        if (model.select(choice)) grid = LazyGridState()
     }
 }
 
 /**
- * Apps: a row of category chips, a row of sort chips, and the apps, loaded a page at a time.
+ * Apps: a row of category chips, the kinds in the chosen one, a row to sort and filter, and the apps, loaded a page at a time.
  *
  * [chosen] is the category's name, or null for all apps. [focusFirstCard] is for a category
- * picked on another page: focus goes to its first app, once, as soon as it's there.
+ * picked on another page: it opens without filters, and focus goes to its first app, once, as soon as it's there.
  */
 @Composable
 fun AppsScreen(
@@ -106,22 +114,27 @@ fun AppsScreen(
     val m = vm.model
     val category = remember(chosen) { Category.entries.firstOrNull { it.name == chosen } }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { m.refreshIfStale() }
-    LaunchedEffect(category) { vm.select(category = category) }
+    val choice = m.choice
+    // Picked on another page, whose number counts everything in it.
+    val fresh = focusFirstCard && (choice.kind != null || choice.only.isNotEmpty())
+    LaunchedEffect(category, fresh) {
+        if (fresh || choice.category != category) vm.select(BrowseChoice(category, choice.sort, only = if (fresh) emptySet() else choice.only))
+    }
     val counts = remember(catalog.apps.value, vm.adult.value) {
-        fun count(apps: List<AppSummary>?) = byCategory(apps.orEmpty()) { it.tags }.associate { (c, a) -> c to a.size }
-        val adult = count(vm.adult.value) - Category.Kids // the server never lists them there
-        val all = count(catalog.apps.value)
-        if (all.isEmpty()) all else (all.keys + adult.keys).associateWith { (all[it] ?: 0) + (adult[it] ?: 0) }
+        val all = catalog.apps.value.orEmpty()
+        // The server never lists 18+ apps under Kids. Without the big list there are no numbers at all.
+        val listed = if (all.isEmpty()) all else all + vm.adult.value.orEmpty().filter { it.category != Category.Kids.key }
+        listed.mapNotNull { it.category }.groupingBy { it }.eachCount()
     }
     AppsContent(
         // Until the choice above has been made, the apps are still another category's.
-        state = if (m.category == category) m.state else BrowseState.Loading,
-        category = category,
-        sort = m.sort,
+        state = if (choice.category == category && !fresh) m.state else BrowseState.Loading,
+        choice = choice.copy(category = category, kind = choice.kind?.takeIf { it.group == category }),
         counts = counts,
         grid = vm.grid,
         onCategory = { onChoose(it?.name) },
-        onSort = { vm.select(sort = it) },
+        onChoice = vm::select,
+        onShowAll = { vm.select(BrowseChoice(sort = choice.sort)); onChoose(null) },
         onRetry = m::load,
         onEnd = m::loadMore,
         onOpenApp = onOpenApp,
@@ -137,12 +150,13 @@ fun AppsScreen(
 @Composable
 internal fun AppsContent(
     state: BrowseState,
-    category: Category?,
-    sort: BrowseSort,
-    counts: Map<Category, Int>,
+    choice: BrowseChoice,
+    /** How many apps are in each category, by its key. */
+    counts: Map<String, Int>,
     grid: LazyGridState,
     onCategory: (Category?) -> Unit,
-    onSort: (BrowseSort) -> Unit,
+    /** Another kind, order or filter in the same group. */
+    onChoice: (BrowseChoice) -> Unit,
     onRetry: () -> Unit,
     onEnd: () -> Unit,
     onOpenApp: (String) -> Unit,
@@ -150,14 +164,16 @@ internal fun AppsContent(
     onMyApps: () -> Unit = {},
     onEnterCode: () -> Unit = {},
     onSearch: () -> Unit = {},
+    onShowAll: () -> Unit = { onCategory(null) },
     focusFirstCard: Boolean = false,
     onFocusedFirstCard: () -> Unit = {},
 ) {
+    val category = choice.category
     val firstCard = remember { FocusRequester() }
     val chosenChip = remember { FocusRequester() }
     val tryAgain = remember { FocusRequester() }
     // The error may take focus only after its own Try again, never from the category and sort rows.
-    var retried by remember(category, sort) { mutableStateOf(false) }
+    var retried by remember(choice) { mutableStateOf(false) }
     val retry = { retried = true; onRetry() }
     LaunchedEffect(focusFirstCard, state) {
         if (!focusFirstCard || state == BrowseState.Loading) return@LaunchedEffect
@@ -169,20 +185,10 @@ internal fun AppsContent(
 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.px)) {
         CategoryChips(category, counts, chosenChip, onCategory)
-        Row(
-            Modifier.padding(start = 4.px),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.px),
-        ) {
-            Text(t(R.string.browse_sort), style = FsType.Small.copy(fontWeight = FontWeight(600), color = FsColors.TextDim))
-            Row(Modifier.focusRestorer(), horizontalArrangement = Arrangement.spacedBy(10.px)) {
-                BrowseSort.entries.forEach { s ->
-                    CategoryFilterChip(t(s.label), icon = null, selected = sort == s, onClick = { onSort(s) }, modifier = Modifier.testTag("sort-${s.key}"))
-                }
-            }
-        }
+        KindChips(choice, counts, onChoice)
+        SortAndFilters(choice, onChoice)
         // When what had focus below goes away (Try again, a card that isn't in the new list), it moves to the chosen category.
-        Box(Modifier.keepFocus(Triple(state::class, category, sort), chosenChip)) {
+        Box(Modifier.keepFocus(state::class to choice, chosenChip)) {
             FsReveal(loading = state == BrowseState.Loading) {
                 when (state) {
                     BrowseState.Loading -> Shimmer { FsLoadingGrid(4, 8) }
@@ -200,12 +206,12 @@ internal fun AppsContent(
                     )
                     is BrowseState.Loaded -> when {
                         state.apps.isNotEmpty() -> AppsGrid(state, grid, firstCard, onOpenApp, onOpenAdult, onEnd)
-                        category != null -> FsRecoverySurface(
+                        category != null || choice.only.isNotEmpty() -> FsRecoverySurface(
                             RecoveryConfig(
-                                icon = categoryIcon(category),
-                                title = t(R.string.browse_empty),
+                                icon = category?.let(::categoryIcon) ?: Icons.Rounded.Apps,
+                                title = t(if (choice.only.isEmpty()) R.string.browse_empty else R.string.browse_empty_filters),
                                 body = "",
-                                primaryAction = RecoveryAction(t(R.string.recovery_browse_all), Icons.Rounded.Apps) { onCategory(null) },
+                                primaryAction = RecoveryAction(t(R.string.recovery_browse_all), Icons.Rounded.Apps, onShowAll),
                                 autoFocusPrimary = false,
                                 registerTopBarDownTarget = false,
                                 upToTopBar = false,
@@ -236,7 +242,7 @@ internal fun AppsContent(
 }
 
 @Composable
-private fun CategoryChips(category: Category?, counts: Map<Category, Int>, chosenChip: FocusRequester, onCategory: (Category?) -> Unit) {
+private fun CategoryChips(category: Category?, counts: Map<String, Int>, chosenChip: FocusRequester, onCategory: (Category?) -> Unit) {
     val rowFocus = remember { FocusRequester() }
     val rowState = rememberLazyListState()
     val canScrollForward by remember { derivedStateOf { rowState.canScrollForward } }
@@ -258,7 +264,7 @@ private fun CategoryChips(category: Category?, counts: Map<Category, Int>, chose
                 )
             }
             items(Category.entries, key = { it.name }) { c ->
-                val n = counts[c]
+                val n = counts.filterKeys { groupOf(it) == c }.values.sum().takeIf { it > 0 }
                 CategoryFilterChip(
                     if (n == null) t(c.label) else "${t(c.label)} · $n", categoryIcon(c), category == c,
                     { onCategory(if (category == c) null else c) },
@@ -287,6 +293,52 @@ private fun CategoryChips(category: Category?, counts: Map<Category, Int>, chose
         }
     }
 }
+
+/** The categories inside the chosen group, if it has more than one. */
+@Composable
+private fun KindChips(choice: BrowseChoice, counts: Map<String, Int>, onChoice: (BrowseChoice) -> Unit) {
+    val kinds = Kind.of(choice.category)
+    if (kinds.isEmpty()) return
+    ScrollingChips {
+        CategoryFilterChip(t(R.string.filter_all), null, choice.kind == null, { onChoice(choice.copy(kind = null)) }, Modifier.testTag("kind-all"))
+        kinds.forEach { k ->
+            val n = counts[k.key]
+            CategoryFilterChip(
+                if (n == null) t(k.label) else "${t(k.label)} · $n", null, choice.kind == k,
+                { onChoice(choice.copy(kind = if (choice.kind == k) null else k)) }, Modifier.testTag("kind-${k.key}").stopRight(k == kinds.last()),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SortAndFilters(choice: BrowseChoice, onChoice: (BrowseChoice) -> Unit) = ScrollingChips {
+    val heading = FsType.Small.copy(fontWeight = FontWeight(600), color = FsColors.TextDim)
+    Text(t(R.string.browse_sort), style = heading, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    BrowseSort.entries.forEach { s ->
+        CategoryFilterChip(t(s.label), null, choice.sort == s, { onChoice(choice.copy(sort = s)) }, Modifier.testTag("sort-${s.key}"))
+    }
+    Text(t(R.string.browse_only), style = heading, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 14.px))
+    AppFilter.entries.forEach { f ->
+        val on = f in choice.only
+        CategoryFilterChip(
+            t(f.label), null, on,
+            { onChoice(choice.copy(only = if (on) choice.only - f else choice.only + f)) }, Modifier.testTag("only-${f.key}").stopRight(f == AppFilter.entries.last()),
+        )
+    }
+}
+
+/** Right on the last chip stays there; otherwise focus jumps to the top bar. */
+private fun Modifier.stopRight(last: Boolean) = if (last) focusProperties { right = FocusRequester.Cancel } else this
+
+/** A row of chips that scrolls to the focused one when they don't fit. */
+@Composable
+private fun ScrollingChips(content: @Composable RowScope.() -> Unit) = Row(
+    Modifier.fillMaxWidth().focusRestorer().horizontalScroll(rememberScrollState()).padding(horizontal = 4.px, vertical = 4.px),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(10.px),
+    content = content,
+)
 
 @Composable
 private fun AppsGrid(s: BrowseState.Loaded, grid: LazyGridState, firstCard: FocusRequester, onOpenApp: (String) -> Unit, onOpenAdult: (String) -> Unit, onEnd: () -> Unit) {

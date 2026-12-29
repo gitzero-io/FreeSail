@@ -88,7 +88,7 @@ class HomeLoaderTest {
         override suspend fun appSource(appId: String): SourceInfo? = null
         override suspend fun reviews(appId: String, limit: Int, after: app.freesail.tv.data.Review?) = emptyList<app.freesail.tv.data.Review>()
         override suspend fun lookupCode(code: String): CodeHit? = null
-        override suspend fun search(query: String, limit: Int, cursor: String?, category: String?, sort: String?): List<SearchHit> = emptyList()
+        override suspend fun search(query: String, limit: Int, cursor: String?, category: String?, sort: String?, only: List<String>): List<SearchHit> = emptyList()
     }
 
     private fun controller(

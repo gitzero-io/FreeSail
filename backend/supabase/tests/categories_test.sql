@@ -48,6 +48,12 @@ select results_eq($$ select category, category_group, open_source, price, needs_
   $$ values ('players', 'video', true, 'free', false, true) $$, 'the website gets the facts');
 select results_eq($$ select open_source, price, needs_account from public.catalog_apps() where name = 'Zct tidy' $$, $$ values (null::boolean, null::text, null::boolean) $$, 'what nobody knows stays unknown');
 select is(public.catalog_app(pg_temp.app('film')) ->> 'price', 'free', 'also on its own page');
+-- Filters: Zct film is open source, free and needs no account; nobody knows about the others.
+select results_eq(format($$ select name from public.search_apps('Zct', p_sort => 'name', p_only => %L) where name like 'Zct %%' $$, o), array['Zct film'], o || ' only') from unnest(array['{open}', '{free}', '{noaccount}', '{open,free,noaccount}']) o;
+select is((select count(*)::int from public.search_apps('Zct', p_only => '{open,tv}') where name like 'Zct %'), 0, 'all filters must fit; unknown is not yes');
+select is((select count(*)::int from public.search_apps('Zct', p_only => '{}') where name like 'Zct %'), 4, 'no filter');
+select results_eq($$ select name from public.search_apps('Zct', 'players', 'name', 60, p_only => '{open}') $$, array['Zct film'], 'with a category');
+select throws_ok($$ select * from public.search_apps(p_only => '{cheap}') $$, 'P0001', 'invalid_filter', 'an unknown filter is refused');
 select throws_ok('select * from private.categories', '42501', null, 'visitors cannot read the table');
 reset role;
 

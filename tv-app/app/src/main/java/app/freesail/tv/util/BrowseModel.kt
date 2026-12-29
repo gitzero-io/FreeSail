@@ -18,7 +18,7 @@ sealed interface BrowseState {
 }
 
 /**
- * Browse: one category (or all apps) in one order, a page at a time (plan §3.11).
+ * Browse: one category (or all apps) in one order, with filters, a page at a time (plan §3.11).
  *
  * Only the latest choice's answer is shown. A choice made in the last minute
  * comes from memory ([cached]); otherwise the skeleton shows, because another
@@ -28,13 +28,10 @@ class BrowseModel(
     private val scope: CoroutineScope,
     private val describe: (Throwable) -> String,
     private val clock: () -> Long = System::currentTimeMillis,
-    private val cached: (Category?, BrowseSort) -> SearchPage? = { _, _ -> null },
-    private val fetch: suspend (Category?, BrowseSort, cursor: String?) -> SearchPage,
+    private val cached: (BrowseChoice) -> SearchPage? = { null },
+    private val fetch: suspend (BrowseChoice, cursor: String?) -> SearchPage,
 ) {
-    /** Null: all apps. */
-    var category by mutableStateOf<Category?>(null)
-        private set
-    var sort by mutableStateOf(BrowseSort.Popular)
+    var choice by mutableStateOf(BrowseChoice())
         private set
     var state by mutableStateOf<BrowseState>(BrowseState.Loading)
         private set
@@ -43,11 +40,10 @@ class BrowseModel(
     private var more: Job? = null
     private var loadedAt = 0L
 
-    /** Shows [category] in [sort] order. Returns false when that's already showing. */
-    fun select(category: Category? = this.category, sort: BrowseSort = this.sort): Boolean {
-        if (category == this.category && sort == this.sort) return false
-        this.category = category
-        this.sort = sort
+    /** Shows [choice]. Returns false when that's already showing. */
+    fun select(choice: BrowseChoice): Boolean {
+        if (choice == this.choice) return false
+        this.choice = choice
         load()
         return true
     }
@@ -56,7 +52,7 @@ class BrowseModel(
     fun load() {
         job?.cancel()
         more?.cancel()
-        state = cached(category, sort)?.let { BrowseState.Loaded(it.apps, it.next) } ?: BrowseState.Loading
+        state = cached(choice)?.let { BrowseState.Loaded(it.apps, it.next) } ?: BrowseState.Loading
         fetchPages(atLeast = 1)
     }
 
@@ -80,7 +76,7 @@ class BrowseModel(
         state = s.copy(loadingMore = true)
         more = scope.launch {
             try {
-                val page = fetch(category, sort, cursor)
+                val page = fetch(choice, cursor)
                 state = BrowseState.Loaded(merge(s.apps, page.apps), page.next)
             } catch (e: CancellationException) {
                 throw e
@@ -97,10 +93,10 @@ class BrowseModel(
     private fun fetchPages(atLeast: Int) {
         job = scope.launch {
             try {
-                var page = fetch(category, sort, null)
+                var page = fetch(choice, null)
                 var apps = page.apps
                 while (apps.size < atLeast) {
-                    page = fetch(category, sort, page.next ?: break)
+                    page = fetch(choice, page.next ?: break)
                     apps = merge(apps, page.apps)
                 }
                 state = BrowseState.Loaded(apps, page.next)

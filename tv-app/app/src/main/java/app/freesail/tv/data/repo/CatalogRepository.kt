@@ -11,8 +11,7 @@ import app.freesail.tv.data.PosterBadge
 import app.freesail.tv.data.Review
 import app.freesail.tv.data.SearchHit
 import app.freesail.tv.data.SourceInfo
-import app.freesail.tv.util.BrowseSort
-import app.freesail.tv.util.Category
+import app.freesail.tv.util.BrowseChoice
 import app.freesail.tv.util.SearchQuery
 import app.freesail.tv.util.ratingAfter
 
@@ -37,9 +36,9 @@ interface CatalogSource {
     suspend fun lookupCode(code: String): CodeHit?
     /**
      * One page of search_apps; [cursor] is the last row's cursor of the page before.
-     * [category] and [sort] are the server's keys; null means all apps, by relevance.
+     * [category], [sort] and [only] are the server's keys; null means all apps, by relevance.
      */
-    suspend fun search(query: String, limit: Int, cursor: String?, category: String? = null, sort: String? = null): List<SearchHit>
+    suspend fun search(query: String, limit: Int, cursor: String?, category: String? = null, sort: String? = null, only: List<String> = emptyList()): List<SearchHit>
 }
 
 /** A page of search results; [next] is null on the last page. */
@@ -155,14 +154,14 @@ class CatalogRepository(
     }
 
     /** A page of Browse: search_apps without a query, in one category or all. */
-    suspend fun browse(category: Category?, sort: BrowseSort, cursor: String? = null): SearchPage =
-        searches.get(PageKey("", cursor, category, sort)) { toPage(api.search("", SEARCH_PAGE, cursor, category?.key, sort.key)) }
-    fun cachedBrowse(category: Category?, sort: BrowseSort): SearchPage? = searches.peek(PageKey("", null, category, sort))
+    suspend fun browse(choice: BrowseChoice, cursor: String? = null): SearchPage =
+        searches.get(PageKey("", cursor, choice)) { toPage(api.search("", SEARCH_PAGE, cursor, choice.categoryKey, choice.sort.key, choice.filterKeys)) }
+    fun cachedBrowse(choice: BrowseChoice): SearchPage? = searches.peek(PageKey("", null, choice))
 
     private fun toPage(rows: List<SearchHit>) =
         SearchPage(rows.map(SearchHit::toSummary), rows.lastOrNull()?.cursor?.takeIf { rows.size == SEARCH_PAGE && it.isNotEmpty() })
 
-    private data class PageKey(val query: String, val cursor: String?, val category: Category? = null, val sort: BrowseSort? = null)
+    private data class PageKey(val query: String, val cursor: String?, val choice: BrowseChoice? = null)
 
     private class Gone : Exception()
 
