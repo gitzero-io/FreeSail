@@ -51,6 +51,7 @@
   .chips { display:flex; flex-wrap:wrap; gap:8px; }
   .note.good { background:var(--fs-success-container); border-color:rgba(43,214,123,.28); color:var(--fs-text); }
   .note.warn { background:var(--fs-error-container); border-color:rgba(242,85,90,.32); color:var(--fs-text); }
+  .other:not([hidden]) { display:block; text-decoration:none; }
   .busy { display:flex; flex-direction:column; align-items:center; text-align:center; padding:60px 10px; gap:14px; color:var(--fs-text-2); }
 </style>
 </head>
@@ -79,6 +80,7 @@
 
   <!-- Form (design 5) -->
   <section id="v-form" hidden>
+    <a class="note other" id="other" href="project/" hidden><b>Not an Android app?</b> Post it for Windows, Mac, Linux, iPhone or the web.</a>
     <div class="note good" id="who">Connected to your TV. The app will be posted from it.</div>
 
     <div class="field">
@@ -441,6 +443,11 @@ window.addEventListener("hashchange", function () {
 });
 
 start();
+// Other systems have their own page, once posting for them is open (decision 0021).
+(FS.user() ? FS.token() : Promise.resolve(null)).then(function (jwt) {
+  return fetch(API.replace(/\/$/, "") + "/rest/v1/rpc/other_systems_open", { method: "POST", body: "{}",
+    headers: { "content-type": "application/json", "apikey": KEY, "authorization": "Bearer " + (jwt || KEY) } });
+}).then(function (r) { return r.ok ? r.json() : false; }).then(function (open) { if (open === true) $("other").hidden = false; }).catch(function () {});
 </script>
 </body>
 </html>

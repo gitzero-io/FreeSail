@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Post software · FreeSail</title>
+<link rel="stylesheet" href="../../css/fs.css?v=2">
+<style>
+  /* Tokens, buttons, fields and states: ../../css/fs.css. The Android page is ../index.html. */
+  main { max-width:600px; margin:0 auto; padding:14px 20px calc(28px + env(safe-area-inset-bottom)); }
+  header { display:flex; align-items:center; justify-content:space-between; height:48px; } header a { font-size:13px; color:var(--fs-text-3); text-decoration:none; }
+  .brand { display:flex; align-items:center; gap:8px; } .brand img { width:28px; height:28px; border-radius:8px; background:#000; } .brand b { font-size:17px; }
+  h1 { font-size:26px; line-height:1.15; letter-spacing:-.02em; margin:18px 0 8px; } h2 { font-size:18px; margin:30px 0 2px; }
+  p.lead { color:var(--fs-text-2); margin:0 0 8px; }
+  .field { display:flex; flex-direction:column; gap:6px; margin-top:16px; } .row { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+  label, .label { font-size:13px; font-weight:600; } .hint { font-size:12.5px; color:var(--fs-text-3); } .err { font-size:13px; color:var(--fs-error); }
+  .with-btn { display:flex; gap:8px; } .with-btn input { flex:1; min-width:0; } .with-btn .btn { height:48px; margin-top:0; padding:0 16px; }
+  .note { margin-top:14px; padding:12px 14px; border-radius:var(--r-lg); background:var(--fs-surface-1); border:1px solid var(--fs-outline); font-size:13.5px; color:var(--fs-text-2); } .note a { color:var(--fs-primary); }
+  .note.warn { background:var(--fs-error-container); border-color:rgba(242,85,90,.32); color:var(--fs-text); }
+  .btn { margin-top:22px; } .btn.ghost { margin-top:10px; } .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .files { list-style:none; margin:12px 0 0; padding:0; display:flex; flex-direction:column; gap:8px; }
+  .files li { padding:12px 14px; border-radius:var(--r-lg); background:var(--fs-surface-1); border:1px solid var(--fs-outline); }
+  .files .top { display:flex; align-items:center; gap:12px; font-size:14.5px; font-weight:400; cursor:pointer; } .files .top b { font-weight:600; overflow-wrap:anywhere; flex:1; min-width:0; }
+  .files input[type=checkbox] { width:20px; height:20px; flex:none; accent-color:var(--fs-primary); }
+  .files .say { font-size:13px; color:var(--fs-text-2); margin-top:4px; overflow-wrap:anywhere; } .files .say.ok { color:var(--fs-success); } .files .say.bad { color:var(--fs-error); }
+  .files .x { margin:0; min-height:36px; height:36px; padding:0 12px; flex:none; }
+  select { height:48px; padding:0 12px; border-radius:var(--r-md); border:1px solid var(--fs-outline); background:var(--fs-surface-1); color:var(--fs-text); font:inherit; }
+  .center { text-align:center; } .big-code { font:700 44px/1.1 var(--font-display); letter-spacing:.06em; margin:6px 0; }
+</style>
+</head>
+<body>
+<main>
+  <header><div class="brand"><img src="../../sails.png?v=2" alt=""><b>Post software</b></div><a href="../">Post an Android app</a></header>
+
+  <section id="v-busy" class="center" style="padding:60px 0"><div class="spinner" style="margin:auto"></div></section>
+
+  <section id="v-closed" hidden><h1>Not open yet</h1><p class="lead">Posting apps for Windows, Mac, Linux, iPhone and the web isn't open yet. You can post Android apps today.</p>
+    <a class="btn primary lg block" href="../">Post an Android app</a></section>
+
+  <section id="v-signin" hidden><h1>Post an app or program</h1>
+    <p class="lead">For Windows, Mac, Linux, iPhone or the web. Sign in first: files from your own GitHub projects can go live without waiting for a person.</p>
+    <button class="btn primary lg block" id="gh-in" type="button">Sign in with GitHub</button><div id="signin-err" class="err center" hidden></div></section>
+
+  <section id="v-form" hidden>
+    <h1>Post an app or program</h1>
+    <p class="hint" id="who"></p>
+    <h2>Downloads</h2>
+    <div class="field">
+      <label for="repo">GitHub project</label>
+      <div class="with-btn"><input id="repo" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="github.com/owner/app"><button class="btn" id="find" type="button">Find files</button></div>
+      <span class="hint">Shows the files of its latest release.</span>
+      <div id="e-repo" class="err" role="alert" hidden></div>
+    </div>
+    <details class="field" id="manual"><summary class="label" style="cursor:pointer">Or add a link yourself</summary>
+      <div class="field"><label for="kind">What it is</label>
+        <select id="kind"><option value="file">A file to download</option><option value="ios">App Store or TestFlight page (iPhone, iPad)</option><option value="macos">Mac App Store or Steam page</option><option value="windows">Microsoft Store or Steam page</option><option value="linux">Flathub, Snap Store or Steam page</option><option value="web">A website or web app</option></select></div>
+      <div class="field"><label for="link">Link</label>
+        <div class="with-btn"><input id="link" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://…"><button class="btn" id="add" type="button">Add</button></div>
+        <div id="e-link" class="err" role="alert" hidden></div></div>
+    </details>
+    <ul class="files" id="files"></ul>
+    <div id="e-files" class="err" role="alert" hidden></div>
+
+    <div id="exists" class="note" hidden></div>
+    <div id="details">
+      <h2>About it</h2>
+      <div class="field"><label for="name">Name</label><input id="name" maxlength="80"><div id="e-name" class="err" hidden></div></div>
+      <div class="field"><div class="row"><label for="desc">Description</label><span class="hint" id="desc-count">0 / 300</span></div><textarea id="desc" rows="4" maxlength="300" placeholder="What does it do?"></textarea><div id="e-description" class="err" hidden></div></div>
+      <div class="field"><div class="row"><span class="label" id="tags-label">Category tags</span><span class="hint">Pick up to 3</span></div><div class="chips" role="group" aria-labelledby="tags-label" id="tags"></div><div id="e-tags" class="err" hidden></div></div>
+      <div class="field"><div class="row"><label for="dev">Developer</label><span class="hint">Optional</span></div><input id="dev" maxlength="80" placeholder="Who made it"><div id="e-developer_name" class="err" hidden></div></div>
+      <div class="field"><div class="row"><label for="icon">Icon link</label><span class="hint">Optional, square</span></div><input id="icon" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://…"><div id="e-icon_url" class="err" hidden></div></div>
+      <div class="field"><div class="row"><label for="cover">Cover photo link</label><span class="hint">Optional, 16:9</span></div><input id="cover" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://…"><div id="e-cover_url" class="err" hidden></div></div>
+      <div class="field"><div class="row"><label for="previews">Screenshot links</label><span class="hint">Optional, up to 6</span></div><textarea id="previews" rows="3" autocapitalize="off" spellcheck="false" placeholder="One https:// link per line"></textarea><div id="e-preview_urls" class="err" hidden></div></div>
+    </div>
+    <div id="e-form" class="note warn" role="alert" hidden></div>
+    <button class="btn primary lg block" id="check" type="button">Check the downloads</button>
+    <button class="btn primary lg block" id="publish" type="button" hidden>Post it</button>
+    <button class="btn ghost lg block" id="edit" type="button" hidden>Change something</button>
+    <p class="hint center" style="margin-top:12px">Files are scanned with VirusTotal and shared with it and its security partners, so don't post anything private.</p>
+  </section>
+
+  <section id="v-done" hidden class="center"><h1 id="d-title"></h1><p class="lead" id="d-text"></p>
+    <div id="d-code-wrap"><div class="hint">Its short code</div><div class="big-code" id="d-code"></div></div>
+    <a class="btn primary lg block" href="../../store/index.html#/mine">See your posts</a></section>
+</main>
+
+<script src="../../js/session.js?v=3"></script>
+<script>
+"use strict";
+var API = "https://waepoqkptkvyafctchjr.supabase.co";
+var KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndhZXBvcWtwdGt2eWFmY3RjaGpyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4NTkwNDcsImV4cCI6MjExMjQzNTA0N30.HNk_spyWJHb75QZVvt8aPB-np75CzsuXVmDS0WJXySU";
+(function () {
+  var q = new URLSearchParams(location.search);
+  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && q.get("api")) { API = q.get("api"); KEY = q.get("key") || KEY; }
+})();
+FS.init(API, KEY);
+var BASE = API.replace(/\/$/, "");
+var TAGS = ["Tools", "Utilities", "Productivity", "Developer tools", "Media", "Players", "Music", "Photos", "Games", "Emulators", "Browser", "VPN", "Kids"];
+var SYSTEM = { windows: "Windows", macos: "Mac", linux: "Linux", ios: "iPhone and iPad", web: "Web" };
+var ARCH = { universal: "all processors", x64: "Intel/AMD 64-bit", arm64: "ARM 64-bit", x86: "Intel/AMD 32-bit" };
+var MAX = 8;
+var $ = function (id) { return document.getElementById(id); };
+function el(tag, attrs) {
+  var e = document.createElement(tag);
+  Object.keys(attrs || {}).forEach(function (k) { if (k === "text") e.textContent = attrs[k]; else if (k.slice(0, 2) === "on") e[k] = attrs[k]; else if (attrs[k] != null && attrs[k] !== false) e.setAttribute(k, attrs[k]); });
+  Array.prototype.slice.call(arguments, 2).forEach(function (c) { if (c) e.appendChild(c); });
+  return e;
+}
+function show(v) { ["busy", "closed", "signin", "form", "done"].forEach(function (n) { $("v-" + n).hidden = n !== v; }); window.scrollTo(0, 0); }
+
+function call(path, body) {
+  return FS.token().then(function (jwt) {
+    if (!jwt) { start(); throw new Error("signed out"); }
+    return fetch(BASE + path, { method: "POST", headers: { "content-type": "application/json", "apikey": KEY, "authorization": "Bearer " + jwt }, body: JSON.stringify(body || {}) });
+  }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d, errors: (d && d.errors) || [{ code: "internal", field: "", message: "Something went wrong. Try again." }] }; }); })
+    .catch(function () { return { ok: false, data: {}, errors: [{ code: "network", field: "", message: "No connection. Check your internet and try again." }] }; });
+}
+
+// ---- The downloads: { kind, url, platform, name, on, arch, state: "" | "checking" | "ok" | "bad", say, needArch }
+var files = [], postId = null, target = null, separate = false, working = false, looked = 0;
+function chosen() { return files.filter(function (f) { return f.on; }); }
+function guess(name) {
+  var n = name.toLowerCase();
+  if (/\.(exe|msi|msix|msixbundle|appx|appxbundle)$/.test(n) || /win(dows|32|64)/.test(n)) return "windows";
+  if (/\.(dmg|pkg)$/.test(n) || /mac(os)?|darwin|osx/.test(n)) return "macos";
+  if (/\.(appimage|deb|rpm|flatpak)$/.test(n) || /linux/.test(n)) return "linux";
+  return null;
+}
+// Release files that are an app: not checksums, signatures, update data, source or Android.
+function isApp(name) { return /\.(exe|msi|msix|msixbundle|appx|appxbundle|dmg|pkg|appimage|deb|rpm|flatpak|zip|tar\.gz|tgz|tar\.zst)$/i.test(name) && !/(source|symbols|debug|\.pdb|dsym|sbom)/i.test(name); }
+
+function draw() {
+  var locked = working || !!postId;
+  $("files").replaceChildren.apply($("files"), files.map(function (f, i) {
+    var sys = f.platform || guess(f.name), box = f.repo ? el("input", { type: "checkbox", onchange: function () { f.on = this.checked; } }) : null;
+    if (box) { box.checked = f.on; box.disabled = locked; }
+    var li = el("li", null, el("label", { class: "top" }, box, el("b", { text: f.name }),
+      f.repo || locked ? null : el("button", { class: "btn x", type: "button", text: "Remove", "aria-label": "Remove " + f.name, onclick: function () { files.splice(i, 1); draw(); } })),
+      el("div", { class: "say" + (f.state === "ok" ? " ok" : f.state === "bad" ? " bad" : ""), role: f.state === "bad" ? "alert" : null, text: f.say || (sys ? SYSTEM[sys] : "The check finds out which system it's for") }));
+    if (f.needArch) {
+      var pick = el("select", { "aria-label": "Processor of " + f.name, onchange: function () { f.arch = this.value; f.needArch = false; f.state = ""; f.say = "Processor: " + ARCH[f.arch]; draw(); } }, el("option", { value: "", text: "Which processor is it for?" }));
+      Object.keys(ARCH).forEach(function (a) { pick.appendChild(el("option", { value: a, text: ARCH[a] })); });
+      li.appendChild(el("div", { class: "field" }, pick));
+    }
+    return li;
+  }));
+  // Once something is saved: post it, or start over. Files with a problem can be fixed and checked again.
+  var bad = chosen().some(function (f) { return f.state !== "ok"; });
+  $("check").hidden = !!postId && !bad; $("check").disabled = working; $("check").textContent = working ? "Checking…" : postId ? "Check the rest again" : "Check the downloads";
+  $("check").classList.toggle("primary", !postId || working); $("check").classList.toggle("ghost", !!postId && !working);
+  $("publish").hidden = !postId || working; $("edit").hidden = !postId || working;
+  $("publish").textContent = bad ? "Post without the others" : "Post it";
+  Array.prototype.forEach.call(document.querySelectorAll("#details input, #details textarea, #details button, #repo, #find, #link, #kind, #add"), function (e) { e.disabled = locked; });
+}
+function fail(id, text) { $(id).textContent = text; $(id).hidden = !text; }
+function clearErrors() { document.querySelectorAll(".err").forEach(function (e) { e.hidden = true; e.textContent = ""; }); $("e-form").hidden = true; }
+
+function repoOf(v) { var m = v.trim().match(/^(?:https?:\/\/)?(?:www\.)?github\.com\/([\w.-]+)\/([\w.-]+?)(?:\.git)?(?:[\/?#].*)?$/i) || v.trim().match(/^([\w-]+)\/([\w.-]+)$/); return m ? m[1] + "/" + m[2] : null; }
+function github(path) { return fetch("https://api.github.com/repos/" + path, { headers: { accept: "application/vnd.github+json" } }).then(function (r) { if (!r.ok) throw new Error(r.status === 404 ? "404" : "limit"); return r.json(); }); }
+$("find").onclick = function () {
+  var repo = repoOf($("repo").value), n = ++looked;
+  clearErrors();
+  if (!repo) { fail("e-repo", "Type the project like github.com/owner/app."); return; }
+  $("find").disabled = true;
+  Promise.all([github(repo + "/releases/latest"), github(repo).catch(function () { return {}; })]).then(function (r) {
+    if (n !== looked) return;
+    var found = (r[0].assets || []).filter(function (a) { return isApp(a.name); });
+    files = files.filter(function (f) { return !f.repo; }).concat(found.map(function (a) { return { kind: "file", url: a.browser_download_url, name: a.name, repo: repo, on: false }; }));
+    files.filter(function (f) { return f.repo && guess(f.name); }).slice(0, MAX).forEach(function (f) { f.on = true; });
+    if (!found.length) fail("e-repo", (r[0].assets || []).some(function (a) { return /\.apk$/i.test(a.name); }) ? "The latest release only has Android files. Use the Android page for those." : "The latest release has no app files FreeSail knows.");
+    if (!$("name").value) $("name").value = (r[1].name || "").slice(0, 80);
+    if (!$("desc").value) { $("desc").value = (r[1].description || "").slice(0, 300); count(); }
+  }).catch(function (e) {
+    fail("e-repo", e.message === "404" ? "That project doesn't exist, is private, or has no release yet." : "GitHub didn't answer. Try again later, or add the file's link yourself.");
+  }).then(function () { draw(); });
+};
+$("repo").addEventListener("keydown", function (e) { if (e.key === "Enter") $("find").click(); });
+$("add").onclick = function () {
+  var v = $("link").value.trim(), k = $("kind").value, u;
+  fail("e-link", "");
+  try { u = new URL(/^[a-z]+:/i.test(v) ? v : "https://" + v); } catch (e) { u = null; }
+  if (!v || !u || u.protocol !== "https:") { fail("e-link", "Paste a full https:// link."); return; }
+  if (files.some(function (f) { return f.url === u.href; })) { fail("e-link", "That link is already in the list."); return; }
+  if (/\.apk$/i.test(u.pathname)) { fail("e-link", "That's an Android app. Use the Android page for it."); return; }
+  files.push({ kind: k === "file" || k === "web" ? k : "store", platform: k === "file" ? undefined : k, url: u.href, on: true,
+    name: k === "file" ? decodeName(u) : u.hostname + (u.pathname === "/" ? "" : u.pathname) });
+  $("link").value = ""; draw();
+};
+function decodeName(u) { var p = u.pathname.split("/").pop() || u.hostname; try { return decodeURIComponent(p); } catch (e) { return p; } }
+$("link").addEventListener("keydown", function (e) { if (e.key === "Enter") $("add").click(); });
+
+// ---- The details
+var picked = [];
+TAGS.forEach(function (t) {
+  $("tags").appendChild(el("button", { type: "button", class: "chip", text: t, "aria-pressed": "false", onclick: function () {
+    var i = picked.indexOf(t);
+    if (i >= 0) picked.splice(i, 1); else if (picked.length < 3) picked.push(t);
+    Array.prototype.forEach.call($("tags").children, function (c) { c.setAttribute("aria-pressed", picked.indexOf(c.textContent) >= 0); });
+  } }));
+});
+function count() { $("desc-count").textContent = $("desc").value.length + " / 300"; }
+$("desc").addEventListener("input", count);
+function details(first) {
+  if (target) return { app_id: target.app_id };
+  // The project is the GitHub repository its files come from; else the first link stands for it.
+  var repo = first.repo || repoOf($("repo").value);
+  return {
+    project_url: repo ? "https://github.com/" + repo : undefined, separate: separate,
+    name: $("name").value.trim(), description: $("desc").value.trim(), tags: picked.slice(), developer_name: $("dev").value.trim() || undefined,
+    icon_url: $("icon").value.trim() || undefined, cover_url: $("cover").value.trim() || undefined,
+    preview_urls: $("previews").value.split(/\s+/).filter(Boolean),
+  };
+}
+
+// ---- Checking: the first good download makes the draft, the others join it.
+function send(f) {
+  var d = { kind: f.kind, platform: f.platform, url: f.url, arch: f.arch };
+  var body = postId ? { post_id: postId, download: d } : Object.assign(details(f), { download: d });
+  return call("/functions/v1/ingest/project" + (postId ? "/add" : ""), body);
+}
+// Errors about one download belong to it; the others stop the check.
+function aboutPost(e) { return /^(name|description|tags|developer_name|icon_url|cover_url|preview_urls|project_url|app_id)$/.test(e.field) || /^(blocked_|project_|app_removed|rate_limited|files_rate_limited|other_systems_closed|network|unauthorized|image_nudity|post_not_found|busy)/.test(e.code); }
+$("check").onclick = function () {
+  if (working) return;
+  clearErrors(); $("exists").hidden = true;
+  var todo = chosen().filter(function (f) { return f.state !== "ok"; });
+  if (!chosen().length) { fail("e-files", "Add at least one download."); $("e-files").scrollIntoView({ block: "center" }); return; }
+  if (chosen().length > MAX) { fail("e-files", "Pick at most " + MAX + " downloads."); $("e-files").scrollIntoView({ block: "center" }); return; }
+  if (todo.some(function (f) { return f.needArch; })) { fail("e-files", "Choose the processor first."); return; }
+  if (!target && !postId) {
+    if (!$("name").value.trim()) fail("e-name", "Type its name.");
+    if (!$("desc").value.trim()) fail("e-description", "Say in a sentence what it does.");
+    var miss = document.querySelector("#details .err:not([hidden])");
+    if (miss) { miss.scrollIntoView({ block: "center" }); return; }
+  }
+  working = true; todo.forEach(function (f) { f.state = ""; f.say = "Waiting…"; });
+  (function next(i) {
+    if (i === todo.length) { finish(); return; }
+    var f = todo[i]; f.state = "checking"; f.say = "Downloading and checking… this can take a minute."; draw();
+    send(f).then(function (r) {
+      if (r.ok && r.data.draft) {
+        postId = r.data.draft.post_id; f.state = "ok"; f.say = found(f, r.data.draft.downloads); next(i + 1); return;
+      }
+      var e = r.errors[0];
+      if (aboutPost(e)) { todo.slice(i).forEach(function (x) { x.state = ""; x.say = ""; }); stop(r); return; }
+      f.state = "bad"; f.say = e.message; f.needArch = e.code === "arch_needed"; next(i + 1);
+    });
+  })(0);
+};
+function found(f, list) {
+  if (f.kind !== "file") return "✓ " + SYSTEM[f.platform] + " · a person opens it first";
+  var before = files.map(function (x) { return x.id; });
+  var d = (list || []).filter(function (x) { return x.kind === "file" && before.indexOf(x.id) < 0; })[0];
+  if (!d) return "✓ Checked";
+  f.id = d.id;
+  return "✓ " + [SYSTEM[d.platform], ARCH[d.arch], (d.file_size / 1048576).toFixed(d.file_size < 10485760 ? 1 : 0) + " MB", d.version_name ? "version " + d.version_name : "",
+    d.scan === "clean" ? "scanned clean" : d.scan === "unknown" ? "some scanners object, so a person looks" : "malware scan to come"].filter(Boolean).join(" · ");
+}
+function finish() { working = false; draw(); var bad = document.querySelector("#files .say.bad"); (bad ? bad.closest("li") : $("publish")).scrollIntoView({ block: "center" }); }
+function stop(r) {
+  var e = r.errors[0], d = r.data.details || {};
+  working = false; draw();
+  if (e.code === "unauthorized") { FS.signOut(); start(); return; }
+  if (e.code === "post_not_found") { reset(); fail("e-files", "That took too long and the draft is gone. Check the downloads again."); return; }
+  if (e.code === "project_exists") {
+    var box = $("exists");
+    box.replaceChildren(el("div", { text: d.name ? "This project is already on FreeSail as " + d.name + "." : e.message }));
+    if (d.app_id) box.appendChild(el("button", { class: "btn block", type: "button", text: "Add these downloads to it", onclick: function () { target = d; $("details").hidden = true; box.hidden = true; $("check").click(); } }));
+    box.appendChild(el("button", { class: "btn ghost block", type: "button", text: "It's a different app", onclick: function () { separate = true; box.hidden = true; $("check").click(); } }));
+    box.hidden = false; box.scrollIntoView({ block: "center" }); return;
+  }
+  var first = null;
+  r.errors.forEach(function (x) {
+    var b = $("e-" + x.field);
+    if (!b || !aboutPost(x) || (b.closest("#details") && target)) b = $("e-form");
+    b.textContent = (b.textContent ? b.textContent + " " : "") + x.message; b.hidden = false; first = first || b;
+  });
+  first.scrollIntoView({ block: "center" });
+}
+function reset() { postId = null; target = null; separate = false; $("details").hidden = false; files.forEach(function (f) { f.state = ""; f.say = ""; f.id = null; }); draw(); }
+$("edit").onclick = function () { var id = postId; reset(); if (id) call("/functions/v1/ingest/discard", { post_id: id }); };
+$("publish").onclick = function () {
+  var b = $("publish"); b.disabled = true; b.setAttribute("aria-busy", "true"); $("e-form").hidden = true;
+  call("/functions/v1/ingest/confirm", { post_id: postId }).then(function (r) {
+    b.disabled = false; b.removeAttribute("aria-busy");
+    if (!r.ok) { stop(r); return; }
+    var live = r.data.status === "live", why = r.data.review_reasons || [];
+    $("d-title").textContent = live ? "It's live" : "Sent";
+    $("d-text").textContent = live ? "People can find it on FreeSail now."
+      : why.every(function (x) { return x === "malware_scan_pending" || x === "first_post" || x === "images_unchecked"; }) ? "It goes live by itself once every file has been scanned. New files can take a few hours."
+      : "A person looks at it before it goes live.";
+    $("d-code").textContent = r.data.short_code || ""; $("d-code-wrap").hidden = !r.data.short_code;
+    show("done");
+  });
+};
+window.addEventListener("beforeunload", function (e) { if (working) e.preventDefault(); });
+
+// ---- Start
+$("gh-in").onclick = function () { FS.signIn(); };
+function start() {
+  var err = FS.signInError(), u = FS.user();
+  if (err) fail("signin-err", "GitHub sign-in didn't finish: " + err);
+  (u ? FS.token() : Promise.resolve(null)).then(function (jwt) {
+    return fetch(BASE + "/rest/v1/rpc/other_systems_open", { method: "POST", body: "{}", headers: { "content-type": "application/json", "apikey": KEY, "authorization": "Bearer " + (jwt || KEY) } });
+  }).then(function (r) { return r.ok ? r.json() : false; }).catch(function () { return false; }).then(function (open) {
+    u = FS.user();
+    // Signed out, a moderator can't be told apart: offer to sign in.
+    if (!u) { show("signin"); return; }
+    if (open !== true) { show("closed"); return; }
+    $("who").textContent = "Posting as " + u.name + "."; draw(); show("form");
+  });
+}
+start();
+</script>
+</body>
+</html>
