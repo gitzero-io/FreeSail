@@ -161,9 +161,9 @@ begin
 end;
 $$;
 update public.apps set listed_at = now() + interval '1 day' where id = (select id from fx where k = 'late');
-select is(pg_temp.cats('{media,video,music}'), array['video', 'music'], 'an app can be in several categories');
+select is(pg_temp.cats('{media,video,music}'), array['video'], 'an app is in one category (decision 0023): video before music');
 select is(pg_temp.cats('{games,remote-play}'), array['games'], 'two tags of one category count once');
-select is(pg_temp.cats('{browser,tools}'), array['browsers', 'tools'], 'browsers and tools');
+select is(pg_temp.cats('{browser,tools}'), array['browsers'], 'a browser is not also a tool');
 select is(pg_temp.cats('{Live TV}'), array['live_tv'], 'capitals and spaces in a tag do not matter');
 select is(pg_temp.cats('{live-tv}'), array['live_tv'], 'nor do dashes');
 select is(pg_temp.cats('{Emulators}'), array['games'], 'plurals are listed');

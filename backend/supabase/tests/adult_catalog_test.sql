@@ -25,7 +25,7 @@ select results_eq($$ select name, is_adult from public.search_apps(p_query => 'Z
   $$ values ('Zzac grown', true), ('Zzac open', false) $$, 'search with p_adult has live 18+ Android apps, marked, and no drafts, removed or desktop ones');
 select is((select latest_version_code from public.search_apps(p_query => 'Zzac grown', p_adult => true) where id = pg_temp.app('grown')), 7::bigint, 'with the version');
 select results_eq($$ select name from public.search_apps(p_category => 'video', p_sort => 'new', p_limit => 60, p_adult => true) where name like 'Zzac %' order by 1 $$,
-  array['Zzac grown', 'Zzac open'], 'browsing has it too');
+  array['Zzac grown'], 'browsing has it too (tagged video and kids: Kids is only for the other app)');
 select results_eq($$ select name from public.search_apps(p_category => 'kids', p_limit => 60, p_adult => true) where name like 'Zzac %' $$, array['Zzac open'], 'but never under Kids');
 select results_eq($$ select name, is_adult from public.catalog_apps(p_adult => true) where name like 'Zzac %' $$,
   $$ values ('Zzac grown', true), ('Zzac open', false) $$, 'the website list has it, marked');

@@ -8,8 +8,8 @@ import org.junit.Test
 import java.io.File
 
 /**
- * The server decides which tags make a category (search_apps; tested in
- * backend/supabase/tests/search_test.sql). The TV only names the category, and
+ * The server decides which apps are in a category (search_apps; tested in
+ * backend/supabase/tests/categories_test.sql). The TV only names the category, and
  * the server refuses a name it doesn't know, so the names must match.
  */
 class CategoriesTest {
@@ -18,8 +18,10 @@ class CategoriesTest {
         .last { Regex("create (or replace )?function public\\.search_apps\\(").containsMatchIn(it) }
 
     @Test fun everyCategoryIsOneTheServerKnows() {
-        val server = Regex("when '([a-z_]+)'\\s+then array\\[").findAll(sql).map { it.groupValues[1] }.toList()
-        assertEquals(server, Category.entries.map { it.key })
+        // The groups of private.categories (decision 0023), in the order they are listed.
+        val rows = sql.substringAfter("insert into private.categories (key, grp, position) values").substringBefore(";")
+        val server = Regex("\\('[a-z_]+', '([a-z_]+)', \\d+\\)").findAll(rows).map { it.groupValues[1] }.toSet()
+        assertEquals(server, Category.entries.map { it.key }.toSet())
     }
 
     @Test fun everySortIsOneTheServerKnows() {

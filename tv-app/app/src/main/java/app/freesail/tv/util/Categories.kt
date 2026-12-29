@@ -4,9 +4,9 @@ import androidx.annotation.StringRes
 import app.freesail.tv.R
 
 /**
- * The categories shown as chips on Browse and Search. Which tags belong to a
- * category is decided by the server (search_apps, migration
- * 20261217007000_search.sql); [key] is the name it knows the category by.
+ * The categories shown as chips on Browse and Search. Which apps are in one is
+ * decided by the server (search_apps, decision 0023): these are its groups, and
+ * [key] is the name it knows the group by.
  */
 enum class Category(val key: String, @StringRes val label: Int) {
     Video("video", R.string.cat_video),
