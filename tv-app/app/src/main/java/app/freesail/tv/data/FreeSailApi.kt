@@ -81,7 +81,7 @@ fun sendResultFor(e: Throwable): SendResult = when (e) {
  * Sign-in is a stub for phase 1: each TV gets an anonymous Supabase account
  * ("device account") so likes and reports work. QR sign-in replaces it later.
  */
-class FreeSailApi(context: Context) : app.freesail.tv.data.repo.CatalogSource, app.freesail.tv.data.repo.AccountSource {
+class FreeSailApi(context: Context) : app.freesail.tv.data.repo.CatalogSource, app.freesail.tv.data.repo.AccountSource, app.freesail.tv.data.repo.TvLinkSource {
     private val base = BuildConfig.SUPABASE_URL.trimEnd('/')
     private val anonKey = BuildConfig.SUPABASE_ANON_KEY
     private val prefs = context.getSharedPreferences("freesail", Context.MODE_PRIVATE)
@@ -411,6 +411,25 @@ class FreeSailApi(context: Context) : app.freesail.tv.data.repo.CatalogSource, a
     suspend fun recordShare(code: String, channel: String = "tv_qr"): ShareResult? =
         json.decodeFromString<List<ShareResult>>(call("/rest/v1/rpc/record_share", "POST",
             buildJsonObject { put("p_code", code); put("p_channel", channel) }.toString(), signedIn = true)).firstOrNull()
+
+    // ---------------------------------------------------------------- "Send to my TV"
+
+    override suspend fun startTvLink(): TvLinkCode =
+        json.decodeFromString<List<TvLinkCode>>(call("/rest/v1/rpc/start_tv_link", "POST", "{}", signedIn = true)).first()
+
+    override suspend fun tvLinks(): List<TvLink> =
+        json.decodeFromString(call("/rest/v1/rpc/my_tv_links", "POST", "{}", signedIn = true))
+
+    override suspend fun unlinkTv(linkId: String) {
+        call("/rest/v1/rpc/unlink_tv", "POST", buildJsonObject { put("p_link_id", linkId) }.toString(), signedIn = true)
+    }
+
+    override suspend fun tvInbox(): List<SentApp> =
+        json.decodeFromString(call("/rest/v1/rpc/tv_inbox", "POST", "{}", signedIn = true))
+
+    override suspend fun answerTvSend(sendId: String) {
+        call("/rest/v1/rpc/answer_tv_send", "POST", buildJsonObject { put("p_send_id", sendId) }.toString(), signedIn = true)
+    }
 
     // ---------------------------------------------------------------- posting
 

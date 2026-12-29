@@ -144,6 +144,18 @@ data class ShareResult(val path: String, val refCode: String)
 @Serializable
 data class Pairing(val token: String, val code: String, val expiresAt: String)
 
+/** "Send to my TV" (decision 0022): the code a phone or computer types to be linked to this TV. */
+@Serializable
+data class TvLinkCode(val code: String, val expiresAt: String)
+
+/** A browser that may send apps to this TV, by the name it gave: "Chrome on Mac". */
+@Serializable
+data class TvLink(val id: String, val browser: String, val createdAt: String = "", val lastUsedAt: String? = null)
+
+/** An app sent to this TV and not answered yet. An 18+ app comes without its name and icon. */
+@Serializable
+data class SentApp(val id: String, val appId: String, val name: String? = null, val iconUrl: String? = null, val isAdult: Boolean = false, val browser: String = "")
+
 @Serializable
 data class LikedApp(val appId: String)
 

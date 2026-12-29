@@ -361,4 +361,20 @@
     <string name="badge_developer">Desenvolvedor verificado</string>
     <string name="badge_user">Usuário verificado</string>
     <string name="badge_posted_by_user">Publicado por um usuário verificado</string>
+
+    <string name="tv_link_title">Enviar apps para esta TV</string>
+    <string name="tv_link_text">Encontre um app no site do FreeSail pelo celular ou computador e envie para cá. Esta TV sempre pergunta antes de instalar algo.</string>
+    <string name="tv_link_open">Vincular celular ou computador</string>
+    <string name="tv_link_scan">Escaneie com o celular. No computador, acesse</string>
+    <string name="tv_link_15">O código vale por 15 minutos, para um celular ou computador.</string>
+    <string name="tv_link_done">%1$s está vinculado</string>
+    <string name="tv_link_done_text">Abra um app no site do FreeSail e escolha Send to my TV.</string>
+    <string name="tv_link_another">Vincular outro</string>
+    <string name="tv_link_list">Vinculados</string>
+    <string name="tv_link_none">Nada vinculado ainda.</string>
+    <string name="tv_link_remove">Desvincular %1$s</string>
+    <string name="tv_link_failed">Não funcionou. Verifique a conexão e tente de novo.</string>
+    <string name="tv_sent_title">Enviado para esta TV</string>
+    <string name="tv_sent_adult">Um app para maiores de 18</string>
+    <string name="tv_sent_from">De %1$s</string>
 </resources>

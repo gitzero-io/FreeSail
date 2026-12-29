@@ -44,11 +44,14 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.zIndex
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.freesail.tv.data.FreeSailApi
 import app.freesail.tv.data.repo.AccountRepository
 import app.freesail.tv.data.repo.CatalogRepository
+import app.freesail.tv.data.repo.TvLinks
 import app.freesail.tv.install.ApkFiles
 import app.freesail.tv.install.ApkInstaller
 import app.freesail.tv.install.InstallCoordinator
@@ -80,15 +83,19 @@ import app.freesail.tv.ui.LocalTopBarHasFocus
 import app.freesail.tv.ui.MyAppsScreen
 import app.freesail.tv.ui.MyAppsTab
 import app.freesail.tv.ui.PostScreen
+import app.freesail.tv.ui.PrefsLinkedStore
 import app.freesail.tv.ui.PrefsLockStore
 import app.freesail.tv.ui.RouteStack
 import app.freesail.tv.ui.RouteOwner
 import app.freesail.tv.ui.SearchScreen
+import app.freesail.tv.ui.SentAppDialog
 import app.freesail.tv.ui.SettingsScreen
 import app.freesail.tv.ui.SetupGuideScreen
 import app.freesail.tv.ui.Sizing
 import app.freesail.tv.ui.Tab
+import app.freesail.tv.ui.TV_LINK_OPEN
 import app.freesail.tv.ui.TopBar
+import app.freesail.tv.ui.TvLinkScreen
 import app.freesail.tv.ui.Welcome
 import app.freesail.tv.ui.WelcomeScreen
 import app.freesail.tv.ui.launchScreenKeys
@@ -117,6 +124,8 @@ object Services {
     /** What's installed, as one index rebuilt when apps change. */
     lateinit var installed: InstalledApps
     lateinit var updates: SelfUpdater
+    /** The phones and computers that may send apps here, and what they sent. */
+    lateinit var tvLinks: TvLinks
     /** The lock on the 18+ section. */
     lateinit var adult: AdultLock
     /** App installs and their results, for the whole process. */
@@ -148,6 +157,10 @@ class FreeSailApplication : Application() {
         Services.catalog = CatalogRepository(Services.api)
         Services.adult = AdultLock(PrefsLockStore(this))
         Services.account = AccountRepository(Services.api, Services.catalog)
+        Services.tvLinks = TvLinks(
+            Services.api, PrefsLinkedStore(this), adultAllowed = BuildConfig.ADULT_SECTION,
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+        )
         Services.installed = InstalledApps(
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
             readAll = { Installed.all(this) },
@@ -183,6 +196,8 @@ sealed interface Route {
     data object Post : Route
     data object Settings : Route
     data object Adult : Route
+    /** A code for a phone or computer that may send apps here. */
+    data object LinkTv : Route
 }
 
 internal data class ScreenInsets(val top: Dp, val side: Dp)
@@ -228,7 +243,7 @@ class MainActivity : ComponentActivity() {
                         .background(FsColors.Background)
                         .launchScreenKeys(showing = showLaunch, onDismiss = dismissLaunch),
                 ) {
-                    MainContent(onHomeReady = { homeReady = true })
+                    MainContent(launching = showLaunch, onHomeReady = { homeReady = true })
                     LaunchScreenBack(showing = showLaunch, onDismiss = dismissLaunch) // after the content, so it goes first
                     if (showLaunch) {
                         LaunchOverlay(ready = homeReady, onFinished = dismissLaunch)
@@ -252,7 +267,7 @@ class MainActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun MainContent(onHomeReady: () -> Unit) {
+    private fun MainContent(launching: Boolean, onHomeReady: () -> Unit) {
         var welcomed by remember { mutableStateOf(Welcome.seen(this)) }
         if (!welcomed) {
             LaunchedEffect(Unit) { onHomeReady() }
@@ -287,6 +302,22 @@ class MainActivity : ComponentActivity() {
             if (inAdult) return@LaunchedEffect
             Services.adult.lock()
             if (nav.top?.route == Route.Settings) returnFocus.value = ADULT_OPEN // back on the button that opened it
+        }
+
+        // Apps sent from a linked phone or computer. Asked for only while FreeSail is on screen.
+        LaunchedEffect(Unit) { lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { Services.tvLinks.watch() } }
+        val sent = Services.tvLinks.inbox.firstOrNull()
+        if (sent != null && !launching) key(sent.id) {
+            SentAppDialog(
+                sent,
+                onInstall = {
+                    Services.tvLinks.answer(sent)
+                    if (sent.isAdult) Services.adult.lock() // always asks, as from Apps or Search
+                    returnFocus.value = null
+                    nav.push(Route.App(sent.appId, install = true, adult = sent.isAdult))
+                },
+                onNotNow = { Services.tvLinks.answer(sent) },
+            )
         }
 
         val topEntry = nav.top
@@ -330,6 +361,7 @@ class MainActivity : ComponentActivity() {
             Route.Post -> "post"
             Route.Settings -> "settings"
             Route.Adult -> "adult"
+            Route.LinkTv -> "link-tv"
             null -> "tab-${tab.name}"
         }
 
@@ -425,7 +457,8 @@ class MainActivity : ComponentActivity() {
                                             // A PIN still being checked when the section was left may have opened it since.
                                             Services.adult.lock()
                                             nav.push(Route.Adult)
-                                        })
+                                        }, onLinkTv = { returnFocus.value = TV_LINK_OPEN; nav.push(Route.LinkTv) })
+                                        Route.LinkTv -> TvLinkScreen()
                                         Route.Adult -> RouteOwner(nav, entry, application) {
                                             AdultOnly(itemKey == screenKey, back) { AdultScreen(onOpenApp = openAdult, onBack = back) }
                                         }
