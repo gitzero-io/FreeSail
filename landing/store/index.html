@@ -1166,12 +1166,16 @@ var STATUS = { review: "In review", live: "Live", rejected: "Not accepted", remo
 // Why a post waits for a person (codes from the posting rules); the first one we know is shown.
 var REASONS = { malware_scan_pending: "Waiting for the malware scan.",
   modified_version: "It's a changed copy of another app, so a person checks it first.", lookalike: "It looks like another app, so a person checks it.",
-  app_not_live: "The app it updates isn't live." };
+  app_not_live: "The app it updates isn't live.",
+  not_project_owner: "The files aren't from your own GitHub project, so a person checks them.", link_only: "A person opens every store page and website first.",
+  forked_repository: "The project is a copy of another one, so a person checks it.", same_repository: "This project has another app on FreeSail, so a person checks it.",
+  same_version_new_file: "The file changed but the version didn't, so a person checks it.", adult_not_shown: "18+ apps are checked by a person." };
 // Rejections: a moderator's own words, or a code we can say plainly. Unknown codes aren't shown.
 function rejectionText(list) {
   return (list || []).map(function (r) {
     if (r === "replaced_by_new_draft") return "Replaced by a newer post.";
-    return /^[a-z_]+$/.test(r) ? "" : r;
+    if (/^malware_flagged/.test(r)) return "Security scanners flagged a file as harmful.";
+    return /^[a-z_]+(:.*)?$/.test(r) ? "" : r;
   }).filter(Boolean).join(" ");
 }
 // ---- How your apps are doing (my_app_stats: only your own live apps, only totals; decision 0016).
@@ -1262,14 +1266,17 @@ function mine(n) {
     btn("filled", "Post an app", { href: "../post/index.html", icon: "add" }));
   put(n, h("div", null, head, skRows(4)));
   var sel = "id,status,kind,review_reasons,rejection_reasons,created_at,app:apps(name,short_code,icon_url,status)";
-  rest("/rest/v1/posts?select=" + encodeURIComponent(sel) + "&status=neq.draft&order=created_at.desc&limit=100", null, true).then(function (rows) {
+  // my_posts also knows projects without an Android version. Until the database has it: the table, as before.
+  rest("/rest/v1/rpc/my_posts", {}, true).then(function (rows) {
+    return rows.map(function (p) { p.app = { name: p.name, short_code: p.short_code, icon_url: p.icon_url, status: p.app_status }; return p; });
+  }, function () { return rest("/rest/v1/posts?select=" + encodeURIComponent(sel) + "&status=neq.draft&order=created_at.desc&limit=100", null, true); }).then(function (rows) {
     var body = rows.length ? h("div", { class: "rows" }, rows.map(function (p) {
       var a = p.app || {}, st = p.status === "live" && a.status === "removed" ? "removed" : p.status;
       var why = st === "review" ? (p.review_reasons || []).map(function (r) { return REASONS[r]; }).filter(Boolean)[0] || "This post needs a quick check by a person."
         : st === "rejected" ? rejectionText(p.rejection_reasons) : st === "live" ? "Code " + a.short_code : "";
       var inner = [appIcon(a.icon_url, a.name || "An app"),
         h("div", { style: "min-width:0" }, h("b", { text: (a.name || "An app") + (p.kind === "update" ? " (update)" : "") }),
-          h("div", { class: "why", text: [why, ago(p.created_at)].filter(Boolean).join(" · ") })),
+          h("div", { class: "why", text: [(p.platforms || []).filter(function (s) { return s !== "android" && SYSTEMS[s]; }).map(function (s) { return SYSTEMS[s][0]; }).join(", "), why, ago(p.created_at)].filter(Boolean).join(" · ") })),
         h("span", { class: "status s-" + st, text: STATUS[st] || st })];
       return st === "live" && a.short_code ? ink(h("a", { class: "post", href: "#/app/" + a.short_code }, inner)) : h("div", { class: "post" }, inner);
     })) : state("⛵", "Nothing posted yet", "You haven't posted anything from the web yet.", [btn("filled", "Post an app", { href: "../post/index.html" })]);
