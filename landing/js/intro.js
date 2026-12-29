@@ -23,7 +23,7 @@
   var style = document.createElement('style');
   style.textContent =
     '#fs-intro{position:fixed;inset:0;z-index:2147483647;background:#000;display:grid;place-items:center;transition:opacity .5s}' +
-    '@font-face{font-family:"FS Slogan";src:url("' + base + 'fonts/slogan.woff2") format("woff2");font-weight:700;font-display:block}' +
+    '@font-face{font-family:"FS Slogan";src:url("' + base + 'fonts/slogan.woff2?v=2") format("woff2");font-weight:700;font-display:block}' +
     '#fs-intro>div{position:relative;--s:min(70vh,70vw);width:var(--s);height:var(--s)}' +
     '#fs-intro video{display:block;width:100%;height:100%}' +
     // The logo in the video ends 80% of the way down; the slogan is as wide as its wordmark.
@@ -38,7 +38,7 @@
   var box = document.createElement('div'), logo = document.createElement('div');
   var video = document.createElement('video'), slogan = document.createElement('p');
   box.id = 'fs-intro';
-  video.src = base + 'intro.mp4';
+  video.src = base + 'intro.mp4?v=2';
   video.muted = true; video.playsInline = true; video.autoplay = true; video.preload = 'auto';
   video.setAttribute('muted', ''); video.setAttribute('playsinline', '');
   slogan.innerHTML = 'Freedom to <b>Explore</b>';
