@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Link your TV · FreeSail</title>
+<link rel="icon" href="../sails.png?v=2">
+<link rel="stylesheet" href="../css/fs.css?v=2">
+<style>
+  /* Page layout. Tokens, buttons, fields, chips, states and motion: ../css/fs.css */
+  main { max-width:480px; margin:0 auto; padding:14px 20px calc(28px + env(safe-area-inset-bottom)); }
+  header { display:flex; align-items:center; height:48px; }
+  .brand { display:flex; align-items:center; gap:8px; color:var(--fs-text); text-decoration:none; font-size:17px; }
+  .brand img { width:28px; height:28px; border-radius:8px; background:#000; } .brand b i { font-style:normal; color:var(--fs-primary); }
+  h1 { font-size:28px; line-height:1.15; letter-spacing:-.02em; margin:22px 0 8px; }
+  p { color:var(--fs-text-2); margin:0; } p b { color:var(--fs-text); }
+  ol { margin:16px 0 0; padding-left:22px; color:var(--fs-text-2); } li { margin-top:6px; } li b { color:var(--fs-text); }
+  .code-input { width:100%; box-sizing:border-box; text-align:center; font:700 28px/1 var(--font-display); letter-spacing:.2em; height:64px; margin-top:22px; font-variant-numeric:tabular-nums; }
+  .err { font-size:14px; color:var(--fs-error); margin-top:10px; text-align:center; } .err:empty { display:none; }
+  .btn { margin-top:18px; } .btn.ghost { margin-top:10px; }
+  .fine { margin-top:22px; font-size:13px; color:var(--fs-text-3); }
+  .busy { display:flex; justify-content:center; padding:80px 0; }
+</style>
+</head>
+<body>
+<main>
+  <header><a class="brand" href="../store/index.html"><img src="../sails.png?v=2" alt=""><b>Free<i>Sail</i></b></a></header>
+
+  <div id="busy" class="busy" role="status" aria-label="Loading"><div class="spinner"></div></div>
+
+  <form id="ask" hidden>
+    <h1>Link your TV</h1>
+    <p>Do this once. Then send apps from this browser straight to your TV.</p>
+    <ol>
+      <li>On your TV, open FreeSail and go to <b>Settings</b>.</li>
+      <li>Under <b>Send apps to this TV</b>, choose <b>Link a phone or computer</b>.</li>
+      <li>Type the 8-digit code it shows.</li>
+    </ol>
+    <input id="code" class="code-input" inputmode="numeric" autocomplete="one-time-code" maxlength="9" placeholder="0000 0000" aria-label="8-digit code from your TV" aria-describedby="err">
+    <div id="err" class="err" role="alert"></div>
+    <button class="btn primary lg block" id="go" type="submit">Link my TV</button>
+    <p class="fine">Not in your Settings? Update FreeSail on your TV first. Whatever you send, your TV asks before it installs anything.</p>
+  </form>
+
+  <div id="done" hidden>
+    <h1>Your TV is linked</h1>
+    <p>Open an app here and choose <b>Send to my TV</b>. FreeSail shows it on your TV, and you confirm there.</p>
+    <a class="btn primary lg block" id="on" href="../store/index.html#/browse">Find apps</a>
+    <button class="btn ghost lg block" id="other" type="button">Link a different TV</button>
+    <button class="btn ghost lg block" id="unlink" type="button">Unlink this browser</button>
+    <div id="err2" class="err" role="alert"></div>
+  </div>
+</main>
+<script src="../js/session.js?v=3"></script>
+<script src="../js/tv.js?v=1"></script>
+<script>
+"use strict";
+// Same backend and public key as the store. ?api=&key= work only when this page is opened from localhost.
+var API = "https://waepoqkptkvyafctchjr.supabase.co";
+var KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndhZXBvcWtwdGt2eWFmY3RjaGpyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4NTkwNDcsImV4cCI6MjExMjQzNTA0N30.HNk_spyWJHb75QZVvt8aPB-np75CzsuXVmDS0WJXySU";
+var q = new URLSearchParams(location.search);
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && q.get("api")) { API = q.get("api"); KEY = q.get("key") || KEY; }
+FS.tv.init(API, KEY);
+
+var $ = function (id) { return document.getElementById(id); };
+function show(id) { ["busy", "ask", "done"].forEach(function (v) { $(v).hidden = v !== id; }); }
+function digits() { return $("code").value.replace(/\D/g, "").slice(0, 8); }
+function spaced(d) { return d.length > 4 ? d.slice(0, 4) + " " + d.slice(4) : d; }
+
+// The app somebody wanted to send before the TV was linked: back to its page, which sends it (store, takeSend).
+var app = /^\d{5,7}$/.test(q.get("app") || "") ? q.get("app") : null;
+// The TV's QR code has the code after '#', which never reaches the web server.
+var given = (location.hash.match(/^#c=(\d{8})$/) || [])[1];
+if (given) history.replaceState(null, "", location.pathname + location.search);
+
+function ask() { show("ask"); $("code").value = spaced(given || ""); if (given) $("go").focus(); else $("code").focus(); }
+function linked() {
+  if (app) {
+    q.delete("app"); var rest = q.toString();
+    location.replace("../store/index.html" + (rest ? "?" + rest : "") + "#/app/" + app);
+  } else show("done");
+}
+
+$("code").oninput = function () { $("err").textContent = ""; $("code").value = spaced(digits()); };
+$("ask").onsubmit = function (e) {
+  e.preventDefault();
+  if (digits().length < 8) { $("err").textContent = "Type all 8 digits from your TV."; $("code").focus(); return; }
+  $("err").textContent = ""; $("go").setAttribute("aria-busy", "true");
+  FS.tv.link(digits()).then(function (ok) {
+    if (ok) return linked();
+    given = null; $("err").textContent = "That code isn't right, or it has run out. Check your TV for the current one."; $("code").select();
+  }).catch(function (x) { $("err").textContent = x.message; }).then(function () { $("go").removeAttribute("aria-busy"); });
+};
+$("other").onclick = function () { ask(); };
+$("unlink").onclick = function () {
+  $("unlink").setAttribute("aria-busy", "true"); $("err2").textContent = "";
+  FS.tv.forget().then(ask).catch(function (x) { $("err2").textContent = x.message; }).then(function () { $("unlink").removeAttribute("aria-busy"); });
+};
+
+// A code from the TV means linking that TV, whatever is linked already.
+if (given || !FS.tv.linked()) ask();
+else FS.tv.check().catch(function () { return true; }).then(function (yes) { if (yes) linked(); else ask(); });
+</script>
+</body>
+</html>

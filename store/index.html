@@ -349,6 +349,7 @@
 <script src="../js/ui.js?v=2"></script>
 <script src="../js/session.js?v=3"></script>
 <script src="../js/reviews.js?v=1"></script>
+<script src="../js/tv.js?v=1"></script>
 <script>
 "use strict";
 // ---- Backend: the hosted project and its public key (the same as the TV app's).
@@ -571,6 +572,26 @@ function loadAll() {
 // The box with the stars and reviews, shared with the page behind a shared link (js/reviews.js).
 // After a change the lists load again: they show the average too.
 var ratings = FS.reviews({ api: API, key: KEY, h: h, btn: btn, ic: ic, ago: ago, many: many, rest: rest, changed: function () { allApps = null; } });
+
+// "Send to my TV" (decision 0022). Without a linked TV: the page that links one, which comes back here.
+FS.tv.init(API, KEY);
+function toLink(a) {
+  try { sessionStorage.setItem("fs-send", a.short_code); } catch (e) { /* then they press it again */ }
+  var q = new URLSearchParams(location.search); q.set("app", a.short_code);
+  location.href = "../tv/index.html?" + q;
+}
+function sendToTv(a, button) {
+  if (!FS.tv.linked()) { toLink(a); return; }
+  if (button) button.disabled = true;
+  FS.tv.send(a.id).then(function () { FSUI.toast("Sent. Open FreeSail on your TV to install it."); }, function (e) {
+    if (e.message === "tv_not_linked") toLink(a); else FSUI.toast(e.message);
+  }).then(function () { if (button) button.disabled = false; });
+}
+// Back from linking: send what was asked for, once.
+function takeSend(a) {
+  var code = null; try { code = sessionStorage.getItem("fs-send"); sessionStorage.removeItem("fs-send"); } catch (e) { /* no site data */ }
+  if (code === a.short_code && FS.tv.linked()) sendToTv(a);
+}
 
 // ---- Shared pieces
 function tile(a) {
@@ -865,6 +886,7 @@ function appPage(n, code) {
     var shots = (a.preview_urls || []).map(img).filter(Boolean);
     var newest = a.latest ? v : files.filter(function (d) { return d.kind === "file"; })[0] || {};
     var release = githubRelease(v.apk_url || newest.url), news = h("div", { class: "box wide", hidden: "" });
+    if (onTv) takeSend(a);
     whatsNew(news, { apk_url: v.apk_url || newest.url, version_name: newest.version_name });
     var long = (a.description || "").length > 200;
     if (img(a.cover_url)) shots.unshift(img(a.cover_url));
@@ -884,7 +906,8 @@ function appPage(n, code) {
             // A browser doesn't say which processor it runs on: with several files, the visitor picks.
             forMe.length > 1 ? btn("filled", "Download for " + SYSTEMS[MINE][0], { icon: "download", size: "medium", onclick: function () { list.scrollIntoView({ behavior: "smooth" }); } }) : own ? getButton(own, "filled", "medium") : null,
             !onTv && a.latest && (MINE === "android" || !files.length) ? apkButton(v, "filled", "medium") : null,
-            onTv && !a.is_adult ? btn(own ? "tonal" : "filled", "Code " + a.short_code, { title: "Copy code", label: "Copy code " + a.short_code, icon: "code", size: "medium", onclick: function () { copyCode(a); } }) : null,
+            onTv ? btn(own ? "tonal" : "filled", "Send to my TV", { icon: "tv", size: "medium", onclick: function () { sendToTv(a, this); } }) : null,
+            onTv && !a.is_adult ? btn("tonal", "Code " + a.short_code, { title: "Copy code", label: "Copy code " + a.short_code, icon: "code", size: "medium", onclick: function () { copyCode(a); } }) : null,
             btn("tonal", "Rate", { label: "Rate this app", icon: "star", size: "medium", onclick: function () { document.querySelector("#reviews .picks").scrollIntoView({ behavior: "smooth", block: "center" }); } }),
             a.is_adult ? null : h("span", { class: "stat" }, ic("heart"), many(a.like_count, "favorite")),
             a.is_adult ? null : shareButton(a, "ghost")))),
