@@ -96,3 +96,10 @@ These were measured with the stored `search_name`, on a machine under heavy load
 - Browse with chips and sort over `search_apps` (item 17, decision 0011).
 - The `categories` table.
 - **Accent folding limits:** letters without a decomposition beyond the mapped few are kept as they are. A query in another script finds names in that script only through full-text search, because name matching keeps only a–z and 0–9.
+
+## The website (2026-12-29)
+The store page searches through `search_apps` too, so typos, accents and package names work there as on the TV.
+- `search_apps` only lists Android apps, so matches from the page's own plain search follow after its results. If the
+  server doesn't answer, the plain search is all there is.
+- Sorting: best match (only with a search), popular (the default), newest, recently updated, top rated, A to Z.
+  It's part of the address (`&sort=`).
