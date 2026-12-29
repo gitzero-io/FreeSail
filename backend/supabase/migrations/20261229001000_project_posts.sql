@@ -565,29 +565,34 @@ end;
 $$;
 
 -- Only the posting service calls these.
-do $$
-declare f regprocedure;
-begin
-  foreach f in array array[
-    'public.take_download_scan_quota(int)', 'public.check_project_post(uuid, uuid, uuid)',
-    'public.create_project_draft(uuid, jsonb)', 'public.add_project_download(uuid, uuid, jsonb)',
-    'public.claim_download_scan()', 'public.note_download_unseen(uuid)',
-    'public.record_download_scan(uuid, public.scan_status, int)', 'public.retry_download_scans(uuid)']::regprocedure[]
-  loop
-    execute format('revoke execute on function %s from public, anon, authenticated', f);
-    execute format('grant execute on function %s to service_role', f);
-  end loop;
-  foreach f in array array[
-    'private.github_repo(text)', 'private.link_key(text)', 'private.owns_download(uuid, text, text)',
-    'private.download_scan_confirmed(uuid)', 'private.download_scan_due(public.downloads)',
-    'private.add_download(uuid, jsonb)', 'private.project_draft(uuid)', 'private.project_ready(uuid)',
-    'private.publish_project(uuid, uuid)', 'private.reject_project(uuid, text[], uuid)',
-    'private.confirm_project(uuid)']::regprocedure[]
-  loop
-    execute format('revoke execute on function %s from public', f);
-  end loop;
-end;
-$$;
+revoke execute on function public.take_download_scan_quota(int) from public, anon, authenticated;
+revoke execute on function public.check_project_post(uuid, uuid, uuid) from public, anon, authenticated;
+revoke execute on function public.create_project_draft(uuid, jsonb) from public, anon, authenticated;
+revoke execute on function public.add_project_download(uuid, uuid, jsonb) from public, anon, authenticated;
+revoke execute on function public.claim_download_scan() from public, anon, authenticated;
+revoke execute on function public.note_download_unseen(uuid) from public, anon, authenticated;
+revoke execute on function public.record_download_scan(uuid, public.scan_status, int) from public, anon, authenticated;
+revoke execute on function public.retry_download_scans(uuid) from public, anon, authenticated;
+grant execute on function public.take_download_scan_quota(int) to service_role;
+grant execute on function public.check_project_post(uuid, uuid, uuid) to service_role;
+grant execute on function public.create_project_draft(uuid, jsonb) to service_role;
+grant execute on function public.add_project_download(uuid, uuid, jsonb) to service_role;
+grant execute on function public.claim_download_scan() to service_role;
+grant execute on function public.note_download_unseen(uuid) to service_role;
+grant execute on function public.record_download_scan(uuid, public.scan_status, int) to service_role;
+grant execute on function public.retry_download_scans(uuid) to service_role;
+-- Parts inside: nobody.
+revoke execute on function private.github_repo(text) from public;
+revoke execute on function private.link_key(text) from public;
+revoke execute on function private.owns_download(uuid, text, text) from public;
+revoke execute on function private.download_scan_confirmed(uuid) from public;
+revoke execute on function private.download_scan_due(public.downloads) from public;
+revoke execute on function private.add_download(uuid, jsonb) from public;
+revoke execute on function private.project_draft(uuid) from public;
+revoke execute on function private.project_ready(uuid) from public;
+revoke execute on function private.publish_project(uuid, uuid) from public;
+revoke execute on function private.reject_project(uuid, text[], uuid) from public;
+revoke execute on function private.confirm_project(uuid) from public;
 
 -- ---------------------------------------------------------------------------
 -- Existing functions, unchanged except for a branch for project posts.
