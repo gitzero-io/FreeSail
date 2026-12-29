@@ -13,6 +13,10 @@ Date: 2026-12-29
   An 18+ app is never in Kids.
 - Facts: `tv_ready`, `open_source`, `price` (free, extras, paid) and `needs_account`. Null means nobody
   knows, and then no filter shows the app.
+- `search_apps` has a filter list, `p_only` (tv, open, free, noaccount), for the TV app, which loads a page
+  at a time. An unknown filter is refused. Released versions don't send it.
+- On the TV, a second row of chips opens under a group with more than one category. A category opened from
+  Home or Search starts without filters. (Cards on Home still don't count 18+ apps; the chips do.)
 
 ## Why
 
@@ -21,5 +25,4 @@ Categories were whatever tags matched: 32 of 150 apps were in two or more, four 
 
 ## Not done yet
 
-- The TV app shows the groups, not the categories in them, and has no filters.
 - New posts start with unknown facts (only `tv_ready` is read from the APK).

@@ -61,7 +61,7 @@ class HomeFocusTest {
             id = "app-1",
             name = "Alpha Player",
             description = "Fast media player for TV",
-            tags = listOf("video"),
+            tags = listOf("video"), category = "players",
             developerName = "Dev One",
             likeCount = 120,
             packageName = "com.example.alpha",
@@ -71,7 +71,7 @@ class HomeFocusTest {
             id = "app-2",
             name = "Beta Music",
             description = "Clean audio player",
-            tags = listOf("music"),
+            tags = listOf("music"), category = "music",
             developerName = "Dev Two",
             likeCount = 90,
             packageName = "com.example.beta",
@@ -81,7 +81,7 @@ class HomeFocusTest {
             id = "app-3",
             name = "Gamma Tools",
             description = "Handy TV utilities",
-            tags = listOf("tools"),
+            tags = listOf("tools"), category = "files",
             developerName = "Dev Three",
             likeCount = 75,
             packageName = "com.example.gamma",
@@ -109,7 +109,7 @@ class HomeFocusTest {
             likeCount = app.likeCount,
             packageName = app.packageName,
             certSha256 = app.certSha256,
-            tags = app.tags,
+            tags = app.tags, category = app.category,
         )
     }
 

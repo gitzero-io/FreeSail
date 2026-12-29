@@ -59,7 +59,7 @@ import app.freesail.tv.ui.LeaderboardContent
 import app.freesail.tv.ui.Sizing
 import app.freesail.tv.ui.TrustCard
 import app.freesail.tv.ui.px
-import app.freesail.tv.util.BrowseSort
+import app.freesail.tv.util.BrowseChoice
 import app.freesail.tv.util.BrowseState
 import app.freesail.tv.util.Category
 import app.freesail.tv.util.Lang
@@ -98,7 +98,7 @@ class Pr25RemainingTest {
         FreeSailTheme {
             HomeContent(
                 featured = listOf(AppDetail(id = "app-1", name = "App 1", packageName = "p", certSha256 = "c")),
-                rows = rows, allApps = listOf(AppSummary(id = "x", name = "X", tags = listOf("video"))), likedIds = emptySet(), weekly = weekly,
+                rows = rows, allApps = listOf(AppSummary(id = "x", name = "X", tags = listOf("video"), category = "players")), likedIds = emptySet(), weekly = weekly,
                 onToggleLike = {}, onOpenApp = {}, onInstall = {}, onSeeAll = {}, onChooseCategory = {},
                 topBarHeight = barHeight(), listState = listState, autoScrollDurationMillis = 60_000L,
             )
@@ -258,8 +258,8 @@ class Pr25RemainingTest {
             FreeSailTheme {
                 AppsContent(
                     state = BrowseState.Loaded(if (category == null) listOf(AppSummary(id = "x", name = "X")) else emptyList(), null),
-                    category = category, sort = BrowseSort.entries.first(), counts = emptyMap(), grid = LazyGridState(),
-                    onCategory = { category = it }, onSort = {}, onRetry = {}, onEnd = {}, onOpenApp = {},
+                    choice = BrowseChoice(category), counts = emptyMap(), grid = LazyGridState(),
+                    onCategory = { category = it }, onChoice = {}, onRetry = {}, onEnd = {}, onOpenApp = {},
                 )
             }
         }

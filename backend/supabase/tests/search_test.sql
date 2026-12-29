@@ -212,9 +212,9 @@ select is(pg_temp.names('qwzhidden'), '{}', 'a moderator does not find hidden ap
 reset role;
 
 -- The function itself ---------------------------------------------------------------
-select is((select provolatile::text from pg_proc where oid = 'public.search_apps(text,text,text,int,text,boolean)'::regprocedure), 's',
+select is((select provolatile::text from pg_proc where oid = 'public.search_apps(text,text,text,int,text,boolean,text[])'::regprocedure), 's',
   'stable, so the TV can call it with GET');
-select ok((select prosecdef and proconfig @> array['search_path=""'] from pg_proc where oid = 'public.search_apps(text,text,text,int,text,boolean)'::regprocedure),
+select ok((select prosecdef and proconfig @> array['search_path=""'] from pg_proc where oid = 'public.search_apps(text,text,text,int,text,boolean,text[])'::regprocedure),
   'runs with its owner''s rights and an empty search path; what it may show is checked in it (decision 0020)');
 
 -- A like doesn't count as an edit (search_doc is derived).

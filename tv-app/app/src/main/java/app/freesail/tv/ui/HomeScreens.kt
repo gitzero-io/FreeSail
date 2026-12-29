@@ -518,7 +518,7 @@ internal fun HomeContent(
             listState.animateScrollToItem(0)
         }
     }
-    val groups = remember(allApps) { byCategory(allApps) { it.tags } }
+    val groups = remember(allApps) { byCategory(allApps) { it.category } }
 
     val defaultSpec = LocalBringIntoViewSpec.current
     val density = androidx.compose.ui.platform.LocalDensity.current

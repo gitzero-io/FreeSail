@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.foundation.layout.BoxWithConstraints
+import app.freesail.tv.util.categoryLabel
 import app.freesail.tv.util.t
 import app.freesail.tv.util.Lang
 import android.app.Application
@@ -853,7 +854,13 @@ internal fun AboutPage(d: AppDetail, notes: ReleaseNotes?, modifier: Modifier = 
 /** What is known about the app; a fact it doesn't have is left out. */
 internal fun appFacts(d: AppDetail): List<Pair<Int, String>> = listOfNotNull(
     d.developerName.trim().takeIf { it.isNotEmpty() }?.let { R.string.info_developer to it },
-    d.tags.filter { it.isNotBlank() }.takeIf { it.isNotEmpty() }?.let { R.string.info_category to it.joinToString(", ", transform = ::tagLabel) },
+    (categoryLabel(d.category)?.let { t(it) } ?: d.tags.filter { it.isNotBlank() }.joinToString(", ", transform = ::tagLabel))
+        .takeIf { it.isNotEmpty() }?.let { R.string.info_category to it },
+    listOfNotNull(
+        when (d.price) { "free" -> R.string.fact_free; "extras" -> R.string.fact_extras; "paid" -> R.string.fact_paid; else -> null },
+        R.string.only_open.takeIf { d.openSource == true },
+        when (d.needsAccount) { true -> R.string.fact_account; false -> R.string.only_noaccount; null -> null },
+    ).takeIf { it.isNotEmpty() }?.let { R.string.info_facts to it.map { f -> t(f) }.joinToString(" · ") },
     d.latest?.fileSize?.takeIf { it > 0 }?.let { R.string.info_size to formatSize(it) },
     d.latest?.minSdk?.let { R.string.info_requires to t(R.string.trust_min_android, androidVersionName(it)) },
     githubProject(d.latest?.apkUrl)?.let { R.string.info_website to it },

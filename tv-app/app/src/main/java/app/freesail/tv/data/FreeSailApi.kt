@@ -45,7 +45,7 @@ fun isLikeLimit(message: String?): Boolean =
 class UnauthorizedException(message: String) : ApiException(message)
 
 /** The columns of an [AppSummary]. */
-private const val SUMMARY = "id,short_code,name,description,developer_name,icon_url,cover_url,like_count,rating_avg,rating_count,package_name,cert_sha256,tags,latest:versions!apps_latest_version_fk(version_code)"
+private const val SUMMARY = "id,short_code,name,description,developer_name,icon_url,cover_url,like_count,rating_avg,rating_count,package_name,cert_sha256,tags,category,latest:versions!apps_latest_version_fk(version_code)"
 
 /** Whether a stored session can be used: not about to expire by this TV's clock, and not just [refused] by the server. */
 internal fun sessionUsable(access: String, expiresAt: Long, now: Long, refused: String? = null): Boolean =
@@ -305,10 +305,11 @@ class FreeSailApi(context: Context) : app.freesail.tv.data.repo.CatalogSource, a
     }
 
     /** One page of Search or Browse (roadmap 0.10 items 16 and 17), over GET like the other read RPCs. */
-    override suspend fun search(query: String, limit: Int, cursor: String?, category: String?, sort: String?): List<SearchHit> =
+    override suspend fun search(query: String, limit: Int, cursor: String?, category: String?, sort: String?, only: List<String>): List<SearchHit> =
         rpcGet("search_apps", *listOfNotNull(
             "p_query" to query, "p_limit" to limit,
             cursor?.let { "p_cursor" to it }, category?.let { "p_category" to it }, sort?.let { "p_sort" to it },
+            only.takeIf { it.isNotEmpty() }?.let { "p_only" to it.joinToString(",", "{", "}") },
             // Only sent by versions that ask before opening an 18+ app (decision 0020).
             ("p_adult" to true).takeIf { BuildConfig.ADULT_SECTION },
         ).toTypedArray())

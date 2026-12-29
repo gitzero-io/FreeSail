@@ -30,6 +30,8 @@ select results_eq($$ select name from public.search_apps(p_category => 'kids', p
 select results_eq($$ select name, is_adult from public.catalog_apps(p_adult => true) where name like 'Zzac %' $$,
   $$ values ('Zzac grown', true), ('Zzac open', false) $$, 'the website list has it, marked');
 select is(public.catalog_app(pg_temp.app('grown'), true) ->> 'is_adult', 'true', 'and it opens');
+select is((select category from public.adult_apps() where name = 'Zzac grown'), 'players', 'the 18+ list has the category');
+select is(public.adult_app(pg_temp.app('grown')) ->> 'category', 'players', 'and so has its page');
 select is(public.catalog_app(pg_temp.app(k), true), null, k || ' does not open') from unnest(array['draft', 'removed', 'plaindraft']) k;
 select ok(not (public.catalog_app(pg_temp.app('grown'), true) ?| array['owner_id', 'search_doc', 'icon_phash']), 'nothing about who posted it');
 -- Everything else still hides them.

@@ -49,9 +49,12 @@ import app.freesail.tv.ui.homeRecoveryInsets
 import app.freesail.tv.ui.pageViewModel
 import app.freesail.tv.ui.px
 import app.freesail.tv.ui.returnFocusTarget
+import app.freesail.tv.util.AppFilter
+import app.freesail.tv.util.BrowseChoice
 import app.freesail.tv.util.BrowseSort
 import app.freesail.tv.util.BrowseState
 import app.freesail.tv.util.Category
+import app.freesail.tv.util.Kind
 import app.freesail.tv.util.Tone
 import app.freesail.tv.util.TrustLine
 import app.freesail.tv.util.t
@@ -198,8 +201,7 @@ class RestoredFocusTest {
     // ---- Apps
 
     private var state by mutableStateOf<BrowseState>(BrowseState.Loading)
-    private var category by mutableStateOf<Category?>(null)
-    private var sort by mutableStateOf(BrowseSort.Popular)
+    private var choice by mutableStateOf(BrowseChoice())
     private var ends = 0
     private var retries = 0
     private fun apps(n: Int) = BrowseState.Loaded((1..n).map { AppSummary(id = "$it", name = "App $it", packageName = "p$it") }, "next")
@@ -209,8 +211,8 @@ class RestoredFocusTest {
             Column {
                 FsButton("Tab", {})
                 AppsContent(
-                    state, category, sort, mapOf(Category.Games to 2), LazyGridState(),
-                    onCategory = { category = it }, onSort = { sort = it }, onRetry = { retries++ }, onEnd = { ends++ },
+                    state, choice, mapOf("games" to 2, "servers" to 1), LazyGridState(),
+                    onCategory = { choice = BrowseChoice(it, choice.sort, only = choice.only) }, onChoice = { choice = it }, onRetry = { retries++ }, onEnd = { ends++ },
                     onOpenApp = {}, focusFirstCard = focusFirst,
                 )
             }
@@ -224,8 +226,21 @@ class RestoredFocusTest {
         showApps()
         BrowseSort.entries.reversed().forEach {
             press(t(it.label))
-            assertEquals(it, sort)
+            assertEquals(it, choice.sort)
         }
+    }
+
+    @Test fun aGroupOpensItsKindsAndFiltersStay() {
+        state = apps(8)
+        choice = BrowseChoice(Category.Video)
+        showApps()
+        press(t(AppFilter.Open.label))
+        press(t(Kind.Servers.label) + " · 1")
+        assertEquals(BrowseChoice(Category.Video, kind = Kind.Servers, only = setOf(AppFilter.Open)), choice)
+        press(t(AppFilter.Open.label)) // off again
+        assertEquals(emptySet<AppFilter>(), choice.only)
+        rule.runOnIdle { choice = BrowseChoice(Category.Games) }
+        rule.onNodeWithText(t(Kind.Servers.label), substring = true).assertDoesNotExist()
     }
 
     @Test fun nearTheEndTheNextPageIsAskedFor() {
@@ -239,7 +254,7 @@ class RestoredFocusTest {
     }
 
     @Test fun anEmptyCategorySaysSoAndShowsNoApps() {
-        category = Category.Kids
+        choice = BrowseChoice(Category.Kids)
         state = BrowseState.Loaded(emptyList(), null)
         showApps(focusFirst = true)
         rule.waitForIdle()
@@ -249,7 +264,7 @@ class RestoredFocusTest {
     }
 
     @Test fun aCategoryPickedElsewhereLandsOnItsFirstApp() {
-        category = Category.Games
+        choice = BrowseChoice(Category.Games)
         state = apps(8)
         showApps(focusFirst = true)
         rule.waitForIdle()
@@ -257,7 +272,7 @@ class RestoredFocusTest {
     }
 
     @Test fun tryAgainLeavesFocusOnTheCategoryNotTheTopBar() {
-        category = Category.Games
+        choice = BrowseChoice(Category.Games)
         state = BrowseState.Failed("offline")
         showApps()
         press(t(R.string.try_again))
