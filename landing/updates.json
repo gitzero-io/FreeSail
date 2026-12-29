@@ -1,9 +1,9 @@
 {
-  "version_code": 19,
-  "version_name": "0.13.1",
-  "url": "https://github.com/gitzero-io/FreeSail/releases/download/v0.13.1/FreeSail.apk",
-  "sha256": "9a7878d33500c6794f30ff4db7427313f8b36672d66b49d8e83ca1c53d346315",
-  "size": 3066735,
-  "notes": "Sending apps from the website is switched off for now, so its section in Settings is gone. The badge now reads \"Verified Developer\".",
+  "version_code": 20,
+  "version_name": "0.14.0",
+  "url": "https://github.com/gitzero-io/FreeSail/releases/download/v0.14.0/FreeSail.apk",
+  "sha256": "8e0883d47b31048414d5c533199bbef788feda7bf3fbd1edf6ca4ef899014bff",
+  "size": 3098831,
+  "notes": "Find apps by category and with filters like Open source and Made for TV. Rate an app you have with one press on Home.",
   "min_sdk": 29
 }
