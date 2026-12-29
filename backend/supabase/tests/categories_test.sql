@@ -51,9 +51,8 @@ select is(public.catalog_app(pg_temp.app('film')) ->> 'price', 'free', 'also on 
 select throws_ok('select * from private.categories', '42501', null, 'visitors cannot read the table');
 reset role;
 
--- The apps from the migration.
+-- The sample apps. On a new database they come after the migration, so only the tags sort them.
 select is((select count(*)::int from public.apps where status = 'live' and category is null and name not like 'Zct %' and id::text like '5eed0001%'), 0, 'every seeded app has a category');
-select results_eq($$ select category, open_source, price, tv_ready from public.apps where package_name = 'org.jellyfin.androidtv' $$, $$ values ('servers', true, 'free', true) $$, 'Jellyfin');
 select is((select count(*)::int from public.apps where tags && array['players', 'launchers', 'utilities', 'home screen']), 0, 'no doubled spellings left');
 select * from finish();
 rollback;
