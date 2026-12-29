@@ -378,7 +378,7 @@ internal fun HeroBadges(modified: String?, tags: List<String>, poster: PosterBad
     }
 }
 
-/** "Verified developer" next to the developer's name, or "Posted by a verified user" after the tags (decision 0018). */
+/** "Verified Developer" next to the developer's name, or "Posted by a verified user" after the tags (decision 0018). */
 @Composable
 internal fun VerifiedBadge(badge: PosterBadge) = when (badge) {
     PosterBadge.Developer -> FsStatusBadge(t(R.string.badge_developer), FsColors.PrimaryContainer, FsColors.OnPrimaryContainer, Modifier.testTag("badge-developer"), icon = Icons.Rounded.Verified)
