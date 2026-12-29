@@ -1,9 +1,0 @@
-{
-  "version_code": 18,
-  "version_name": "0.13.0",
-  "url": "https://github.com/gitzero-io/FreeSail/releases/download/v0.13.0/FreeSail.apk",
-  "sha256": "4f578209a39c9bc825e3b278f8a0ca58a2128d8df232597f79c5dae7246e1484",
-  "size": 3067087,
-  "notes": "Send apps to this TV from the FreeSail website on your phone or computer: link it once in Settings. Your TV asks before it installs anything.",
-  "min_sdk": 29
-}
