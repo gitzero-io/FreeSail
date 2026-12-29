@@ -379,7 +379,10 @@ var CATS = [
   ["Kids", ["kids", "children", "family"], "kids"]
 ];
 function tagKey(t) { return String(t).toLowerCase().replace(/[^a-z0-9]/g, ""); }
+// Its own filter on the Apps page, not one of the categories: Home shows those.
+var ADULT = "18+";
 function inCat(a, label) {
+  if (label === ADULT) return !!a.is_adult;
   var c = CATS.filter(function (x) { return x[0] === label; })[0]; if (!c) return false;
   if (a.is_adult && label === "Kids") return false;
   var keys = c[1].map(tagKey);
@@ -784,13 +787,13 @@ function browse(n, params) {
   bar.addEventListener("clear", function () { input.value = ""; input.oninput(); });
   var chips = h("m3e-filter-chip-set", { class: "chips", "hide-selection-indicator": "", "aria-label": "Category", onchange: function () {
       var on = Array.prototype.filter.call(chips.children, function (c) { return c.selected; })[0];
-      cat = on ? on.value : ""; tag = ""; go(); } }, [["", null, "apps"]].concat(CATS).map(function (c) {
+      cat = on ? on.value : ""; tag = ""; go(); } }, [["", null, "apps"]].concat(CATS, [[ADULT]]).map(function (c) {
     var t = c[0], label = h("span", { text: t || "All" });
     if (t) loadAll().then(function (apps) {
       var many = apps.filter(function (a) { return onOs(a) && inCat(a, t); }).length;
       label.textContent = t + " · " + many; chip.hidden = !many && t !== cat;
     }).catch(function () {});
-    var chip = h("m3e-filter-chip", { value: t, selected: t === cat && (!!t || !tag) ? "" : null }, ic(c[2], "icon"), label);
+    var chip = h("m3e-filter-chip", { value: t, selected: t === cat && (!!t || !tag) ? "" : null }, c[2] ? ic(c[2], "icon") : null, label);
     return chip;
   }));
   // Which system, your own first. Only shown once there is something for more than one.
@@ -817,7 +820,7 @@ function browse(n, params) {
         if (tag && (a.tags || []).map(tagKey).indexOf(tagKey(tag)) < 0) return false;
         if (cat && !inCat(a, cat)) return false;
         if (!onOs(a)) return false;
-        var hay = (a.name + " " + (a.developer_name || "") + " " + (a.description || "") + " " + (a.tags || []).join(" ") + " " + (a.platforms || []).join(" ") + " " + a.short_code).toLowerCase();
+        var hay = (a.name + " " + (a.developer_name || "") + " " + (a.description || "") + " " + (a.tags || []).join(" ") + " " + (a.platforms || []).join(" ") + " " + a.short_code + (a.is_adult ? " " + ADULT : "")).toLowerCase();
         return words.every(function (w) { return hay.indexOf(w) >= 0; });
       });
       results.textContent = "";
