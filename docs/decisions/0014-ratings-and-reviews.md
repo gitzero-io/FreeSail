@@ -47,7 +47,10 @@ The pairing names the report or the app it's for.
 - **The risk:** a private window is a new account, so one person can rate an app several times, and
   the website can't ask for the app to be installed. Supabase limits new accounts per network. If it is
   abused, ask for GitHub: in `reviewsBox`, call `FS.signIn()` when `FS.user()` is null.
-- Not for 18+ apps, as on the TV.
+- **18+ apps too, since 2026-12-29, by the owner.** Only on the website: the TV shows no ratings there.
+  Their reviews go through the same filter, so 18+ words are still refused. `private.takes_reviews`
+  decides it; `is_public_app` still keeps 18+ apps out of likes, sharing, charts and Top rated.
+- **On shared links too** (`a/<code>/`): the same box, from `landing/js/reviews.js` and `css/reviews.css`.
 
 ## Rolling out
 
