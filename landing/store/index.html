@@ -10,9 +10,9 @@
 <meta property="og:description" content="Community apps for Android TV and Google TV. Find one here, install it on your TV with a short code.">
 <meta property="og:image" content="https://gitzero-io.github.io/FreeSail/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="../sails.png">
-<link rel="stylesheet" href="../css/fs.css">
-<script type="module" src="../vendor/m3e.js"></script>
+<link rel="icon" href="../sails.png?v=2">
+<link rel="stylesheet" href="../css/fs.css?v=2">
+<script type="module" src="../vendor/m3e.js?v=2"></script>
 <style>
   /* Store layout. Tokens, states and motion: ../css/fs.css. Controls are M3E components
      (../vendor/m3e.js, built from web/m3e), themed below with the TV app's colours. */
@@ -318,11 +318,11 @@
 </style>
 </head>
 <body>
-<script src="../js/intro.js"></script>
+<script src="../js/intro.js?v=2"></script>
 <m3e-theme scheme="dark" color="#3D9BFF" motion="expressive">
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="#/"><img src="../sails.png" alt=""><span>Free<i>Sail</i></span></a>
+    <a class="brand" href="#/"><img src="../sails.png?v=2" alt=""><span>Free<i>Sail</i></span></a>
     <nav id="nav" class="scroll-x" aria-label="Store">
       <span class="ind" aria-hidden="true"></span>
       <a class="ink" href="#/" data-r="home">Home</a>
@@ -331,14 +331,14 @@
       <a class="ink" href="#/mine" data-r="mine">My posts</a>
     </nav>
     <div class="right">
-      <m3e-button class="post-btn" variant="filled" href="../post/" aria-label="Post an app"><m3e-icon slot="icon" name="add" variant="rounded" filled></m3e-icon><span>Post</span></m3e-button>
+      <m3e-button class="post-btn" variant="filled" href="../post/index.html" aria-label="Post an app"><m3e-icon slot="icon" name="add" variant="rounded" filled></m3e-icon><span>Post</span></m3e-button>
       <m3e-button id="signin" variant="tonal" hidden>Sign in</m3e-button>
       <m3e-button id="me" variant="tonal" hidden title="Sign out"></m3e-button>
     </div>
   </div>
 </header>
 <div class="tvnote"><div class="wrap"><p><m3e-icon class="ic" name="tv" variant="rounded" filled></m3e-icon>
-  <span><b>New to FreeSail?</b> In the Downloader app on your TV, enter <b>4644450</b>.</span> <a href="../">How to install</a></p></div></div>
+  <span><b>New to FreeSail?</b> In the Downloader app on your TV, enter <b>4644450</b>.</span> <a href="../index.html">How to install</a></p></div></div>
 
 <main><div class="wrap" id="view" aria-live="polite" aria-busy="true"></div></main>
 
@@ -349,8 +349,8 @@
 
 </m3e-theme>
 
-<script src="../js/ui.js"></script>
-<script src="../js/session.js"></script>
+<script src="../js/ui.js?v=2"></script>
+<script src="../js/session.js?v=2"></script>
 <script>
 "use strict";
 // ---- Backend: the hosted project and its public key (the same as the TV app's).
@@ -706,7 +706,7 @@ function home(n) {
     var week = r[0].filter(function (x) { return x.period_likes > 0; });
     var top = week.length ? week : r[1], timed = !!week.length;
     var fresh = r[2].filter(function (a) { return !a.is_adult; }).sort(function (a, b) { return Date.parse(b.listed_at || 0) - Date.parse(a.listed_at || 0); }).slice(0, 8);
-    if (!top[0]) { put(n, state("⛵", "No apps yet", "Be the first to post one.", [btn("filled", "Post an app", { href: "../post/" })])); return; }
+    if (!top[0]) { put(n, state("⛵", "No apps yet", "Be the first to post one.", [btn("filled", "Post an app", { href: "../post/index.html" })])); return; }
     // The same rows as on the TV: picks leave out the apps already above, and a row needs three apps.
     var rated = topRated(r[2]), above = rated.concat(top.slice(0, 8)).map(function (a) { return a.short_code; });
     var picks = r[3].filter(function (a) { return above.indexOf(a.short_code) < 0; }).slice(0, 8);
@@ -1151,7 +1151,7 @@ function mine(n) {
     return;
   }
   var head = h("div", { class: "head" }, h("div", null, h("h1", { class: "page", text: "My posts" }), h("p", { class: "sub", text: "Apps you posted while signed in as " + FS.user().name + "." })),
-    btn("filled", "Post an app", { href: "../post/", icon: "add" }));
+    btn("filled", "Post an app", { href: "../post/index.html", icon: "add" }));
   put(n, h("div", null, head, skRows(4)));
   var sel = "id,status,kind,review_reasons,rejection_reasons,created_at,app:apps(name,short_code,icon_url,status)";
   rest("/rest/v1/posts?select=" + encodeURIComponent(sel) + "&status=neq.draft&order=created_at.desc&limit=100", null, true).then(function (rows) {
@@ -1164,7 +1164,7 @@ function mine(n) {
           h("div", { class: "why", text: [why, ago(p.created_at)].filter(Boolean).join(" · ") })),
         h("span", { class: "status s-" + st, text: STATUS[st] || st })];
       return st === "live" && a.short_code ? ink(h("a", { class: "post", href: "#/app/" + a.short_code }, inner)) : h("div", { class: "post" }, inner);
-    })) : state("⛵", "Nothing posted yet", "You haven't posted anything from the web yet.", [btn("filled", "Post an app", { href: "../post/" })]);
+    })) : state("⛵", "Nothing posted yet", "You haven't posted anything from the web yet.", [btn("filled", "Post an app", { href: "../post/index.html" })]);
     put(n, h("div", null, head, rows.length ? myStats() : null, rows.length ? h("div", { class: "section" }, h("h2", { text: "Posts" })) : null, body));
   }).catch(function () { put(n, h("div", null, head, failed(route))); });
 }
