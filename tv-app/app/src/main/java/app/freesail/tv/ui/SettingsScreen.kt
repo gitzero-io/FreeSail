@@ -23,9 +23,11 @@ import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.SendToMobile
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Translate
@@ -94,7 +96,7 @@ internal fun updateMessagePresentation(
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
-fun SettingsScreen(onAdult: () -> Unit = {}) {
+fun SettingsScreen(onAdult: () -> Unit = {}, onLinkTv: () -> Unit = {}) {
     val context = LocalContext.current
     val up = Services.updates
     val scope = rememberCoroutineScope()
@@ -289,6 +291,12 @@ fun SettingsScreen(onAdult: () -> Unit = {}) {
                     kind = if (allowed) ButtonKind.Secondary else ButtonKind.Primary,
                     icon = Icons.AutoMirrored.Rounded.OpenInNew,
                 )
+            }
+
+            // ---- Send to my TV (decision 0022)
+            Section(t(R.string.tv_link_title), Icons.Rounded.SendToMobile) {
+                Text(t(R.string.tv_link_text), style = FsType.Body)
+                FsButton(t(R.string.tv_link_open), onLinkTv, Modifier.returnFocusTarget(TV_LINK_OPEN).testTag(TV_LINK_OPEN), icon = Icons.Rounded.Link)
             }
 
             // ---- 18+ apps (not in the Google Play build, which may not have them)

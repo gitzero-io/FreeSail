@@ -92,8 +92,12 @@ fun pairingLink(page: String, token: String): String = page.substringBefore('#')
 fun typeableAddress(page: String): String =
     page.substringBefore('#').substringBefore('?').substringAfter("://").trimEnd('/')
 
-/** "642198" -> "642 198", easier to read across a room. */
-fun spacedCode(code: String): String = if (code.length == 6) code.take(3) + " " + code.drop(3) else code
+/** "642198" -> "642 198" and "12345678" -> "1234 5678", easier to read across a room. */
+fun spacedCode(code: String): String =
+    if (code.length == 6 || code.length == 8) code.take(code.length / 2) + " " + code.drop(code.length / 2) else code
+
+/** The link in the "Send apps to this TV" QR code: the 8 digits, after '#' like [pairingLink]'s token. */
+fun tvLinkLink(page: String, code: String): String = page.substringBefore('#') + "#c=" + code
 
 /**
  * Link to an app's own share page: [page]<code>/?ref=<ref>. That page carries the

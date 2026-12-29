@@ -17,6 +17,7 @@ val localProps = Properties().apply {
 val RELEASE_POST_PAGE = "https://gitzero-io.github.io/FreeSail/post/"
 val RELEASE_SHARE_PAGE = "https://gitzero-io.github.io/FreeSail/a/"
 val RELEASE_NOTE_PAGE = "https://gitzero-io.github.io/FreeSail/note/"
+val RELEASE_LINK_PAGE = "https://gitzero-io.github.io/FreeSail/tv/"
 // Self-update: the version file on the website, and where update APKs may come from.
 // 0.8.4 and older read version.json and offer whatever it lists, even to a TV that can't install it,
 // so that file stays on 0.8.5, the bridge. Newer ones read this file, which says which Android a version is for.
@@ -61,6 +62,7 @@ android {
         buildConfigField("String", "VERSION_URL", "\"${prop("freesail.versionUrl", RELEASE_VERSION_URL)}\"")
         buildConfigField("String", "SHARE_PAGE_URL", "\"${prop("freesail.sharePageUrl", RELEASE_SHARE_PAGE)}\"")
         buildConfigField("String", "NOTE_PAGE_URL", "\"${prop("freesail.notePageUrl", RELEASE_NOTE_PAGE)}\"")
+        buildConfigField("String", "LINK_PAGE_URL", "\"${prop("freesail.linkPageUrl", RELEASE_LINK_PAGE)}\"")
         buildConfigField("String", "UPDATE_APK_PREFIX", "\"${prop("freesail.updateApkPrefix", RELEASE_UPDATE_PREFIX)}\"")
         // Google Play doesn't allow apps that lead to sexual content, so its build has no 18+ section.
         buildConfigField("boolean", "ADULT_SECTION", (!playBuild).toString())
@@ -85,6 +87,7 @@ android {
             buildConfigField("String", "VERSION_URL", "\"$RELEASE_VERSION_URL\"")
             buildConfigField("String", "SHARE_PAGE_URL", "\"$RELEASE_SHARE_PAGE\"")
             buildConfigField("String", "NOTE_PAGE_URL", "\"$RELEASE_NOTE_PAGE\"")
+            buildConfigField("String", "LINK_PAGE_URL", "\"$RELEASE_LINK_PAGE\"")
             buildConfigField("String", "UPDATE_APK_PREFIX", if (playBuild) "\"https://updates.invalid/\"" else "\"$RELEASE_UPDATE_PREFIX\"")
             // R8: removes unused code and resources and shortens names, in the GitHub APK and the
             // Play bundle alike. Keep the mapping file of every release: docs/runbooks/release-mapping.md.

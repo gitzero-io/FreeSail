@@ -361,4 +361,20 @@
     <string name="badge_developer">Développeur vérifié</string>
     <string name="badge_user">Utilisateur vérifié</string>
     <string name="badge_posted_by_user">Publiée par un utilisateur vérifié</string>
+
+    <string name="tv_link_title">Envoyer des applis à cette TV</string>
+    <string name="tv_link_text">Trouvez une appli sur le site de FreeSail depuis votre téléphone ou ordinateur et envoyez-la ici. Cette TV demande toujours avant d\'installer quoi que ce soit.</string>
+    <string name="tv_link_open">Associer un téléphone ou un ordinateur</string>
+    <string name="tv_link_scan">Scannez avec votre téléphone. Sur un ordinateur, allez sur</string>
+    <string name="tv_link_15">Le code est valable 15 minutes, pour un téléphone ou un ordinateur.</string>
+    <string name="tv_link_done">%1$s est associé</string>
+    <string name="tv_link_done_text">Ouvrez une appli sur le site de FreeSail et choisissez Send to my TV.</string>
+    <string name="tv_link_another">En associer un autre</string>
+    <string name="tv_link_list">Associés</string>
+    <string name="tv_link_none">Rien n\'est associé pour l\'instant.</string>
+    <string name="tv_link_remove">Dissocier %1$s</string>
+    <string name="tv_link_failed">Ça n\'a pas marché. Vérifiez la connexion et réessayez.</string>
+    <string name="tv_sent_title">Envoyée à cette TV</string>
+    <string name="tv_sent_adult">Une appli 18+</string>
+    <string name="tv_sent_from">Depuis %1$s</string>
 </resources>

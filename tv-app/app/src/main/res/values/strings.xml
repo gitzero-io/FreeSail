@@ -362,4 +362,21 @@
     <string name="badge_developer">Verified developer</string>
     <string name="badge_user">Verified user</string>
     <string name="badge_posted_by_user">Posted by a verified user</string>
+
+    <!-- Send to my TV (decision 0022). "Send to my TV" itself is the button on the website, which is in English. -->
+    <string name="tv_link_title">Send apps to this TV</string>
+    <string name="tv_link_text">Find an app on the FreeSail website on your phone or computer and send it here. This TV always asks before it installs anything.</string>
+    <string name="tv_link_open">Link a phone or computer</string>
+    <string name="tv_link_scan">Scan with your phone. On a computer, go to</string>
+    <string name="tv_link_15">The code works for 15 minutes, for one phone or computer.</string>
+    <string name="tv_link_done">%1$s is linked</string>
+    <string name="tv_link_done_text">Open an app on the FreeSail website and choose Send to my TV.</string>
+    <string name="tv_link_another">Link another</string>
+    <string name="tv_link_list">Linked</string>
+    <string name="tv_link_none">Nothing is linked yet.</string>
+    <string name="tv_link_remove">Unlink %1$s</string>
+    <string name="tv_link_failed">That didn\'t work. Check the connection and try again.</string>
+    <string name="tv_sent_title">Sent to this TV</string>
+    <string name="tv_sent_adult">An 18+ app</string>
+    <string name="tv_sent_from">From %1$s</string>
 </resources>
