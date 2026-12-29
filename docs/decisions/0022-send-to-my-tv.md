@@ -3,6 +3,10 @@
 **Decided:** 2026-12-29, by the owner: a button on the website that puts an app on their TV.
 Migration: `20261229004000_send_to_tv.sql`.
 
+**Switched off 2026-12-29**, by the owner, for now. The website has no button, and `landing/tv/` says so. The TV app
+hides it from the version after 0.13.0 on (`SEND_TO_TV`). The database part and `js/tv.js` stay, unused. To bring it
+back: set `SEND_TO_TV` to true, restore `store/`, `a/` and `tv/index.html` from commit 6bdb649, and release the TV app first.
+
 ## How it works
 1. **Link once.** On the TV, Settings → Send apps to this TV shows an 8-digit code and a QR code. The browser
    types or scans it on `landing/tv/` and gets a secret token for that one TV (`js/tv.js`, localStorage).
