@@ -281,6 +281,10 @@
     <!-- Ratings and reviews -->
     <string name="ratings_reviews">Ratings and reviews</string>
     <string name="rate_it">Rate it</string>
+    <string name="ask_title">How is %1$s?</string>
+    <string name="ask_text">One press rates it. It helps other people choose.</string>
+    <string name="ask_liked">You like it. How many stars?</string>
+    <string name="ask_page">Rate it with one press</string>
     <string name="rating_one">1 rating</string>
     <string name="ratings_n">%1$s ratings</string>
     <string name="no_ratings">No ratings yet</string>

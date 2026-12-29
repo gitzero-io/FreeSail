@@ -1,6 +1,7 @@
 package app.freesail.tv.ui
 
 import android.graphics.Bitmap
+import android.view.accessibility.AccessibilityManager
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -58,6 +59,7 @@ import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Tag
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -130,6 +132,7 @@ import app.freesail.tv.util.Lang
 import app.freesail.tv.util.LeaderboardModel
 import app.freesail.tv.util.LoadState
 import app.freesail.tv.util.Loader
+import app.freesail.tv.util.RateAsk
 import app.freesail.tv.util.byCategory
 import app.freesail.tv.util.formatCount
 import app.freesail.tv.util.formatLikesLabel
@@ -323,6 +326,7 @@ class HomeVm : ViewModel() {
         viewModelScope.launch {
             if (toggleLike(appId, currentlyLiked)) {
                 controller.applyLikeChange(appId, currentlyLiked)
+                if (!currentlyLiked) Services.ratePrompts.liked(appId)
             }
         }
     }
@@ -416,6 +420,7 @@ fun HomeScreen(
             return@Loaded
         }
 
+        LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { Services.ratePrompts.refresh() }
         HomeContent(
             featured = data.featured,
             rows = data.rows,
@@ -425,6 +430,9 @@ fun HomeScreen(
             onSeeFavorites = onSeeFavorites,
             topRated = data.topRated,
             picks = data.picks,
+            ask = Services.ratePrompts.ask,
+            onRate = Services.ratePrompts::rate,
+            onRateLater = Services.ratePrompts::later,
             weekly = data.weekly,
             onToggleLike = vm::toggleLike,
             onOpenApp = onOpenApp,
@@ -464,10 +472,15 @@ internal fun HomeContent(
     onSeeFavorites: () -> Unit = {},
     topRated: List<AppSummary> = emptyList(),
     picks: List<LeaderRow> = emptyList(),
+    /** The question for a rating, under the banners. */
+    ask: RateAsk? = null,
+    onRate: (Int) -> Unit = {},
+    onRateLater: () -> Unit = {},
     carouselState: CarouselState? = null,
     listState: LazyListState = rememberLazyListState(),
     // The banners don't move by themselves when animations are off; left and right still do.
-    autoScrollDurationMillis: Long = if (FsMotion.reduced) Long.MAX_VALUE else 7_500L,
+    // Nor with an accessibility service on (a button mapper is one): tv-material's Carousel then takes the focus at every change.
+    autoScrollDurationMillis: Long = if (FsMotion.reduced || accessibilityOn()) Long.MAX_VALUE else 7_500L,
 ) {
     val returnFocus = LocalReturnFocus.current
     ReturnFocusFallback(gone = returnFocus.value?.let { k -> k.startsWith(FAVORITE_KEY) && favorites != null && favorites.none { FAVORITE_KEY + it.id == k } } == true)
@@ -498,7 +511,7 @@ internal fun HomeContent(
     var carouselBoxFocused by remember { mutableStateOf(false) }
     var carouselHasFocus by remember { mutableStateOf(false) }
     // The row right under the banners: Up goes back to the banner shown, and Home doesn't scroll for it.
-    var firstRowHasFocus by remember(topRated.isEmpty()) { mutableStateOf(false) }
+    var firstRowHasFocus by remember(topRated.isEmpty(), ask == null) { mutableStateOf(false) }
     val firstRow = Modifier
         .onFocusChanged { firstRowHasFocus = it.hasFocus }
         .focusProperties { up = activeHeroFocus }
@@ -627,6 +640,17 @@ internal fun HomeContent(
                 }
             }
 
+            if (ask != null) {
+                item(key = "rate-ask") {
+                    RateCard(
+                        ask, onRate,
+                        // The card goes away: first the focus moves to the banner above it.
+                        onLater = { runCatching { activeHeroFocus.requestFocus() }; onRateLater() },
+                        modifier = Modifier.padding(horizontal = FsSpacing.ScreenHorizontal).then(firstRow),
+                    )
+                }
+            }
+
             if (topRated.isNotEmpty()) {
                 item(key = "rated-row") {
                     Column(verticalArrangement = Arrangement.spacedBy(12.px)) {
@@ -640,7 +664,7 @@ internal fun HomeContent(
                         }
                         CompositionLocalProvider(LocalBringIntoViewSpec provides defaultSpec) {
                             LazyRow(
-                                modifier = Modifier.focusRestorer().then(firstRow),
+                                modifier = Modifier.focusRestorer().then(if (ask == null) firstRow else Modifier),
                                 contentPadding = PaddingValues(horizontal = FsSpacing.ScreenHorizontal, vertical = 10.px),
                                 horizontalArrangement = Arrangement.spacedBy(18.px),
                             ) {
@@ -678,7 +702,7 @@ internal fun HomeContent(
 
                     CompositionLocalProvider(LocalBringIntoViewSpec provides defaultSpec) {
                         LazyRow(
-                            modifier = Modifier.focusRestorer().then(if (topRated.isEmpty()) firstRow else Modifier),
+                            modifier = Modifier.focusRestorer().then(if (topRated.isEmpty() && ask == null) firstRow else Modifier),
                             contentPadding = PaddingValues(horizontal = FsSpacing.ScreenHorizontal, vertical = 10.px),
                             horizontalArrangement = Arrangement.spacedBy(18.px),
                         ) {
@@ -1790,4 +1814,18 @@ internal fun LeaderPanel(
         }
         f.shortCode?.let { code -> if (sharing) ShareDialog(code, f.name, iconUrl = f.iconUrl, likeCount = f.likeCount, onClose = { sharing = false }) }
     }
+}
+
+/** Whether any accessibility service is on, kept up to date. */
+@Composable
+private fun accessibilityOn(): Boolean {
+    val manager = LocalContext.current.getSystemService(AccessibilityManager::class.java) ?: return false
+    var on by remember { mutableStateOf(manager.isEnabled) }
+    DisposableEffect(manager) {
+        val listener = AccessibilityManager.AccessibilityStateChangeListener { on = it }
+        manager.addAccessibilityStateChangeListener(listener)
+        on = manager.isEnabled
+        onDispose { manager.removeAccessibilityStateChangeListener(listener) }
+    }
+    return on
 }

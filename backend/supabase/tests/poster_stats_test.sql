@@ -35,6 +35,7 @@ select lives_ok($$ select pg_temp.event('ps-a', 'open', 'tv1') from generate_ser
 select lives_ok($$ select pg_temp.event('ps-a', 'open', 'tv2') $$, 'an open from another TV');
 select lives_ok($$ select pg_temp.event('ps-d', 'view', 'tv1'), pg_temp.event('ps-a', 'other', 'tv1'), pg_temp.event('ps-a', 'view') $$,
   'a draft, an unknown kind and a visitor nobody can tell apart are ignored');
+select lives_ok($$ select pg_temp.event('ps-a', k, 'tv1') from unnest(array['ask', 'ask', 'ask_rate', 'ask_later']) k $$, 'the question for a rating (decision 0024)');
 select pg_temp.from_ip('203.0.113.1'), pg_temp.event('ps-a', 'view');
 select pg_temp.event('ps-a', 'view');
 select pg_temp.from_ip('203.0.113.1', 'Other'), pg_temp.event('ps-a', 'view');
@@ -42,6 +43,8 @@ select throws_ok($$ select * from private.app_events $$, '42501', null, 'the rec
 select throws_ok($$ select * from public.my_app_stats(30) $$, '42501', null, 'the numbers need an account');
 reset role;
 select is((select count(*) from private.app_events where kind = 'view' and surface = 'web'), 2::bigint, 'on the web, one per browser and network');
+select results_eq($$ select kind, n from private.app_events where app_id = md5('ps-a')::uuid and kind like 'ask%' order by 1 $$,
+  $$ values ('ask', 1), ('ask_later', 1), ('ask_rate', 1) $$, 'the question counts once a day');
 select is((select count(*) from private.app_events e, private.event_guard g
   where e::text like '%203.0.113%' or g::text like '%203.0.113%'), 0::bigint, 'no address is stored');
 

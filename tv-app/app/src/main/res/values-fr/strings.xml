@@ -280,6 +280,10 @@
     <!-- Ratings and reviews -->
     <string name="ratings_reviews">Notes et avis</string>
     <string name="rate_it">Noter</string>
+    <string name="ask_title">Que vaut %1$s ?</string>
+    <string name="ask_text">Une pression suffit. Cela aide les autres à choisir.</string>
+    <string name="ask_liked">Elle vous plaît. Combien d\'étoiles ?</string>
+    <string name="ask_page">Notez-la en une pression</string>
     <string name="rating_one">1 note</string>
     <string name="ratings_n">%1$s notes</string>
     <string name="no_ratings">Pas encore de notes</string>

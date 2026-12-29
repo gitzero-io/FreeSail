@@ -1,8 +1,12 @@
 package app.freesail.tv.ui
 
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.draw.clip
 import app.freesail.tv.data.RatingCount
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -58,6 +62,7 @@ import app.freesail.tv.R
 import app.freesail.tv.data.Review
 import app.freesail.tv.data.ReviewReportReason
 import app.freesail.tv.util.LoadState
+import app.freesail.tv.util.RateAsk
 import app.freesail.tv.util.ageLabel
 import app.freesail.tv.util.formatCount
 import app.freesail.tv.util.formatRating
@@ -235,9 +240,66 @@ internal fun Breakdown(split: List<RatingCount>, total: Int, modifier: Modifier 
     }
 }
 
+/** This TV's stars on the app page, right under the buttons. The words beside them say what happened, or ask after a like. */
+@Composable
+internal fun HeroStars(m: ReviewsModel, likedNow: Boolean, focus: FocusRequester = remember { FocusRequester() }) {
+    val asking = likedNow && m.stars == 0
+    Row(
+        Modifier.padding(top = 2.px).focusRestorer(focus).focusGroup(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(FsSpacing.Sm),
+    ) {
+        StarPicker(m.stars, focus, sizePx = 44, tag = "hero-star") { m.rate(it, installed = true) }
+        Text(
+            t(if (m.note != ReviewNote.Hint) m.note.text else if (asking) R.string.ask_liked else if (m.stars > 0) R.string.your_rating else R.string.ask_page),
+            style = FsType.Small.copy(
+                fontWeight = FontWeight(600),
+                color = if (m.note.isProblem) FsColors.Warning else if (asking) FsColors.Accent else FsColors.TextNav,
+            ),
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("hero-stars-text"),
+        )
+    }
+}
+
+/** Home's question about an app on this TV (decision 0024). The stars stay for a change of mind until Home is opened again. */
+@Composable
+internal fun RateCard(ask: RateAsk, onRate: (Int) -> Unit, onLater: () -> Unit, modifier: Modifier = Modifier) {
+    val stars = remember { FocusRequester() }
+    Row(
+        modifier.fillMaxWidth().tonalCard(FsShapes.Hero, FsColors.SurfaceContainer).padding(horizontal = 28.px, vertical = 20.px).testTag("rate-card").focusRestorer(stars).focusGroup(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(20.px),
+    ) {
+        AppIcon(ask.app.iconUrl, ask.app.name, 64.px)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.px)) {
+            Text(t(R.string.ask_title, ask.app.name), style = FsType.Heading, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                t(when (ask.note) {
+                    RateAsk.Note.Ask -> R.string.ask_text
+                    RateAsk.Note.Saving -> R.string.rating_saving
+                    RateAsk.Note.Saved -> R.string.rating_saved
+                    RateAsk.Note.Failed -> R.string.save_failed
+                    RateAsk.Note.SlowDown -> R.string.rating_slow_down
+                }),
+                style = FsType.Small.copy(color = if (ask.note == RateAsk.Note.Failed || ask.note == RateAsk.Note.SlowDown) FsColors.Warning else FsColors.TextDim),
+                maxLines = 2, overflow = TextOverflow.Ellipsis,
+            )
+        }
+        StarPicker(ask.stars, stars, sizePx = 56, tag = "ask-star", onRate = onRate)
+        // "Close" is shorter than "Not now": the stars don't move under the one just pressed.
+        var widest by remember { mutableIntStateOf(0) }
+        Box(Modifier.onSizeChanged { widest = maxOf(widest, it.width) }.widthIn(min = with(LocalDensity.current) { widest.toDp() }), Alignment.Center) {
+            FsButton(
+                t(if (ask.stars > 0) R.string.close else R.string.adult_not_now), onLater, Modifier.testTag("ask-later"),
+                kind = ButtonKind.Ghost, compact = true,
+            )
+        }
+    }
+}
+
 /** Five stars to press. They fill up to the focused one, and go back to the saved rating when focus leaves. */
 @Composable
-internal fun StarPicker(stars: Int, focus: FocusRequester, onRate: (Int) -> Unit) {
+internal fun StarPicker(stars: Int, focus: FocusRequester, sizePx: Int = 60, tag: String = "star", onRate: (Int) -> Unit) {
     var focused by remember { mutableIntStateOf(0) }
     val filled = if (focused > 0) focused else stars
     val entry = if (stars > 0) stars else 3 // [focus] is the saved rating, or the middle
@@ -247,11 +309,11 @@ internal fun StarPicker(stars: Int, focus: FocusRequester, onRate: (Int) -> Unit
             TonalSurface(
                 onClick = { onRate(i) },
                 modifier = Modifier
-                    .size(60.px)
+                    .size(sizePx.px)
                     .then(if (i == entry) Modifier.focusRequester(focus) else Modifier)
                     .onFocusChanged { if (it.isFocused) focused = i else if (focused == i) focused = 0 }
                     .semantics { contentDescription = label; selected = stars == i }
-                    .testTag("star-$i"),
+                    .testTag("$tag-$i"),
                 shape = FsShapes.Pill,
                 container = FsColors.SurfaceContainerHigh,
                 focusedContainer = FsColors.SurfaceContainerHighest,
@@ -261,7 +323,7 @@ internal fun StarPicker(stars: Int, focus: FocusRequester, onRate: (Int) -> Unit
                     if (i <= filled) Icons.Rounded.Star else Icons.Rounded.StarBorder,
                     contentDescription = null,
                     tint = if (i <= filled) FsColors.Star else FsColors.TextDim,
-                    modifier = Modifier.align(Alignment.Center).size(34.px),
+                    modifier = Modifier.align(Alignment.Center).size((sizePx * 57 / 100).px),
                 )
             }
         }

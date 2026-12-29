@@ -145,7 +145,8 @@ class FreeSailApi(context: Context) : app.freesail.tv.data.repo.CatalogSource, a
     }
 
     /**
-     * Counts a page view or an opening of an app for its poster (record_app_event, decision 0016).
+     * Counts a page view or an opening of an app for its poster (record_app_event, decision 0016),
+     * or the question for a rating (0024).
      * Not signed in: [eventVisitor] differs for every app and day, so the counts can't be joined
      * into what this TV looks at. The TV's own posts aren't counted. Failures are ignored.
      */
@@ -463,7 +464,11 @@ class FreeSailApi(context: Context) : app.freesail.tv.data.repo.CatalogSource, a
 }
 
 /** What [FreeSailApi.recordEvent] counts. */
-enum class AppEvent(val api: String) { View("view"), Open("open") }
+enum class AppEvent(val api: String) {
+    View("view"), Open("open"),
+    /** Home asked for a rating, and what came of it (decision 0024). */
+    Ask("ask"), AskRated("ask_rate"), AskLater("ask_later"),
+}
 
 /** This TV's code for one app on one day. [secret] never leaves the TV, so codes can't be matched to each other. */
 fun eventVisitor(secret: String, appId: String, day: String): String {

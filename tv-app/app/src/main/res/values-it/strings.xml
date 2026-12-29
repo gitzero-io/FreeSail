@@ -280,6 +280,10 @@
     <!-- Ratings and reviews -->
     <string name="ratings_reviews">Valutazioni e recensioni</string>
     <string name="rate_it">Valuta</string>
+    <string name="ask_title">Com\'è %1$s?</string>
+    <string name="ask_text">Basta premere una volta. Aiuta gli altri a scegliere.</string>
+    <string name="ask_liked">Ti piace. Quante stelle?</string>
+    <string name="ask_page">Valutala con un tocco</string>
     <string name="rating_one">1 valutazione</string>
     <string name="ratings_n">%1$s valutazioni</string>
     <string name="no_ratings">Ancora nessuna valutazione</string>

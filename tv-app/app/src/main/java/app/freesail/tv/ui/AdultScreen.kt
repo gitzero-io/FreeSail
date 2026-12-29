@@ -68,9 +68,9 @@ import kotlinx.coroutines.withContext
 /** The button in Settings that opens the section, for returning focus to it. */
 internal const val ADULT_OPEN = "adult-open"
 
-/** [AdultLock]'s values, in a preferences file of their own. */
-class PrefsLockStore(context: Context) : LockStore {
-    private val prefs = context.getSharedPreferences("adult", Context.MODE_PRIVATE)
+/** [AdultLock]'s values (and [app.freesail.tv.util.RatePrompts]'), each in a preferences [file] of their own. */
+class PrefsLockStore(context: Context, file: String = "adult") : LockStore {
+    private val prefs = context.getSharedPreferences(file, Context.MODE_PRIVATE)
     override fun read(key: String): String? = prefs.getString(key, null)
     // commit, not apply: a wrong try must be on disk before the next one.
     override fun write(values: Map<String, String?>) {
