@@ -221,6 +221,10 @@
   .unsigned { display:inline-block; padding:1px 8px; border-radius:999px; font-size:12.5px; font-weight:600; background:var(--fs-warning-container); color:var(--fs-warning); }
   .sys { display:inline-flex; gap:6px; color:var(--fs-text-2); } .sys .ic { --m3e-icon-size:16px; }
   .card .sys { margin-top:6px; } .apphero .sys { margin-top:14px; gap:8px 16px; flex-wrap:wrap; font-size:14px; } .apphero .sys span { display:inline-flex; align-items:center; gap:6px; }
+  .chips.subcats, .chips.facts { margin-top:0; }
+  .fact { flex:none; font:500 14px/1 var(--font-body); height:36px; padding:0 14px; border-radius:var(--r-full); border:1px solid var(--fs-outline, #39414D); background:none; color:var(--fs-text-2); cursor:pointer; }
+  .fact:hover { color:var(--fs-text); } .fact[aria-pressed=true] { background:var(--fs-primary-container); border-color:transparent; color:var(--fs-on-primary-container); } .fact[aria-pressed=true]::before { content:"✓  "; }
+  .fact:focus-visible { outline:3px solid var(--fs-primary); outline-offset:2px; }
   .chips.systems { margin-bottom:0; } .chips.systems + .chips { margin-top:12px; }
   .code { display:inline-flex; align-items:center; gap:12px; margin:8px 0 4px -10px; padding:4px 10px; border:0; border-radius:var(--r-md); background:transparent;
           font:700 46px/1.1 var(--font-display); letter-spacing:.06em; font-variant-numeric:tabular-nums; color:var(--fs-text);
@@ -369,28 +373,36 @@ var KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6
 API = API.replace(/\/$/, "");
 FS.init(API, KEY);
 
-// Same categories as the TV app (tv-app/.../util/Categories.kt): each gathers
-// tags that mean the same thing, compared without case, spaces or dashes.
+// The groups the TV app has too, and the categories in them (private.categories, decision 0023): name, key, icon, categories.
 var CATS = [
-  ["Video & players", ["media", "video", "player", "players", "movies", "media center"], "movie"],
-  ["Music & audio", ["music", "audio", "radio", "podcasts"], "music"],
-  ["Games", ["games", "game", "emulator", "emulators", "remote play", "retro"], "game"],
-  ["Live TV & sports", ["live tv", "sports", "news"], "livetv"],
-  ["Browsers", ["browser", "browsers", "web"], "globe"],
-  ["VPN & network", ["vpn", "network", "networking", "remote access"], "shield"],
-  ["Launchers & keyboards", ["launcher", "launchers", "keyboard", "home screen"], "home"],
-  ["Tools & utilities", ["tools", "tool", "utilities", "utility", "files"], "tools"],
-  ["Kids", ["kids", "children", "family"], "kids"]
+  ["Video & players", "video", "movie", [["Streaming", "streaming"], ["Players", "players"], ["Media servers", "servers"], ["Photos", "photos"]]],
+  ["Music & audio", "music", "music"],
+  ["Games", "games", "game"],
+  ["Live TV & sports", "live_tv", "livetv"],
+  ["Browsers", "browsers", "globe"],
+  ["VPN & network", "network", "shield"],
+  ["Launchers & keyboards", "launchers", "home"],
+  ["Tools & utilities", "tools", "tools", [["Files", "files"], ["Privacy & passwords", "privacy"], ["Smart home", "smart_home"], ["Screensavers", "screensavers"],
+    ["App stores", "app_stores"], ["Everyday apps", "everyday"], ["Other tools", "utilities"]]],
+  ["Kids", "kids", "kids"]
 ];
+// The group a category is in, and a category's name. Older links have the group's name instead of its key.
+function groupOf(key) { return CATS.filter(function (c) { return c[1] === key || c[0] === key || (c[3] || []).some(function (x) { return x[1] === key; }); })[0]; }
+function catName(key) { var g = groupOf(key), x = g && (g[3] || []).filter(function (c) { return c[1] === key; })[0]; return x ? x[0] : g ? g[0] : key; }
+// What was checked about an app. What nobody knows is null, and no filter claims it.
+var FACTS = [
+  ["tv", "Made for TV", function (a) { return a.tv_ready === true; }],
+  ["open", "Open source", function (a) { return a.open_source === true; }],
+  ["free", "Completely free", function (a) { return a.price === "free"; }],
+  ["noaccount", "No account needed", function (a) { return a.needs_account === false; }]
+];
+var PRICES = { free: "Free", extras: "Free, with paid extras", paid: "Paid" };
 function tagKey(t) { return String(t).toLowerCase().replace(/[^a-z0-9]/g, ""); }
 // Its own filter on the Apps page, not one of the categories: Home shows those.
 var ADULT = "18+";
-function inCat(a, label) {
-  if (label === ADULT) return !!a.is_adult;
-  var c = CATS.filter(function (x) { return x[0] === label; })[0]; if (!c) return false;
-  if (a.is_adult && label === "Kids") return false;
-  var keys = c[1].map(tagKey);
-  return (a.tags || []).some(function (t) { return keys.indexOf(tagKey(t)) >= 0; });
+function inCat(a, key) {
+  if (key === ADULT) return !!a.is_adult;
+  return (a.category === key || a.category_group === key) && !(a.is_adult && key === "kids");
 }
 var DOWNLOADER = "4644450";
 // Every system a project can be for (decision 0019), in the database's order: name, icon.
@@ -601,31 +613,14 @@ function search(apps, q) {
     return ids.map(function (id) { return byId[id]; }).filter(Boolean).concat(plainSearch(apps, q).filter(function (a) { return ids.indexOf(a.id) < 0; }));
   });
 }
-// When an app last got a new version isn't in the full list: ask for it in that order, page by page.
-var updatedOrder = null;
-function loadUpdated() {
-  function page(cursor, ids) {
-    return searchPage({ p_sort: "updated", p_cursor: cursor }).then(function (r) {
-      ids = ids.concat(r.map(function (x) { return x.id; }));
-      return r.length === 60 ? page(r[59].cursor, ids) : ids;
-    });
-  }
-  if (!updatedOrder) updatedOrder = page(null, []).catch(function (e) { updatedOrder = null; throw e; });
-  return updatedOrder;
-}
 function sorted(list, sort) {
   function by(f) { return Promise.resolve(list.slice().sort(f)); }
   function name(a, b) { return a.name.localeCompare(b.name); }
-  function newest(a, b) { return Date.parse(b.listed_at || 0) - Date.parse(a.listed_at || 0) || name(a, b); }
   if (sort === "popular") return by(function (a, b) { return b.like_count - a.like_count || name(a, b); });
-  if (sort === "new") return by(newest);
+  if (sort === "new") return by(function (a, b) { return Date.parse(b.listed_at || 0) - Date.parse(a.listed_at || 0) || name(a, b); });
   if (sort === "rated") return by(byRating);
   if (sort === "name") return by(name);
-  if (sort === "updated") return loadUpdated().then(function (ids) {
-    var at = {}; ids.forEach(function (id, i) { at[id] = i; });
-    function place(a) { return a.id in at ? at[a.id] : ids.length; }
-    return by(function (a, b) { return place(a) - place(b) || newest(a, b); });
-  });
+  if (sort === "updated") return by(function (a, b) { return Date.parse(b.updated_at || 0) - Date.parse(a.updated_at || 0) || name(a, b); });
   return Promise.resolve(list);
 }
 
@@ -773,7 +768,7 @@ function home(n) {
       var full = r[2].filter(function (a) { return a.short_code === x.short_code; })[0];
       return Object.assign({}, x, { description: full && full.description });
     });
-    var cats = CATS.map(function (c) { return [c, r[2].filter(function (a) { return inCat(a, c[0]); }).length]; }).filter(function (c) { return c[1]; });
+    var cats = CATS.map(function (c) { return [c, r[2].filter(function (a) { return inCat(a, c[1]); }).length]; }).filter(function (c) { return c[1]; });
     put(n, h("div", null, h("h1", { class: "sr", text: "FreeSail store" }),
       carousel(featured, timed),
       rated.length ? [section("star", "Top rated"), grid(rated)] : null,
@@ -782,7 +777,7 @@ function home(n) {
       picks.length >= 3 ? [section("verified", "Community picks"), grid(picks)] : null,
       section("category", "Categories"),
       h("div", { class: "cats" }, cats.map(function (c) {
-        return ink(h("a", { class: "cat", href: "#/browse?" + new URLSearchParams({ cat: c[0][0] }) }, h("span", { class: "round" }, ic(c[0][2])),
+        return ink(h("a", { class: "cat", href: "#/browse?" + new URLSearchParams({ cat: c[0][1] }) }, h("span", { class: "round" }, ic(c[0][2])),
           h("div", null, h("b", { text: c[0][0] }), h("span", { class: "n", text: c[1] === 1 ? "1 app" : c[1] + " apps" })))); })),
       section("clock", "Just added", "#/browse?sort=new", "All " + r[2].length + " apps"),
       grid(fresh)));
@@ -836,24 +831,40 @@ function leaderboard(n, period) {
 function browse(n, params) {
   var q = params.get("q") || "", tag = params.get("tag") || "", cat = params.get("cat") || "", os = params.get("os") || "", sort = params.get("sort") || "";
   if (!SYSTEMS[os]) os = "";
+  if (cat && cat !== ADULT) { var g0 = groupOf(cat); cat = !g0 ? "" : g0[0] === cat ? g0[1] : cat; }
+  var facts = (params.get("is") || "").split(",").filter(function (f) { return FACTS.some(function (x) { return x[0] === f; }); });
   if (!SORTS.some(function (s) { return s[0] === sort; })) sort = "";
   // Unless chosen: the best match for a search, otherwise the most popular.
   function order() { return sort && (sort !== "match" || q) ? sort : q ? "match" : "popular"; }
-  function link() { return "#/browse?" + new URLSearchParams(Object.assign(q ? { q: q } : {}, tag ? { tag: tag } : {}, cat ? { cat: cat } : {}, os ? { os: os } : {}, sort ? { sort: sort } : {})); }
+  function link() { return "#/browse?" + new URLSearchParams(Object.assign(q ? { q: q } : {}, tag ? { tag: tag } : {}, cat ? { cat: cat } : {}, os ? { os: os } : {}, facts.length ? { is: facts.join() } : {}, sort ? { sort: sort } : {})); }
   function onOs(a) { return !os || (a.platforms || []).indexOf(os) >= 0; }
   var input = h("input", { slot: "input", type: "search", placeholder: "Search apps", value: q, "aria-label": "Search apps", autocomplete: "off" });
   var bar = h("m3e-search-bar", { clearable: "" }, ic("search", "leading"), input);
   bar.addEventListener("clear", function () { input.value = ""; input.oninput(); });
-  var chips = h("m3e-filter-chip-set", { class: "chips", "hide-selection-indicator": "", "aria-label": "Category", onchange: function () {
-      var on = Array.prototype.filter.call(chips.children, function (c) { return c.selected; })[0];
-      cat = on ? on.value : ""; tag = ""; go(); } }, [["", null, "apps"]].concat(CATS, [[ADULT]]).map(function (c) {
-    var t = c[0], label = h("span", { text: t || "All" });
-    if (t) loadAll().then(function (apps) {
-      var many = apps.filter(function (a) { return onOs(a) && inCat(a, t); }).length;
-      label.textContent = t + " · " + many; chip.hidden = !many && t !== cat;
+  function isAll(a) { return facts.every(function (f) { return FACTS.filter(function (x) { return x[0] === f; })[0][2](a); }); }
+  // A chip with how many apps there are, on this system. An empty one hides, unless it's the chosen one.
+  function catChip(name, key, icon, on, plain) {
+    var label = h("span", { text: name });
+    var chip = h("m3e-filter-chip", { value: key, selected: on ? "" : null }, icon ? ic(icon, "icon") : null, label);
+    if (!plain) loadAll().then(function (apps) {
+      var many = apps.filter(function (a) { return onOs(a) && inCat(a, key); }).length;
+      label.textContent = name + " · " + many; chip.hidden = !many && !on;
     }).catch(function () {});
-    var chip = h("m3e-filter-chip", { value: t, selected: t === cat && (!!t || !tag) ? "" : null }, c[2] ? ic(c[2], "icon") : null, label);
     return chip;
+  }
+  function chosen(set) { var on = Array.prototype.filter.call(set.children, function (c) { return c.selected; })[0]; return on ? on.value : ""; }
+  var group = cat && cat !== ADULT ? groupOf(cat) : null;
+  var chips = h("m3e-filter-chip-set", { class: "chips", "hide-selection-indicator": "", "aria-label": "Category", onchange: function () { cat = chosen(chips); tag = ""; go(); } },
+    catChip("All", "", "apps", !cat && !tag, true),
+    CATS.map(function (c) { return catChip(c[0], c[1], c[2], c === group); }), catChip(ADULT, ADULT, null, cat === ADULT));
+  // The categories inside the chosen group.
+  var sub = group && group[3] ? h("m3e-filter-chip-set", { class: "chips subcats", "hide-selection-indicator": "", "aria-label": "Kind of " + group[0], onchange: function () { cat = chosen(sub) || group[1]; go(); } },
+    catChip("All", group[1], null, cat === group[1], true), group[3].map(function (c) { return catChip(c[0], c[1], null, cat === c[1]); })) : null;
+  var only = h("div", { class: "chips facts", role: "group", "aria-label": "Only show" }, FACTS.map(function (f) {
+    var b = h("button", { class: "fact", type: "button", "aria-pressed": facts.indexOf(f[0]) >= 0 ? "true" : "false", text: f[1], onclick: function () {
+      var i = facts.indexOf(f[0]); if (i >= 0) facts.splice(i, 1); else facts.push(f[0]);
+      b.setAttribute("aria-pressed", i < 0 ? "true" : "false"); history.replaceState(null, "", link()); draw(); } });
+    return b;
   }));
   // Which system, your own first. Only shown once there is something for more than one.
   var osChips = h("m3e-filter-chip-set", { class: "chips systems", hidden: os ? null : "", "hide-selection-indicator": "", "aria-label": "System", onchange: function () {
@@ -883,23 +894,23 @@ function browse(n, params) {
     loadAll().then(function (apps) { return search(apps, q); }).then(function (hits) {
       return sorted(hits.filter(function (a) {
         if (tag && (a.tags || []).map(tagKey).indexOf(tagKey(tag)) < 0) return false;
-        return (!cat || inCat(a, cat)) && onOs(a);
+        return (!cat || inCat(a, cat)) && onOs(a) && isAll(a);
       }), order());
     }).then(function (list) {
       if (mine !== turn) return;   // something newer was typed or chosen meanwhile
       results.removeAttribute("aria-busy");
       results.textContent = "";
       counter.textContent = !list.length ? "" : list.length === 1 ? "1 app" : list.length + " apps";
-      var filtered = q || tag || cat || os;
+      var filtered = q || tag || cat || os || facts.length;
       // On phones the filters are one scrolling row: bring the chosen one into it.
       var on = cat && chips.querySelector("[selected]");
       if (on) chips.scrollLeft += on.getBoundingClientRect().left - chips.getBoundingClientRect().left - 16;
-      results.appendChild(list.length ? grid(list) : state("⌕", "No apps match", (q ? "Nothing for “" + q + "”" : "Nothing") + (tag ? " tagged " + tag : "") + (cat ? " in " + cat : "") + (os ? " for " + SYSTEMS[os][0] : "") + ".",
-        filtered ? [btn("tonal", "Clear search", { href: "#/browse" })] : null));
+      results.appendChild(list.length ? grid(list) : state("⌕", "No apps match", (q ? "Nothing for “" + q + "”" : "Nothing") + (tag ? " tagged " + tag : "") + (cat ? " in " + (cat === ADULT ? cat : catName(cat)) : "") + (os ? " for " + SYSTEMS[os][0] : "") + (facts.length ? " with these filters" : "") + ".",
+        filtered ? [btn("tonal", "Show all apps", { href: "#/browse" })] : null));
     }).catch(function () { if (mine !== turn) return; results.removeAttribute("aria-busy"); results.textContent = ""; counter.textContent = ""; results.appendChild(failed(draw)); });
   }
   put(n, h("div", null, h("h1", { class: "page" }, ic("apps"), "Apps"), h("p", { class: "sub", text: "Every app on FreeSail. Search by name, developer or code." }),
-    h("div", { class: "search" }, bar), osChips, chips, h("div", { class: "listhead" }, counter, h("label", { class: "sort" }, h("span", { "aria-hidden": "true", text: "Sort" }), picker)), results));
+    h("div", { class: "search" }, bar), osChips, chips, sub, only, h("div", { class: "listhead" }, counter, h("label", { class: "sort" }, h("span", { "aria-hidden": "true", text: "Sort" }), picker)), results));
   draw();
   if (!matchMedia("(pointer:coarse)").matches) input.focus();
 }
@@ -975,6 +986,10 @@ function appPage(n, code) {
             v.min_sdk ? [h("dt", { text: "Requires" }), h("dd", { text: "Android " + (ANDROID[v.min_sdk] || "API " + v.min_sdk) + " or newer" })] : null,
             v.file_size ? [h("dt", { text: "Size" }), h("dd", { text: mb(v.file_size) })] : null,
             newest.created_at ? [h("dt", { text: "Updated" }), h("dd", { text: ago(newest.created_at) })] : null,
+            a.category ? [h("dt", { text: "Category" }), h("dd", null, h("a", { href: "#/browse?" + new URLSearchParams({ cat: a.category }), text: catName(a.category) }))] : null,
+            PRICES[a.price] ? [h("dt", { text: "Price" }), h("dd", { text: PRICES[a.price] })] : null,
+            a.open_source ? [h("dt", { text: "Code" }), h("dd", { text: "Open source" })] : null,
+            a.needs_account != null ? [h("dt", { text: "Account" }), h("dd", { text: a.needs_account ? "Needs an account or your own server" : "Not needed" })] : null,
             release ? [h("dt", { text: "Website" }), h("dd", null, h("a", { href: "https://" + release.page, target: "_blank", rel: "noopener", text: release.page }))] : null,
             a.package_name ? [h("dt", { text: "Package" }), h("dd", { text: a.package_name })] : null,
             v.cert_sha256 ? [h("dt", { text: "Signature" }), h("dd", { text: v.cert_sha256.slice(0, 16).toUpperCase().match(/.{4}/g).join(" ") + "…" })] : null),
@@ -1234,7 +1249,7 @@ function mine(n) {
   }).catch(function () { put(n, h("div", null, head, failed(route))); });
 }
 
-// ---- Router: #/  #/top/<period>  #/browse?q=&tag=&cat=&os=&sort=  #/app/<code>  #/mine
+// ---- Router: #/  #/top/<period>  #/browse?q=&tag=&cat=&os=&is=&sort=  #/app/<code>  #/mine
 function route() {
   var n = ++seq;
   var hash = location.hash.replace(/^#\/?/, "");
