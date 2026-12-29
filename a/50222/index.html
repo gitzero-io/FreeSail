@@ -14,19 +14,19 @@
 <meta property="og:url" content="https://gitzero-io.github.io/FreeSail/a/50222/">
 <meta property="og:title" content="Monet Launcher on FreeSail">
 <meta property="og:description" content="Monet is an Android TV launcher with dynamic colors. The whole home screen is themed from your wallpaper and recolors automatically when you change it. ♥ 2 favorites · ★ 5.0 (1). Install it on your Android TV or Google TV with code 50222.">
-<meta property="og:image" content="https://gitzero-io.github.io/FreeSail/a/50222/card.jpg?v=346679cdf8">
+<meta property="og:image" content="https://gitzero-io.github.io/FreeSail/a/50222/card.jpg?v=2d85a0cb3f">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Monet Launcher on FreeSail">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Monet Launcher on FreeSail">
 <meta name="twitter:description" content="Monet is an Android TV launcher with dynamic colors. The whole home screen is themed from your wallpaper and recolors automatically when you change it. ♥ 2 favorites · ★ 5.0 (1). Install it on your Android TV or Google TV with code 50222.">
-<meta name="twitter:image" content="https://gitzero-io.github.io/FreeSail/a/50222/card.jpg?v=346679cdf8">
+<meta name="twitter:image" content="https://gitzero-io.github.io/FreeSail/a/50222/card.jpg?v=2d85a0cb3f">
 <base href="../">
 <!-- /share-meta -->
 <!-- Each live app also has a copy of this page at a/<code>/ with its own preview
      tags and card (scripts/share/build.mjs, run on gh-pages). -->
-<link rel="stylesheet" href="../css/fs.css">
+<link rel="stylesheet" href="../css/fs.css?v=2">
 <style>
   /* Page layout. Tokens, buttons, fields, chips, states and motion: ../css/fs.css */
   main { max-width:560px; margin:0 auto; padding:14px 20px calc(32px + env(safe-area-inset-bottom)); }
@@ -58,7 +58,7 @@
 </head>
 <body>
 <main>
-  <header><a class="brand" href="../"><img src="../sails.png" alt=""><b>Free<i>Sail</i></b></a></header>
+  <header><a class="brand" href="../"><img src="../sails.png?v=2" alt=""><b>Free<i>Sail</i></b></a></header>
 
   <div id="busy" class="busy" role="status" aria-label="Loading"><div class="spinner"></div></div>
 
@@ -150,7 +150,7 @@ function render(a) {
   document.title = a.name + " · FreeSail";
   var cover = img(a.cover_url);
   if (cover) { $("cover").src = cover; $("cover").hidden = false; }
-  $("icon").src = img(a.icon_url) || "../sails.png";
+  $("icon").src = img(a.icon_url) || "../sails.png?v=2";
   $("name").textContent = a.name;
   $("dev").textContent = a.developer_name ? "By " + a.developer_name : "";
   $("likes").textContent = "♥ " + count(a.like_count || 0) + (a.like_count === 1 ? " favorite" : " favorites");

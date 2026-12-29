@@ -6,27 +6,27 @@
 <meta name="referrer" content="no-referrer">
 <!-- share-meta -->
 <title>Nuvio Android TV on FreeSail</title>
-<meta name="description" content="A free, open-source media app for your phone, your desktop, and the TV you already own. ♥ 16 favorites · ★ 5.0 (2). Install it on your Android TV or Google TV with code 11694.">
+<meta name="description" content="A free, open-source media app for your phone, your desktop, and the TV you already own. ♥ 17 favorites · ★ 5.0 (2). Install it on your Android TV or Google TV with code 11694.">
 <link rel="canonical" href="https://gitzero-io.github.io/FreeSail/a/11694/">
 <meta name="theme-color" content="#3D9BFF">
 <meta property="og:site_name" content="FreeSail">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://gitzero-io.github.io/FreeSail/a/11694/">
 <meta property="og:title" content="Nuvio Android TV on FreeSail">
-<meta property="og:description" content="A free, open-source media app for your phone, your desktop, and the TV you already own. ♥ 16 favorites · ★ 5.0 (2). Install it on your Android TV or Google TV with code 11694.">
-<meta property="og:image" content="https://gitzero-io.github.io/FreeSail/a/11694/card.jpg?v=1724eae487">
+<meta property="og:description" content="A free, open-source media app for your phone, your desktop, and the TV you already own. ♥ 17 favorites · ★ 5.0 (2). Install it on your Android TV or Google TV with code 11694.">
+<meta property="og:image" content="https://gitzero-io.github.io/FreeSail/a/11694/card.jpg?v=059570ee2c">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Nuvio Android TV on FreeSail">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Nuvio Android TV on FreeSail">
-<meta name="twitter:description" content="A free, open-source media app for your phone, your desktop, and the TV you already own. ♥ 16 favorites · ★ 5.0 (2). Install it on your Android TV or Google TV with code 11694.">
-<meta name="twitter:image" content="https://gitzero-io.github.io/FreeSail/a/11694/card.jpg?v=1724eae487">
+<meta name="twitter:description" content="A free, open-source media app for your phone, your desktop, and the TV you already own. ♥ 17 favorites · ★ 5.0 (2). Install it on your Android TV or Google TV with code 11694.">
+<meta name="twitter:image" content="https://gitzero-io.github.io/FreeSail/a/11694/card.jpg?v=059570ee2c">
 <base href="../">
 <!-- /share-meta -->
 <!-- Each live app also has a copy of this page at a/<code>/ with its own preview
      tags and card (scripts/share/build.mjs, run on gh-pages). -->
-<link rel="stylesheet" href="../css/fs.css">
+<link rel="stylesheet" href="../css/fs.css?v=2">
 <style>
   /* Page layout. Tokens, buttons, fields, chips, states and motion: ../css/fs.css */
   main { max-width:560px; margin:0 auto; padding:14px 20px calc(32px + env(safe-area-inset-bottom)); }
@@ -58,7 +58,7 @@
 </head>
 <body>
 <main>
-  <header><a class="brand" href="../"><img src="../sails.png" alt=""><b>Free<i>Sail</i></b></a></header>
+  <header><a class="brand" href="../"><img src="../sails.png?v=2" alt=""><b>Free<i>Sail</i></b></a></header>
 
   <div id="busy" class="busy" role="status" aria-label="Loading"><div class="spinner"></div></div>
 
@@ -150,7 +150,7 @@ function render(a) {
   document.title = a.name + " · FreeSail";
   var cover = img(a.cover_url);
   if (cover) { $("cover").src = cover; $("cover").hidden = false; }
-  $("icon").src = img(a.icon_url) || "../sails.png";
+  $("icon").src = img(a.icon_url) || "../sails.png?v=2";
   $("name").textContent = a.name;
   $("dev").textContent = a.developer_name ? "By " + a.developer_name : "";
   $("likes").textContent = "♥ " + count(a.like_count || 0) + (a.like_count === 1 ? " favorite" : " favorites");
