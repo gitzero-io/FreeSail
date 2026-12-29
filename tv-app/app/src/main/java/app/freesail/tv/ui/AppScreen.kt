@@ -176,6 +176,7 @@ class AppVm(app: Application) : AndroidViewModel(app) {
     }
     /** Ratings and reviews; this TV's own rating moves the page's average at once. */
     val reviews: ReviewsModel = ReviewsModel(viewModelScope, { appId!! }, Services.catalog, Services.account) { old, new ->
+        if (new != null) appId?.let(Services.ratePrompts::rated)
         page.update { d -> ratingAfter(d.ratingAvg, d.ratingCount, old, new).let { d.copy(ratingAvg = it.avg, ratingCount = it.count) } }
     }
     val detail: AppDetail? get() = page.value
@@ -186,7 +187,11 @@ class AppVm(app: Application) : AndroidViewModel(app) {
     /** Whether the poster is signed in, or confirmed as the app's developer. */
     var badge by mutableStateOf<PosterBadge?>(null); private set
     var liked by mutableStateOf(false); private set
+    /** Just liked: the stars ask for a rating too (decision 0024). */
+    var likedNow by mutableStateOf(false); private set
     var state by mutableStateOf<InstallState>(InstallState.NotInstalled); private set
+    /** Installed here, from the same publisher: this TV may rate it. */
+    val onThisTv: Boolean get() = state == InstallState.UpToDate || state == InstallState.UpdateAvailable
     /** This TV's copy, when it's installed. */
     var installed by mutableStateOf<InstalledInfo?>(null); private set
     /** The download and install run in [Services.installs], so they carry on after Back; this page just shows them. */
@@ -230,6 +235,7 @@ class AppVm(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             runCatching { Services.account.setLiked(d.id, !liked) }.onSuccess {
                 liked = !liked
+                likedNow = liked
                 val change = if (liked) 1 else -1
                 page.update { it.copy(likeCount = it.likeCount + change) }
             }.onFailure(::likeFailed)
@@ -305,8 +311,7 @@ private fun AppPage(vm: AppVm, d: AppDetail, primaryFocus: FocusRequester, autoI
         if (shots.isNotEmpty()) add { ScreenshotsPage(shots, Modifier.fillMaxSize().padding(bottom = FsSpacing.ScreenBottom)) }
         // 18+ apps have no ratings, likes or sharing: those are public or tied to this TV's account.
         if (!d.isAdult) add {
-            val installed = vm.state == InstallState.UpToDate || vm.state == InstallState.UpdateAvailable
-            ReviewsSection(vm.reviews, d.name, d.ratingAvg, d.ratingCount, canReview = installed, rateFocus, Modifier.fillMaxSize().padding(bottom = FsSpacing.ScreenBottom))
+            ReviewsSection(vm.reviews, d.name, d.ratingAvg, d.ratingCount, canReview = vm.onThisTv, rateFocus, Modifier.fillMaxSize().padding(bottom = FsSpacing.ScreenBottom))
         }
         add { AboutPage(d, vm.notes, Modifier.fillMaxSize().padding(bottom = FsSpacing.ScreenBottom)) }
     })
@@ -448,7 +453,8 @@ private fun Hero(vm: AppVm, d: AppDetail, focus: FocusRequester, onBack: () -> U
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(FsSpacing.Sm),
                 ) {
-                    if (!d.isAdult) RatingButton(d.ratingAvg, d.ratingCount, onReviews)
+                    // Installed: the stars themselves are under the buttons, so no "Rate it" that leads to others.
+                    if (!d.isAdult && (d.ratingAvg != null || !vm.onThisTv)) RatingButton(d.ratingAvg, d.ratingCount, onReviews)
                     if (developerName.isNotEmpty()) {
                         Text(
                             t(R.string.by_developer, developerName),
@@ -516,6 +522,7 @@ private fun Hero(vm: AppVm, d: AppDetail, focus: FocusRequester, onBack: () -> U
                 FsButton(t(R.string.report), { reporting = true }, Modifier.focusRequester(reportFocus).testTag("report-app"), kind = ButtonKind.Ghost, icon = Icons.Rounded.Flag)
                 if (reporting) ReportAppDialog(d.name, vm::reportApp, onClose = { reporting = false })
                 if (vm.state == InstallState.NotInstalled && !d.isAdult) Box(Modifier.padding(start = FsSpacing.Xs)) { CodeText(d.shortCode) }
+                if (vm.onThisTv && !d.isAdult) HeroStars(vm.reviews, vm.likedNow)
             }
             // Under the buttons (the hero grows to fit): some messages, like a changed file's,
             // take two or three lines.

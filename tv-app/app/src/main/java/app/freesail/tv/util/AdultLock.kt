@@ -8,7 +8,7 @@ import java.security.SecureRandom
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.PBEKeySpec
 
-/** Where [AdultLock] keeps its few values (SharedPreferences; a map in tests). Null removes a value. */
+/** Where [AdultLock] and [RatePrompts] keep their few values (SharedPreferences; a map in tests). Null removes a value. */
 interface LockStore {
     fun read(key: String): String?
     fun write(values: Map<String, String?>)

@@ -32,6 +32,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -107,10 +108,14 @@ import app.freesail.tv.util.AdultLock
 import app.freesail.tv.util.BackAction
 import app.freesail.tv.util.backAction
 import app.freesail.tv.util.Category
+import app.freesail.tv.util.RateCandidate
+import app.freesail.tv.util.RatePrompts
 import app.freesail.tv.util.Lang
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -129,6 +134,8 @@ object Services {
     lateinit var tvLinks: TvLinks
     /** The lock on the 18+ section. */
     lateinit var adult: AdultLock
+    /** The question for a rating on Home. */
+    lateinit var ratePrompts: RatePrompts
     /** App installs and their results, for the whole process. */
     lateinit var installs: InstallCoordinator
     private lateinit var app: Application
@@ -168,6 +175,19 @@ class FreeSailApplication : Application() {
             readOne = { pkg -> Installed.info(this, pkg) },
         ).also { it.refresh() }
         PackageChanges.watch(this) { Services.installed.refresh() }
+        Services.ratePrompts = RatePrompts(
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+            store = PrefsLockStore(this, "rate_prompts"),
+            candidates = {
+                val index = snapshotFlow { Services.installed.index }.filterNotNull().first()
+                Services.catalog.allApps().mapNotNull { a ->
+                    index[a.packageName]?.takeIf { it.certSha256.equals(a.certSha256, ignoreCase = true) }?.let { RateCandidate(a, it.installedAt) }
+                }
+            },
+            myStars = { Services.account.myReview(it)?.stars },
+            save = { id, stars, old -> Services.account.rate(id, stars, old).stars },
+            count = { event, id -> Services.count(event, id) },
+        )
         val pending = PendingInstalls(pendingInstallsStore(this))
         // One owner of the APK download folder. Nothing is downloading yet, so leftovers go.
         val apkFiles = ApkFiles(File(cacheDir, "apks")).also { it.sweepAll() }

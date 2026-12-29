@@ -43,6 +43,7 @@ import app.freesail.tv.ui.LocalTopBarFocus
 import app.freesail.tv.ui.Tab
 import app.freesail.tv.ui.TopBar
 import app.freesail.tv.ui.heroReturnFocusKey
+import app.freesail.tv.util.RateAsk
 import app.freesail.tv.util.t
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -375,5 +376,40 @@ class HomeFocusTest {
 
         composeRule.onNodeWithTag(pressed).assertIsFocused()
         card("app-1").assertIsNotFocused()
+    }
+
+    // ---- The question for a rating, under the banners (decision 0024)
+
+    @Test
+    fun theQuestionIsOneDownFromTheBannerAndNotNowGoesBackThere() {
+        var ask by mutableStateOf<RateAsk?>(RateAsk(catalogApps[1]))
+        var rated = 0
+        composeRule.setContent {
+            FreeSailTheme {
+                HomeContent(
+                    featured = featuredApps, rows = leaderRows, allApps = catalogApps, likedIds = emptySet(), weekly = true,
+                    onToggleLike = {}, onOpenApp = {}, onInstall = {}, onSeeAll = {}, onChooseCategory = {},
+                    ask = ask, onRate = { rated = it; ask = ask?.copy(stars = it, note = RateAsk.Note.Saved) }, onRateLater = { ask = null },
+                    carouselState = CarouselState(initialActiveItemIndex = 0), autoScrollDurationMillis = 60_000L,
+                )
+            }
+        }
+        composeRule.onNodeWithText(t(R.string.ask_title, catalogApps[1].name)).assertExists()
+        composeRule.onNodeWithTag("hero-action-app-1").requestFocus()
+        composeRule.waitForIdle()
+        fun press(key: Key) { composeRule.onNodeWithTag("hero-carousel").performKeyInput { pressKey(key) }; composeRule.waitForIdle() }
+        press(Key.DirectionDown)
+        composeRule.onNodeWithTag("ask-star-3").assertIsFocused()
+        press(Key.DirectionRight)
+        press(Key.DirectionCenter)
+        assertEquals(4, rated)
+        composeRule.onNodeWithTag("ask-star-4").assertIsFocused() // the stars stay for a change of mind
+        press(Key.DirectionRight); press(Key.DirectionRight)
+        composeRule.onNodeWithTag("ask-later").assertIsFocused()
+        press(Key.DirectionCenter)
+        composeRule.onNodeWithTag("rate-card").assertDoesNotExist()
+        composeRule.onNodeWithTag("hero-action-app-1").assertIsFocused()
+        press(Key.DirectionDown)
+        card("app-1").assertIsFocused() // the next row is reachable again
     }
 }
