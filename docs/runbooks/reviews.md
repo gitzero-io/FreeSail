@@ -29,3 +29,19 @@ select date_trunc('hour', r.created_at) as hour, count(*), round(avg(r.stars), 1
 from public.reviews r join public.users u on u.id = r.user_id
 where r.app_id = '<app_id>' group by 1 order by 1 desc limit 48;
 ```
+
+## Posts for Windows, macOS, Linux, iOS and the web
+
+`approve_post` and `reject_post` work for these too (decision 0021). A post can hold several downloads:
+
+```sql
+select p.id as post, a.name, a.source_url, p.review_reasons, d.platform, d.arch, d.format, d.url,
+       d.scan_status, d.scan_hits, d.scan_report_url
+from public.posts p join public.apps a on a.id = p.app_id join public.downloads d on d.post_id = p.id
+where p.status = 'review' order by p.created_at;
+```
+
+`not_project_owner`: check that the link is the project's own. `link_only`: open the page.
+`engines_object:n`: read the scan report. `scan_stuck`: `select public.retry_download_scans('<post>');`
+
+Open or close posting for everyone: `update private.post_settings set other_systems = true;` (or `false`).
