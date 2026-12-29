@@ -152,9 +152,9 @@ run_case 15 "remove \"upload\" from SourceType in validate.ts (with approval)" f
 run_case 16 "change the upload path regex in validate.ts (with approval)" fail H5 "$L" \
   "edit $VALIDATE 's/\\\\.apk\\$\\/\\.test/\\\\.(apk|zip)\\$\\/.test/'"
 run_case 17 "unrelated ingest change, no approval" fail R5 "" \
-  "edit $INGEST 's/The APK reader is offline\\. Try again shortly\\./The APK reader is offline. Please try again shortly./'"
+  "edit $INGEST 's/The file reader is offline\\. Try again shortly\\./The file reader is offline. Please try again shortly./'"
 run_case 18 "unrelated ingest change, with approval" pass - "$L" \
-  "edit $INGEST 's/The APK reader is offline\\. Try again shortly\\./The APK reader is offline. Please try again shortly./'"
+  "edit $INGEST 's/The file reader is offline\\. Try again shortly\\./The file reader is offline. Please try again shortly./'"
 run_case 19 "config.jsonc storage section edited (with approval)" fail H6 "$L" \
   "edit $CONFIG 's/\"file_size_limit\": \"50MiB\"/\"file_size_limit\": \"500MiB\"/'"
 run_case 20 "guard script edited, no approval" fail R1 "" \
