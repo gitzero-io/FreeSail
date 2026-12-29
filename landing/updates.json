@@ -1,9 +1,9 @@
 {
-  "version_code": 17,
-  "version_name": "0.12.0",
-  "url": "https://github.com/gitzero-io/FreeSail/releases/download/v0.12.0/FreeSail.apk",
-  "sha256": "bb694246b4628cf52530748f2e1626454edb29147f0a14e5712566c8896b940d",
-  "size": 3039859,
-  "notes": "18+ apps now show in Apps and Search with an 18+ tag. Opening one asks if you're over 18 and for a 4-digit PIN you choose.",
+  "version_code": 18,
+  "version_name": "0.13.0",
+  "url": "https://github.com/gitzero-io/FreeSail/releases/download/v0.13.0/FreeSail.apk",
+  "sha256": "4f578209a39c9bc825e3b278f8a0ca58a2128d8df232597f79c5dae7246e1484",
+  "size": 3067087,
+  "notes": "Send apps to this TV from the FreeSail website on your phone or computer: link it once in Settings. Your TV asks before it installs anything.",
   "min_sdk": 29
 }
