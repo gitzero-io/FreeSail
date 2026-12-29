@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
 <title>Post an app · FreeSail</title>
-<link rel="stylesheet" href="../css/fs.css">
+<link rel="stylesheet" href="../css/fs.css?v=2">
 <style>
   /* Page layout. Tokens, buttons, fields, chips, states and motion: ../css/fs.css */
   main { max-width:480px; margin:0 auto; padding:14px 20px calc(28px + env(safe-area-inset-bottom)); }
@@ -57,7 +57,7 @@
 <body>
 <main>
   <header>
-    <div class="brand"><img src="../sails.png" alt=""><b>Post an app</b></div>
+    <div class="brand"><img src="../sails.png?v=2" alt=""><b>Post an app</b></div>
     <span id="step"></span>
   </header>
 
@@ -170,7 +170,7 @@
   </section>
 </main>
 
-<script src="../js/session.js"></script>
+<script src="../js/session.js?v=2"></script>
 <script>
 "use strict";
 // ---- Where the API is. The hosted project and its public anon key (the same
@@ -383,7 +383,7 @@ function renderPreview() {
   var l = draft.listing || {}, a = draft.apk || {};
   $("p-cover").style.backgroundImage = l.cover_url ? 'url("' + abs(l.cover_url).replace(/"/g, "%22") + '")' : "";
   $("p-cover").hidden = !l.cover_url;
-  $("p-icon").src = abs(l.icon_url) || "../sails.png";
+  $("p-icon").src = abs(l.icon_url) || "../sails.png?v=2";
   $("p-name").textContent = l.name || "";
   $("p-meta").textContent = [l.developer_name ? "by " + l.developer_name : "", a.version_name ? "v" + a.version_name : "", mb(a.file_size)]
     .filter(Boolean).join(" · ");
