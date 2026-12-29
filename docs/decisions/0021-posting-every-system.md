@@ -14,7 +14,8 @@ system in 0019, checked automatically like Android apps.
 ## Steps
 1. **The checker:** the worker's `/inspect/file`.
 2. **Saving and deciding:** `20261229001000_project_posts.sql` and `/ingest/project`.
-3. The posting page. 4. Noticing new versions.
+3. **The posting page:** `landing/post/project/`, and `20261229002000_posting_page.sql`.
+4. Noticing new versions.
 
 **Closed until the owner opens it.** Only moderators can post for other systems until
 `update private.post_settings set other_systems = true;`
@@ -33,6 +34,15 @@ system in 0019, checked automatically like Android apps.
 - **18+ projects** are reviewed: without an Android version they show nowhere yet (0019).
 - **Limits:** 10 posts and 20 files a day per person; other systems use at most 150 of the 400 daily
   VirusTotal requests, so Android scans always have room.
+
+## The posting page
+- **Its own page,** so posting an Android app stays as it was. The Android page links to it only while
+  posting is open to the visitor (`other_systems_open`); otherwise it says "Not open yet".
+- **GitHub sign-in is required:** ownership can't be told without it. Posting from a TV's code is Android only.
+- **A GitHub link lists the latest release's files.** The browser asks GitHub itself. Checksums, sources
+  and Android files are left out. Any other file, a store page or a website is added by link.
+- **One file at a time is checked,** and a file with a problem doesn't lose the others.
+- **My posts** reads `my_posts`, because the `apps` table hides projects without an Android version.
 
 ## Order
 Apply the migration, deploy the worker, then the Edge Function. Each works without the next one.
