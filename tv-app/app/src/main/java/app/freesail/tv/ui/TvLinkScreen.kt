@@ -65,6 +65,9 @@ import kotlinx.coroutines.launch
 /** The button in Settings; also its focus key. */
 const val TV_LINK_OPEN = "tv-link-open"
 
+/** "Send to my TV" is switched off for now: no section in Settings and no asking the server (decision 0022). */
+internal const val SEND_TO_TV = false
+
 class PrefsLinkedStore(context: Context) : LinkedStore {
     private val prefs = context.getSharedPreferences("freesail", Context.MODE_PRIVATE)
     override var linked: Boolean

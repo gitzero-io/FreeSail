@@ -294,7 +294,7 @@ fun SettingsScreen(onAdult: () -> Unit = {}, onLinkTv: () -> Unit = {}) {
             }
 
             // ---- Send to my TV (decision 0022)
-            Section(t(R.string.tv_link_title), Icons.Rounded.SendToMobile) {
+            if (SEND_TO_TV) Section(t(R.string.tv_link_title), Icons.Rounded.SendToMobile) {
                 Text(t(R.string.tv_link_text), style = FsType.Body)
                 FsButton(t(R.string.tv_link_open), onLinkTv, Modifier.returnFocusTarget(TV_LINK_OPEN).testTag(TV_LINK_OPEN), icon = Icons.Rounded.Link)
             }

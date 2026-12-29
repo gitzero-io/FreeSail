@@ -88,6 +88,7 @@ import app.freesail.tv.ui.PrefsLockStore
 import app.freesail.tv.ui.RouteStack
 import app.freesail.tv.ui.RouteOwner
 import app.freesail.tv.ui.SearchScreen
+import app.freesail.tv.ui.SEND_TO_TV
 import app.freesail.tv.ui.SentAppDialog
 import app.freesail.tv.ui.SettingsScreen
 import app.freesail.tv.ui.SetupGuideScreen
@@ -305,7 +306,7 @@ class MainActivity : ComponentActivity() {
         }
 
         // Apps sent from a linked phone or computer. Asked for only while FreeSail is on screen.
-        LaunchedEffect(Unit) { lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { Services.tvLinks.watch() } }
+        if (SEND_TO_TV) LaunchedEffect(Unit) { lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { Services.tvLinks.watch() } }
         val sent = Services.tvLinks.inbox.firstOrNull()
         if (sent != null && !launching) key(sent.id) {
             SentAppDialog(
