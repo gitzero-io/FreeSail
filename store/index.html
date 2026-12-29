@@ -12,6 +12,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../sails.png?v=2">
 <link rel="stylesheet" href="../css/fs.css?v=2">
+<link rel="stylesheet" href="../css/reviews.css?v=1">
 <script type="module" src="../vendor/m3e.js?v=2"></script>
 <style>
   /* Store layout. Tokens, states and motion: ../css/fs.css. Controls are M3E components
@@ -134,16 +135,7 @@
   .rate { display:inline-flex; align-items:center; gap:5px; font-size:14px; color:var(--fs-text-3); white-space:nowrap; font-variant-numeric:tabular-nums; } .rate b { color:var(--fs-text); font-weight:700; }
   .rate m3e-icon, .stars { color:#FFC857; } .stars { letter-spacing:2px; }
   .slide .rate, .apphero .rate { margin-top:12px; font-size:16px; }
-  .score { display:flex; align-items:center; gap:20px; margin-top:6px; } .score .avg { font:700 48px/1 var(--font-display); }
-  .mine { padding:14px 16px 12px; margin:10px 0 16px; border-radius:var(--r-lg); background:var(--fs-surface-2); } .mine h3 { margin:0; font-size:15px; font-weight:600; }
-  .picks { display:flex; margin:2px 0 0 -8px; } .pick { width:48px; height:48px; padding:0; border:0; background:none; color:var(--fs-text-3); font-size:34px; line-height:1; cursor:pointer; border-radius:var(--r-lg); }
-  .pick.on, .pick:hover { color:#FFC857; } .pick:focus-visible { outline:2px solid var(--fs-focus); } .mine[aria-busy] .picks { opacity:.6; }
-  .mine-note { margin:2px 0 0; font-size:14px; } .mine-note:empty { display:none; } .mine .wordy { margin-top:8px; } .mine .wordy[hidden] { display:none; }
-  .mine label { display:block; margin:10px 0 4px; font-size:13px; font-weight:600; } .mine textarea, .mine input { width:100%; box-sizing:border-box; } .mine .line { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; } .mine .small { margin:8px 0 0; font-size:13px; }
-  .report.rev { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 10px; } .report.rev[hidden] { display:none; } .report.rev .when { margin-left:auto; } .report.rev p { flex-basis:100%; margin:0; padding:0; }
   .notes { max-height:15em; overflow:hidden; } .notes.open { max-height:none; } .box dd a { color:var(--fs-primary); }
-  .split5 { flex:1; display:grid; gap:4px; } .split5 > div { display:flex; align-items:center; gap:10px; font-size:13px; color:var(--fs-text-3); } .split5 span { width:9px; }
-  .split5 i { flex:1; height:7px; border-radius:var(--r-full); background:var(--fs-surface-4); overflow:hidden; } .split5 b { display:block; height:100%; border-radius:var(--r-full); background:#FFC857; }
   .cats { display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:16px 22px; }
   .cat { display:flex; flex-direction:column; justify-content:space-between; gap:20px; min-height:124px; padding:18px; border-radius:var(--r-xl); background:var(--fs-surface-1); text-decoration:none; }
   .round { display:grid; place-items:center; width:40px; height:40px; border-radius:50%; background:var(--fs-primary-container); color:var(--fs-on-primary-container); }
@@ -356,6 +348,7 @@
 
 <script src="../js/ui.js?v=2"></script>
 <script src="../js/session.js?v=3"></script>
+<script src="../js/reviews.js?v=1"></script>
 <script>
 "use strict";
 // ---- Backend: the hosted project and its public key (the same as the TV app's).
@@ -524,7 +517,7 @@ function copyCode(a) { if (navigator.clipboard) navigator.clipboard.writeText(a.
 // The TV app's Top rated row (util/Ratings.kt, topRated): every app starts from 5 made-up reviews of 3.5 stars.
 function topRated(apps) {
   function score(a) { return (a.rating_avg * a.rating_count + 3.5 * 5) / (a.rating_count + 5); }
-  var list = apps.filter(function (a) { return a.rating_count > 0 && a.rating_avg >= 3.5; }).sort(function (a, b) {
+  var list = apps.filter(function (a) { return !a.is_adult && a.rating_count > 0 && a.rating_avg >= 3.5; }).sort(function (a, b) {
     return score(b) - score(a) || b.rating_count - a.rating_count || b.like_count - a.like_count || a.name.localeCompare(b.name); });
   return list.length < 3 ? [] : list.slice(0, 8);
 }
@@ -558,13 +551,6 @@ function whatsNew(box, v) {
   }).catch(function () {});
 }
 var SCAN = { clean: ["Scanned clean", "good"], pending: ["Malware scan in progress", "quiet"], unknown: ["A few scanners objected; a person reviewed it", "quiet"], flagged: ["Flagged by malware scanners", "bad"] };
-// How the ratings split over the stars, five first.
-function breakdown(split, total) {
-  return h("div", { class: "split5" }, [5, 4, 3, 2, 1].map(function (s) {
-    var n = split.filter(function (x) { return x.stars === s; }).map(function (x) { return x.ratings; })[0] || 0;
-    return h("div", { "aria-label": many(s, "star") + ": " + many(n, "rating") }, h("span", { text: s }), h("i", null, h("b", { style: "width:" + (total ? 100 * n / total : 0) + "%" })));
-  }));
-}
 
 // ---- Requests. Signed in, they carry the GitHub session; otherwise the public key.
 function rest(path, body, signed) {
@@ -581,6 +567,10 @@ function loadAll() {
   if (!allApps) allApps = rest("/rest/v1/rpc/catalog_apps", { p_adult: true }).catch(function (e) { allApps = null; throw e; });
   return allApps;
 }
+
+// The box with the stars and reviews, shared with the page behind a shared link (js/reviews.js).
+// After a change the lists load again: they show the average too.
+var ratings = FS.reviews({ api: API, key: KEY, h: h, btn: btn, ic: ic, ago: ago, many: many, rest: rest, changed: function () { allApps = null; } });
 
 // ---- Shared pieces
 function tile(a) {
@@ -856,13 +846,12 @@ function appPage(n, code) {
     if (!hit) return null;
     if (hit.is_adult) {
       if (Adult.open !== code) { document.title = "18+ app · FreeSail"; put(n, adultGate(code)); return "asked"; }
-      // No reviews, badge, favorites or sharing for these, as on the TV.
-      return Promise.all([rest("/rest/v1/rpc/catalog_app", { p_app_id: hit.id, p_adult: true }), [], [], null]);
     }
-    return Promise.all([rest("/rest/v1/rpc/catalog_app", { p_app_id: hit.id }),
+    // No badge, favorites or sharing for 18+ apps, as on the TV. Ratings are (decision 0014).
+    return Promise.all([rest("/rest/v1/rpc/catalog_app", { p_app_id: hit.id, p_adult: hit.is_adult }),
                         rest("/rest/v1/rpc/app_reviews", { p_app_id: hit.id, p_limit: 20 }).catch(function () { return []; }),
                         rest("/rest/v1/rpc/review_breakdown", { p_app_id: hit.id }).catch(function () { return []; }),
-                        rest("/rest/v1/rpc/app_badge", { p_app_id: hit.id }).catch(function () { return null; })]);
+                        hit.is_adult ? null : rest("/rest/v1/rpc/app_badge", { p_app_id: hit.id }).catch(function () { return null; })]);
   }).then(function (r) {
     if (r === "asked") return;
     if (!r || !r[0]) { put(n, missing()); return; }
@@ -896,7 +885,7 @@ function appPage(n, code) {
             forMe.length > 1 ? btn("filled", "Download for " + SYSTEMS[MINE][0], { icon: "download", size: "medium", onclick: function () { list.scrollIntoView({ behavior: "smooth" }); } }) : own ? getButton(own, "filled", "medium") : null,
             !onTv && a.latest && (MINE === "android" || !files.length) ? apkButton(v, "filled", "medium") : null,
             onTv && !a.is_adult ? btn(own ? "tonal" : "filled", "Code " + a.short_code, { title: "Copy code", label: "Copy code " + a.short_code, icon: "code", size: "medium", onclick: function () { copyCode(a); } }) : null,
-            a.is_adult ? null : btn("tonal", "Rate", { label: "Rate this app", icon: "star", size: "medium", onclick: function () { document.querySelector("#reviews .picks").scrollIntoView({ behavior: "smooth", block: "center" }); } }),
+            btn("tonal", "Rate", { label: "Rate this app", icon: "star", size: "medium", onclick: function () { document.querySelector("#reviews .picks").scrollIntoView({ behavior: "smooth", block: "center" }); } }),
             a.is_adult ? null : h("span", { class: "stat" }, ic("heart"), many(a.like_count, "favorite")),
             a.is_adult ? null : shareButton(a, "ghost")))),
       list,
@@ -907,7 +896,7 @@ function appPage(n, code) {
             : h("p", null, "Open FreeSail on your TV, choose ", h("b", { text: "Enter code" }), " and type"),
           a.is_adult ? null : h("button", { class: "code", type: "button", title: "Copy code", "aria-label": "Code " + a.short_code + ". Copy", text: a.short_code, onclick: function () { copyCode(a); } }),
           h("p", null, "No FreeSail yet? In the ", h("b", { text: "Downloader" }), " app on your TV, enter ", h("b", { text: DOWNLOADER }), " to get it first.")),
-        a.is_adult ? null : reviewsBox(a, reviews, r[2]),
+        ratings.box(a, reviews, r[2]),
         h("div", { class: "box" },
           h("h2", null, ic("info"), "Information"),
           h("dl", null,
@@ -925,115 +914,6 @@ function appPage(n, code) {
       shots.length ? h("div", { class: "box wide" }, h("h2", null, ic("photos"), "Screenshots"), h("div", { class: "shots scroll-x" }, shots.map(function (u, i) {
         return h("a", { href: u, target: "_blank", rel: "noopener", "aria-label": "Picture " + (i + 1) + " of " + shots.length + " (opens full size)" }, art(u)); }))) : null));
   }).catch(function () { put(n, failed(route)); });
-}
-// ---- Ratings and reviews: what others wrote, and your own. One press on a star saves it, without an account
-// (decision 0014). Words go the way the phone page's do, so they pass the same filter.
-var REVIEW_ERRORS = {
-  review_app_gone: "That app isn't on FreeSail any more.",
-  rating_rate_limited: "Too many ratings just now. Try again later.", guest_rate_limited: "Too many new visitors from your network just now. Try again later, or sign in.",
-  rating_new_account_limit: "You can rate 10 apps on your first day. Try again tomorrow.",
-  review_locked: "A moderator hid this review, so it can't be changed.",
-};
-function reviewCall(path, body, make, extra, method) {
-  return FS.anyone(make).then(function (jwt) {
-    if (!jwt) return null;
-    return fetch(API + path, {
-      method: method || "POST",
-      headers: Object.assign({ "apikey": KEY, "authorization": "Bearer " + (extra ? KEY : jwt), "content-type": "application/json" }, extra),
-      body: body ? JSON.stringify(body) : undefined,
-    }).then(function (r) {
-      return r.text().then(function (t) {
-        var d = null; try { d = t ? JSON.parse(t) : null; } catch (e) { /* not JSON */ }
-        if (r.ok) return d;
-        var first = d && d.errors && d.errors[0];
-        throw new Error(first ? first.message : REVIEW_ERRORS[d && d.message] || "Couldn't save that. Try again.");
-      });
-    });
-  }).catch(function (e) { throw new Error(REVIEW_ERRORS[e.message] || (/^(Couldn't|[A-Z].*[.!)])$/.test(e.message) ? e.message : "Couldn't save that. Check your connection and try again.")); });
-}
-function reviewsBox(a, reviews, split) {
-  function fill(el) { el.replaceChildren.apply(el, h("div", null, Array.prototype.slice.call(arguments, 1).reduce(function (all, x) { return all.concat(x); }, [])).childNodes); }
-  var shown = h("div", { class: "others" }), mine = h("div", { class: "mine" });
-  var stars = 0, text = "", busy = false;
-  var note = h("p", { class: "mine-note", role: "status" });
-  var picks = [1, 2, 3, 4, 5].map(function (n) {
-    return h("button", { type: "button", class: "pick", "aria-label": n + (n === 1 ? " star" : " stars"), "aria-pressed": "false", text: "☆", onclick: function () { rate(n); } });
-  });
-  var words = h("textarea", { id: "rv-text", maxlength: "500", rows: "3", placeholder: "What works well? What doesn't?" });
-  var nick = h("input", { id: "rv-name", maxlength: "30", autocomplete: "nickname", placeholder: "Shown with your review" });
-  var send = btn("filled", "Post review", { onclick: write });
-  var more = h("div", { class: "wordy", hidden: "" },
-    h("label", { for: "rv-text", text: "Your review (optional)" }), words,
-    h("label", { for: "rv-name", text: "Name (optional)" }), nick,
-    h("div", { class: "line" }, send, btn("text", "Remove my rating", { onclick: remove })));
-
-  function paint() {
-    picks.forEach(function (b, i) { b.textContent = i < stars ? "★" : "☆"; b.classList.toggle("on", i < stars); b.setAttribute("aria-pressed", String(i + 1 === stars)); });
-    more.hidden = !stars;
-    mine.firstChild.textContent = stars ? "Your rating" : "Rate this app";
-  }
-  function say(t, bad) { note.textContent = t; note.classList.toggle("bad", !!bad); }
-  // One request at a time; a failed one puts the stars back.
-  function run(job, ok) {
-    if (busy) return;
-    busy = true; mine.setAttribute("aria-busy", "true");
-    job().then(function (d) { ok(d); paint(); say(after); return again(); }).catch(function (e) { say(e.message, true); paint(); }).then(function () { busy = false; mine.removeAttribute("aria-busy"); send.loading = false; });
-  }
-  var after = "";
-  function rate(n) {
-    var was = stars;
-    run(function () {
-      stars = n; paint(); say("Saving…");
-      return reviewCall("/rest/v1/rpc/rate_app", { p_app_id: a.id, p_stars: n }, true).catch(function (e) { stars = was; throw e; });
-    }, function () { after = text ? "Saved." : "Saved, thank you! Want to add a few words?"; });
-  }
-  function write() {
-    var t = words.value.trim();
-    run(function () {
-      send.loading = true; say("Saving…");
-      return reviewCall("/rest/v1/rpc/start_review_pairing", { p_app_id: a.id }, true).then(function (p) {
-        return reviewCall("/functions/v1/ingest/note", { note: t, stars: stars, name: nick.value }, true, { "x-freesail-pair-token": p[0].token });
-      });
-    }, function (d) { text = (d && d.note) || ""; words.value = text; after = text ? "Thanks, your review is up." : "Saved."; });
-  }
-  function remove() {
-    run(function () { say("Removing…"); return reviewCall("/rest/v1/reviews?app_id=eq." + a.id, null, false, null, "DELETE"); },
-      function () { stars = 0; text = ""; words.value = ""; nick.value = ""; after = "Your rating was removed."; });
-  }
-  // Fresh numbers after a change. If they don't load, the old ones stay.
-  function again() {
-    return Promise.all([rest("/rest/v1/rpc/catalog_app", { p_app_id: a.id }), rest("/rest/v1/rpc/app_reviews", { p_app_id: a.id, p_limit: 20 }), rest("/rest/v1/rpc/review_breakdown", { p_app_id: a.id })]).then(function (r) {
-      if (!r[0]) return;
-      a.rating_avg = r[0].rating_avg; a.rating_count = r[0].rating_count; reviews = r[1]; split = r[2]; others();
-      allApps = null;   // the lists show the average too
-    }).catch(function () {});
-  }
-  function others() {
-    fill(shown,
-      a.rating_avg == null ? h("p", { text: "No ratings yet. Yours would be the first." })
-        : h("div", { class: "score" }, h("span", { class: "avg", text: Number(a.rating_avg).toFixed(1) }), split.length ? breakdown(split, a.rating_count) : null),
-      reviews.map(function (x, i) {
-        return h("div", { class: "report rev", hidden: i > 2 ? "" : null },
-          h("span", { class: "stars", role: "img", "aria-label": x.stars + " out of 5 stars", text: "★★★★★".slice(0, x.stars) + "☆☆☆☆☆".slice(x.stars) }),
-          x.author ? h("b", { text: x.author }) : null, x.verified ? h("span", { class: "vbadge", text: "Verified user" }) : null, h("span", { class: "when", text: ago(x.updated_at) }), h("p", { text: x.body }));
-      }),
-      reviews.length > 3 ? btn("text", "Show " + (reviews.length === 20 ? "the latest 20" : "all " + reviews.length) + " reviews", { cls: "all", onclick: function () {
-        Array.prototype.forEach.call(shown.querySelectorAll(".report[hidden]"), function (e) { e.hidden = false; }); this.remove(); } }) : null);
-    head.textContent = a.rating_avg == null ? "" : many(a.rating_count, "rating");
-  }
-  var head = h("span", { class: "end quiet" });
-  fill(mine, h("h3", { text: "Rate this app" }), h("div", { class: "picks", role: "group", "aria-label": "Your rating" }, picks), note, more,
-    h("p", { class: "quiet small", text: FS.user() ? "Your review shows a Verified user badge." : "No account needed. Reviews are public." }));
-  others(); paint();
-  // What you gave it before, on this browser. Nothing is asked for a first-time visitor.
-  reviewCall("/rest/v1/rpc/my_review", { p_app_id: a.id }, false).then(function (r) {
-    if (busy || !r || !r[0]) return;
-    stars = r[0].stars; text = words.value = r[0].body || ""; paint();
-    if (r[0].hidden) say(REVIEW_ERRORS.review_locked, true);
-    var my = reviews.filter(function (x) { return x.id === r[0].id; })[0];
-    if (my) nick.value = my.author || "";
-  }).catch(function () {});
-  return h("div", { class: "box", id: "reviews" }, h("h2", null, ic("star"), "Ratings and reviews", head), mine, shown);
 }
 // ---- The question and PIN in front of an 18+ app's page (decision 0020), like the TV's (util/AdultLock.kt).
 // Open only until you leave the page. The PIN is kept in this browser as a salted hash and never sent;
