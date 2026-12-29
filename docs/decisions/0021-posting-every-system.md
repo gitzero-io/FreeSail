@@ -12,10 +12,31 @@ system in 0019, checked automatically like Android apps.
 | iPhone and iPad, web (links, nothing to scan) | The owner reviews it |
 
 ## Steps
-1. **The checker** (this change): the worker's `/inspect/file`.
-2. Saving what it finds, and the rule above. 3. The posting page. 4. Noticing new versions.
+1. **The checker:** the worker's `/inspect/file`.
+2. **Saving and deciding:** `20261229001000_project_posts.sql` and `/ingest/project`.
+3. The posting page. 4. Noticing new versions.
 
-Nothing calls `/inspect/file` yet, so step 1 changes nothing for anyone.
+**Closed until the owner opens it.** Only moderators can post for other systems until
+`update private.post_settings set other_systems = true;`
+
+## The rule, in detail
+- **One post, 1 to 8 downloads,** published together once every file has passed.
+- **"Owns the project"** means the poster signed in with the GitHub account that owns the repository,
+  and the file is on one of its releases. Copies (forks), organizations, GitLab and own websites go to the owner.
+- **Files new to VirusTotal** need two clean results an hour apart, as in 0003.
+- **Three or more engines** means malware: refused, or rejected if found later. A rejected file can be
+  posted again once the engines change their mind. Small unsigned Windows apps do get false alarms.
+- **Duplicates:** the same file, the same store page, or a repository that is already listed (the
+  poster is offered to add the file to that listing). A second app from one repository is reviewed.
+- **Updates** replace the listed file for the same system, processor and type. Another file under the
+  same version number is reviewed.
+- **18+ projects** are reviewed: without an Android version they show nowhere yet (0019).
+- **Limits:** 10 posts and 20 files a day per person; other systems use at most 150 of the 400 daily
+  VirusTotal requests, so Android scans always have room.
+
+## Order
+Apply the migration, deploy the worker, then the Edge Function. Each works without the next one.
+For moderators: `../runbooks/reviews.md`.
 
 ## The checker
 - **It reads, never runs.** The file type comes from the contents. A file named like something else,
@@ -30,4 +51,6 @@ Nothing calls `/inspect/file` yet, so step 1 changes nothing for anyone.
 
 ## Not yet
 - Java files, browser extensions, scripts, tar.xz, 7z, snap, and files over the worker's 300 MB limit.
+- Icons aren't compared with other apps' icons: only names are.
+- An Android version can't be added to a project that started on another system.
 - VirusTotal's terms and daily limits have to be checked before posting opens to everyone.

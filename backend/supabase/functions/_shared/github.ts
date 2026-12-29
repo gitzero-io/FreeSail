@@ -74,3 +74,28 @@ export async function latestReleaseAsset(repo: string, requested?: string, token
   const rel = await res.json() as { tag_name: string; assets: Asset[] };
   return { ...chooseAsset(rel.assets ?? [], rel.tag_name, requested), repo };
 }
+
+const apiHeaders = (token?: string): Record<string, string> => ({
+  accept: "application/vnd.github+json", "user-agent": "FreeSail-ingest",
+  ...(token ? { authorization: `Bearer ${token}` } : {}),
+});
+
+/** The fixed link of one file, by its exact name, on the latest release; null if it isn't there. */
+export async function releaseFile(repo: string, name: string, token?: string, fetchImpl: typeof fetch = fetch): Promise<string | null> {
+  const res = await fetchImpl(`https://api.github.com/repos/${repo}/releases/latest`, { headers: apiHeaders(token) });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`GitHub API HTTP ${res.status}`);
+  const rel = await res.json() as { assets?: Asset[] };
+  return rel.assets?.find((a) => a.name === name)?.browser_download_url ?? null;
+}
+
+/** Why a person should look at this repository, or null. Owning a copy isn't owning the project. */
+export async function repoFacts(repo: string, token?: string, fetchImpl: typeof fetch = fetch): Promise<"forked_repository" | "repository_unchecked" | null> {
+  try {
+    const res = await fetchImpl(`https://api.github.com/repos/${repo}`, { headers: apiHeaders(token), signal: AbortSignal.timeout(10_000) });
+    const fork = res.ok ? (await res.json()).fork : undefined;
+    return typeof fork !== "boolean" ? "repository_unchecked" : fork ? "forked_repository" : null;
+  } catch {
+    return "repository_unchecked";
+  }
+}

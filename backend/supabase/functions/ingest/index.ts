@@ -4,6 +4,9 @@
 // or x-freesail-pair-code (typed in).
 //
 //   POST /ingest           new post   -> 200 {draft} | 4xx {errors:[...]}
+//   POST /ingest/project       an app for another system (decision 0021): its details and
+//                              first download    -> 200 {draft} | 4xx {errors}
+//   POST /ingest/project/add   {post_id, download} -> 200 {draft}: one more download
 //   POST /ingest/confirm   {post_id}  -> 200 {status, short_code, ...} | 4xx {errors}
 //   POST /ingest/discard   {post_id}  -> 200 {} (phone "Edit": drop the draft)
 //   POST /ingest/pair                 -> 200 {token?} (check a pairing; code
@@ -30,11 +33,12 @@ import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import {
   BLOCK_MESSAGES, checkContent, checkNote, checkReview, checkReviewName, compileTerms, FIELD_LABELS, type FilterTerm,
 } from "../_shared/contentFilter.ts";
-import { latestReleaseAsset, parseLatestDownload, parseRepo } from "../_shared/github.ts";
+import { latestReleaseAsset, parseLatestDownload, parseRepo, releaseFile, repoFacts } from "../_shared/github.ts";
 import { message } from "../_shared/messages.ts";
 import {
   type ImageModerator, type MalwareScanner, stubImageModerator, stubMalwareScanner, workerVirusTotalScanner,
 } from "../_shared/moderation.ts";
+import { type DownloadInput, githubRepo, isUuid, validateDownload, validateProject, versionFromUrl } from "../_shared/project.ts";
 import { detect, type Source, workerVerdict } from "../_shared/tracker.ts";
 import { type FieldError, type PostInput, validatePost } from "../_shared/validate.ts";
 
@@ -173,13 +177,13 @@ async function pinnedReleaseAsset(repo: string, asset: string | undefined, field
 }
 
 // deno-lint-ignore no-explicit-any
-async function callWorker(url: string): Promise<any> {
-  const res = await fetch(`${WORKER_URL}/inspect`, {
+async function callWorker(url: string, route = "/inspect"): Promise<any> {
+  const res = await fetch(`${WORKER_URL}${route}`, {
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Bearer ${WORKER_SECRET}` },
     body: JSON.stringify({ url }),
   }).catch(() => null);
-  if (!res) throw new Fail(503, "busy", { detail: "The APK reader is offline. Try again shortly." });
+  if (!res) throw new Fail(503, "busy", { detail: "The file reader is offline. Try again shortly." });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Fail(res.status >= 500 ? 502 : 422, body.error ?? "internal", { field: "source" });
   return body;
@@ -195,6 +199,103 @@ async function storeImage(path: string, img: { mime: string; base64: string } | 
 
 async function rejectAudit(user: string, reasons: string[]) {
   await db.rpc("record_rejected_post", { p_user_id: user, p_reasons: reasons });
+}
+
+// What the poster typed for a project: refused outright, or the reasons a person should look.
+async function checkProjectText(user: string, input: { name: string; description: string; tags: string[]; developer_name?: string; photos: string[] }) {
+  const terms = await db.from("filter_terms").select("term,category,match_type,reason");
+  if (terms.error) throw new Fail(500, "internal");
+  const compiled = compileTerms(terms.data as FilterTerm[]);
+  const filter = checkContent({
+    name: input.name, description: input.description, tags: input.tags, developer_name: input.developer_name, apk_label: "",
+  }, compiled);
+  if (filter.decision === "block") {
+    await rejectAudit(user, filter.blocked.map((b) => `filter:${b.reason}:${b.term}`));
+    const b = filter.blocked[0];
+    throw new Fail(422, `blocked_${b.reason}`, { field: b.field, detail: `${BLOCK_MESSAGES[b.reason]} (Found in the ${FIELD_LABELS[b.field]}.)` });
+  }
+  const reasons = [...filter.reviewReasons];
+  if (input.photos.length) {
+    const verdicts = await images.check(input.photos);
+    if (verdicts.some((v) => v.verdict === "nudity")) {
+      await rejectAudit(user, ["image_nudity"]);
+      throw new Fail(422, "image_nudity", { field: "preview_urls" });
+    }
+    if (verdicts.some((v) => v.verdict === "unchecked")) reasons.push("images_unchecked");
+  }
+  return { reasons, isAdult: filter.isAdult };
+}
+
+// One download of a project, as the database stores it. A file is read by the worker and
+// looked up at VirusTotal; a link has nothing to read.
+async function readDownload(user: string, d: DownloadInput): Promise<Record<string, unknown>> {
+  if (d.kind !== "file") return { platform: d.platform, kind: d.kind, url: d.url, version_name: d.version_name ?? null };
+
+  let url = d.url;
+  const latest = parseLatestDownload(url);
+  if (latest) {
+    const pinned = await releaseFile(latest.repo, latest.asset, GITHUB_TOKEN).catch(() => {
+      throw new Fail(502, "github_unavailable");
+    });
+    if (!pinned) throw new Fail(422, "release_file_missing", { field: "download.url" });
+    url = pinned;
+  }
+  const f = await callWorker(url, "/inspect/file");
+  const arch = f.arch ?? d.arch;
+  if (!arch) throw new Fail(422, "arch_needed", { field: "download.arch", extra: { platform: f.platform, format: f.format } });
+
+  const { data: quota } = SCANS_ON ? await db.rpc("take_download_scan_quota", { p_n: 1 }) : { data: false };
+  const scan = await (quota === true ? scanner : stubMalwareScanner).lookup(f.file_sha256);
+  if (scan.verdict === "flagged") {
+    await rejectAudit(user, ["malware_flagged"]);
+    throw new Fail(422, "malware_flagged");
+  }
+  const repo = githubRepo(url);
+  const fork = repo ? await repoFacts(repo, GITHUB_TOKEN) : null;
+  return {
+    platform: f.platform, kind: "file", url, version_name: d.version_name ?? versionFromUrl(url), arch, format: f.format,
+    file_sha256: f.file_sha256, file_size: f.file_size,
+    scan_status: scan.verdict, scan_hits: scan.hits, scan_unseen: scan.missing, review_reasons: fork ? [fork] : [],
+  };
+}
+
+async function submitProject(req: Request): Promise<Response> {
+  const user = await userId(req);
+  const { input, errors } = validateProject(await req.json().catch(() => null));
+  if (!input) return json(400, { errors });
+  const allowed = await db.rpc("check_project_post", { p_user_id: user, p_app_id: input.app_id ?? null });
+  if (allowed.error) throw dbFail(allowed.error);
+
+  // Adding to a listed project changes none of its details, so there is no text to check.
+  const photos = [input.icon_url, input.cover_url, ...input.preview_urls].filter(Boolean) as string[];
+  const text = input.app_id ? { reasons: [], isAdult: false } : await checkProjectText(user, { ...input, photos });
+  const download = await readDownload(user, input.download);
+  const draft = await db.rpc("create_project_draft", {
+    p_user_id: user,
+    p: {
+      ...(input.app_id ? { app_id: input.app_id } : {
+        name: input.name, description: input.description, tags: input.tags, developer_name: input.developer_name,
+        icon_url: input.icon_url, cover_url: input.cover_url, preview_urls: input.preview_urls,
+        is_adult: text.isAdult, source_url: input.source_url, separate: input.separate,
+      }),
+      requested_code: input.requested_code, review_reasons: text.reasons, download,
+    },
+  });
+  if (draft.error) throw dbFail(draft.error);
+  return json(200, { draft: draft.data });
+}
+
+async function addToProject(req: Request): Promise<Response> {
+  const user = await userId(req);
+  const body = await req.json().catch(() => null);
+  if (!isUuid(body?.post_id)) throw new Fail(422, "post_not_found", { field: "post_id" });
+  const { download, errors } = validateDownload(body.download);
+  if (!download) return json(400, { errors });
+  const allowed = await db.rpc("check_project_post", { p_user_id: user, p_post_id: body.post_id });
+  if (allowed.error) throw dbFail(allowed.error);
+  const draft = await db.rpc("add_project_download", { p_user_id: user, p_post_id: body.post_id, p: await readDownload(user, download) });
+  if (draft.error) throw dbFail(draft.error);
+  return json(200, { draft: draft.data });
 }
 
 async function submit(req: Request): Promise<Response> {
@@ -412,7 +513,34 @@ async function scanPending(req: Request): Promise<Response> {
       if (!sent || !sent.ok) console.error("scan upload not started", v.version_id, sent ? sent.status : "no answer");
     }
   }
-  return json(200, { checked: data.length });
+  // Android first; one file per run either way.
+  return json(200, { checked: data.length || await scanDownload() });
+}
+
+// The same for one file for another system.
+async function scanDownload(): Promise<number> {
+  const { data, error } = await db.rpc("claim_download_scan");
+  if (error) throw dbFail(error);
+  const d = (data as { download_id: string; file_sha256: string; url: string; format: string }[])[0];
+  if (!d) return 0;
+  const r = await scanner.lookup(d.file_sha256);
+  if (r.verdict !== "pending") {
+    const saved = await db.rpc("record_download_scan", { p_download_id: d.download_id, p_status: r.verdict, p_hits: r.hits });
+    if (saved.error) throw dbFail(saved.error);
+    return 1;
+  }
+  if (!r.missing) return 1;
+  const noted = await db.rpc("note_download_unseen", { p_download_id: d.download_id });
+  if (noted.error) console.error("scan unseen not noted", d.download_id, noted.error.message);
+  const quota = await db.rpc("take_download_scan_quota", { p_n: 2 });
+  if (quota.error || quota.data !== true) return 1;
+  const sent = await fetch(`${WORKER_URL}/scan`, {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${WORKER_SECRET}` },
+    body: JSON.stringify({ url: d.url, sha256: d.file_sha256, format: d.format }),
+  }).catch(() => null);
+  if (!sent || !sent.ok) console.error("scan upload not started", d.download_id, sent ? sent.status : "no answer");
+  return 1;
 }
 
 // Look at tracked apps' upstream sources (decision 0004). Only release
@@ -469,6 +597,8 @@ async function route(req: Request): Promise<Response> {
     const path = new URL(req.url).pathname.replace(/\/+$/, "");
     if (path.endsWith("/ingest/note/pair")) return await notePair(req);
     if (path.endsWith("/ingest/note")) return await saveNote(req);
+    if (path.endsWith("/ingest/project/add")) return await addToProject(req);
+    if (path.endsWith("/ingest/project")) return await submitProject(req);
     if (path.endsWith("/ingest/confirm")) return await confirm(req);
     if (path.endsWith("/ingest/discard")) return await discard(req);
     if (path.endsWith("/ingest/scan")) return await scanPending(req);
