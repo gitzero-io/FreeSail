@@ -7,7 +7,7 @@ Migration: `20261227002000_verified_badges.sql`.
 | Badge | Who | Where |
 |---|---|---|
 | **Verified user** | Signed in with GitHub (not a TV's anonymous account) | "Posted by a verified user" on the app's page; next to their reviews |
-| **Verified developer** | Signed in, their GitHub account owns the app's repository **and** its file, and a moderator confirmed them | The app's page, on the TV and the website |
+| **Verified Developer** | Signed in, their GitHub account owns the app's repository **and** its file, and a moderator confirmed them | The app's page, on the TV and the website |
 
 - **"User" says nothing about the app.** It reads "Posted by…", so it can't be taken for the developer's.
 - **Why a moderator too:** anyone can put someone else's app in a repository of their own. GitHub alone

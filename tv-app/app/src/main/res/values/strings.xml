@@ -359,7 +359,7 @@
     <string name="adult_pin_differs">The two PINs were different. Choose one again.</string>
     <string name="adult_pin_wrong">Wrong PIN. Tries left: %1$s</string>
     <string name="adult_pin_wait">Too many wrong tries. Try again in %1$s.</string>
-    <string name="badge_developer">Verified developer</string>
+    <string name="badge_developer">Verified Developer</string>
     <string name="badge_user">Verified user</string>
     <string name="badge_posted_by_user">Posted by a verified user</string>
 
