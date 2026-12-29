@@ -177,7 +177,13 @@
   
   .chips { display:flex; gap:8px; flex-wrap:wrap; margin:20px 0 16px; }
   m3e-filter-chip-set.chips { --m3e-chip-set-spacing:8px; } .chips m3e-filter-chip { --m3e-chip-container-height:44px; --m3e-chip-label-text-font-size:15px; --m3e-chip-container-shape:999px; --m3e-chip-icon-size:18px; }
-  .count { color:var(--fs-text-3); font-size:13px; margin:0 0 14px; min-height:20px; }
+  .listhead { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 14px; min-height:44px; }
+  .count { color:var(--fs-text-3); font-size:13px; margin:0; }
+  .results { transition:opacity .15s; } .results[aria-busy] { opacity:.45; transition-delay:.15s; }
+  .sort { display:flex; align-items:center; gap:8px; color:var(--fs-text-2); font-size:14px; }
+  .sort select { font:600 14px/1 var(--font-body, inherit); height:44px; width:auto; min-height:0; padding:0 34px 0 16px; border:0; border-radius:var(--r-full); color:var(--fs-text); cursor:pointer; appearance:none; -webkit-appearance:none;
+    background:var(--fs-surface-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23A9B1BC'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E") no-repeat right 10px center/20px; }
+  .sort select:focus-visible { outline:3px solid var(--fs-primary); outline-offset:2px; } .sort option { background:#1E2430; color:#E9EBEF; }
 
   /* ---- App page */
   .apphero { position:relative; overflow:hidden; isolation:isolate; padding:32px 44px 44px; border-radius:var(--r-2xl); background:linear-gradient(90deg, #161D28, #171F2C); }
@@ -515,10 +521,12 @@ function shareButton(a, cls) {
 }
 function copyCode(a) { if (navigator.clipboard) navigator.clipboard.writeText(a.short_code).then(function () { FSUI.toast("Code copied"); }); }
 // The TV app's Top rated row (util/Ratings.kt, topRated): every app starts from 5 made-up reviews of 3.5 stars.
+function byRating(a, b) {
+  function score(x) { return x.rating_count ? (x.rating_avg * x.rating_count + 3.5 * 5) / (x.rating_count + 5) : 0; }
+  return score(b) - score(a) || b.rating_count - a.rating_count || b.like_count - a.like_count || a.name.localeCompare(b.name);
+}
 function topRated(apps) {
-  function score(a) { return (a.rating_avg * a.rating_count + 3.5 * 5) / (a.rating_count + 5); }
-  var list = apps.filter(function (a) { return !a.is_adult && a.rating_count > 0 && a.rating_avg >= 3.5; }).sort(function (a, b) {
-    return score(b) - score(a) || b.rating_count - a.rating_count || b.like_count - a.like_count || a.name.localeCompare(b.name); });
+  var list = apps.filter(function (a) { return !a.is_adult && a.rating_count > 0 && a.rating_avg >= 3.5; }).sort(byRating);
   return list.length < 3 ? [] : list.slice(0, 8);
 }
 // Release notes as plain words, by the TV app's rules (util/ReleaseNotes.kt, plainNotes).
@@ -566,6 +574,59 @@ var allApps = null;   // loaded once, then searched in the browser
 function loadAll() {
   if (!allApps) allApps = rest("/rest/v1/rpc/catalog_apps", { p_adult: true }).catch(function (e) { allApps = null; throw e; });
   return allApps;
+}
+
+// ---- Search and sorting (decision 0010). The server finds and ranks, as on the TV: it knows typos, accents and
+// package names. It only lists Android apps, so what our own plain search finds besides goes after that.
+var SORTS = [["match", "Best match"], ["popular", "Popular"], ["new", "Newest"], ["updated", "Recently updated"], ["rated", "Top rated"], ["name", "A to Z"]];
+function searchPage(body) { return rest("/rest/v1/rpc/search_apps", Object.assign({ p_adult: true, p_limit: 60 }, body)); }
+var found = {};   // the server's answers, by query
+function serverSearch(q) {
+  var k = q.toLowerCase();
+  if (!found[k]) found[k] = searchPage({ p_query: q, p_sort: "relevance" }).then(function (r) { return r.map(function (x) { return x.id; }); })
+    .catch(function () { delete found[k]; return []; });   // then our own search has to do
+  return found[k];
+}
+function plainSearch(apps, q) {
+  var words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  return apps.filter(function (a) {
+    var hay = (a.name + " " + (a.developer_name || "") + " " + (a.description || "") + " " + (a.tags || []).join(" ") + " " + (a.platforms || []).join(" ") + " " + a.short_code + (a.is_adult ? " " + ADULT : "")).toLowerCase();
+    return words.every(function (w) { return hay.indexOf(w) >= 0; });
+  });
+}
+function search(apps, q) {
+  if (!q) return Promise.resolve(apps);
+  return serverSearch(q).then(function (ids) {
+    var byId = {}; apps.forEach(function (a) { byId[a.id] = a; });
+    return ids.map(function (id) { return byId[id]; }).filter(Boolean).concat(plainSearch(apps, q).filter(function (a) { return ids.indexOf(a.id) < 0; }));
+  });
+}
+// When an app last got a new version isn't in the full list: ask for it in that order, page by page.
+var updatedOrder = null;
+function loadUpdated() {
+  function page(cursor, ids) {
+    return searchPage({ p_sort: "updated", p_cursor: cursor }).then(function (r) {
+      ids = ids.concat(r.map(function (x) { return x.id; }));
+      return r.length === 60 ? page(r[59].cursor, ids) : ids;
+    });
+  }
+  if (!updatedOrder) updatedOrder = page(null, []).catch(function (e) { updatedOrder = null; throw e; });
+  return updatedOrder;
+}
+function sorted(list, sort) {
+  function by(f) { return Promise.resolve(list.slice().sort(f)); }
+  function name(a, b) { return a.name.localeCompare(b.name); }
+  function newest(a, b) { return Date.parse(b.listed_at || 0) - Date.parse(a.listed_at || 0) || name(a, b); }
+  if (sort === "popular") return by(function (a, b) { return b.like_count - a.like_count || name(a, b); });
+  if (sort === "new") return by(newest);
+  if (sort === "rated") return by(byRating);
+  if (sort === "name") return by(name);
+  if (sort === "updated") return loadUpdated().then(function (ids) {
+    var at = {}; ids.forEach(function (id, i) { at[id] = i; });
+    function place(a) { return a.id in at ? at[a.id] : ids.length; }
+    return by(function (a, b) { return place(a) - place(b) || newest(a, b); });
+  });
+  return Promise.resolve(list);
 }
 
 // The box with the stars and reviews, shared with the page behind a shared link (js/reviews.js).
@@ -723,7 +784,7 @@ function home(n) {
       h("div", { class: "cats" }, cats.map(function (c) {
         return ink(h("a", { class: "cat", href: "#/browse?" + new URLSearchParams({ cat: c[0][0] }) }, h("span", { class: "round" }, ic(c[0][2])),
           h("div", null, h("b", { text: c[0][0] }), h("span", { class: "n", text: c[1] === 1 ? "1 app" : c[1] + " apps" })))); })),
-      section("clock", "Just added", "#/browse", "All " + r[2].length + " apps"),
+      section("clock", "Just added", "#/browse?sort=new", "All " + r[2].length + " apps"),
       grid(fresh)));
   }).catch(function () { put(n, failed(route)); });
 }
@@ -773,9 +834,12 @@ function leaderboard(n, period) {
 }
 
 function browse(n, params) {
-  var q = params.get("q") || "", tag = params.get("tag") || "", cat = params.get("cat") || "", os = params.get("os") || "";
+  var q = params.get("q") || "", tag = params.get("tag") || "", cat = params.get("cat") || "", os = params.get("os") || "", sort = params.get("sort") || "";
   if (!SYSTEMS[os]) os = "";
-  function link() { return "#/browse?" + new URLSearchParams(Object.assign(q ? { q: q } : {}, tag ? { tag: tag } : {}, cat ? { cat: cat } : {}, os ? { os: os } : {})); }
+  if (!SORTS.some(function (s) { return s[0] === sort; })) sort = "";
+  // Unless chosen: the best match for a search, otherwise the most popular.
+  function order() { return sort && (sort !== "match" || q) ? sort : q ? "match" : "popular"; }
+  function link() { return "#/browse?" + new URLSearchParams(Object.assign(q ? { q: q } : {}, tag ? { tag: tag } : {}, cat ? { cat: cat } : {}, os ? { os: os } : {}, sort ? { sort: sort } : {})); }
   function onOs(a) { return !os || (a.platforms || []).indexOf(os) >= 0; }
   var input = h("input", { slot: "input", type: "search", placeholder: "Search apps", value: q, "aria-label": "Search apps", autocomplete: "off" });
   var bar = h("m3e-search-bar", { clearable: "" }, ic("search", "leading"), input);
@@ -803,21 +867,27 @@ function browse(n, params) {
     }).catch(function () {});
     return chip;
   }));
-  var results = h("div", null, skGrid(8));
+  var results = h("div", { class: "results" }, skGrid(8));
   var counter = h("p", { class: "count", "aria-live": "polite" });
+  var picker = h("select", { "aria-label": "Sort by", onchange: function () { sort = picker.value; history.replaceState(null, "", link()); draw(); } },
+    SORTS.map(function (s) { return h("option", { value: s[0], text: s[1] }); }));
   function go() { location.replace(link()); }
   var timer;
-  input.oninput = function () { clearTimeout(timer); timer = setTimeout(function () { q = input.value.trim(); draw(); history.replaceState(null, "", link()); }, 150); };
+  input.oninput = function () { clearTimeout(timer); timer = setTimeout(function () { q = input.value.trim(); draw(); history.replaceState(null, "", link()); }, 200); };
+  var turn = 0;
   function draw() {
-    loadAll().then(function (apps) {
-      var words = q.toLowerCase().split(/\s+/).filter(Boolean);
-      var list = apps.filter(function (a) {
+    var mine = ++turn;
+    results.setAttribute("aria-busy", "true");
+    picker.options[0].hidden = picker.options[0].disabled = !q;
+    picker.value = order();
+    loadAll().then(function (apps) { return search(apps, q); }).then(function (hits) {
+      return sorted(hits.filter(function (a) {
         if (tag && (a.tags || []).map(tagKey).indexOf(tagKey(tag)) < 0) return false;
-        if (cat && !inCat(a, cat)) return false;
-        if (!onOs(a)) return false;
-        var hay = (a.name + " " + (a.developer_name || "") + " " + (a.description || "") + " " + (a.tags || []).join(" ") + " " + (a.platforms || []).join(" ") + " " + a.short_code + (a.is_adult ? " " + ADULT : "")).toLowerCase();
-        return words.every(function (w) { return hay.indexOf(w) >= 0; });
-      });
+        return (!cat || inCat(a, cat)) && onOs(a);
+      }), order());
+    }).then(function (list) {
+      if (mine !== turn) return;   // something newer was typed or chosen meanwhile
+      results.removeAttribute("aria-busy");
       results.textContent = "";
       counter.textContent = !list.length ? "" : list.length === 1 ? "1 app" : list.length + " apps";
       var filtered = q || tag || cat || os;
@@ -826,10 +896,10 @@ function browse(n, params) {
       if (on) chips.scrollLeft += on.getBoundingClientRect().left - chips.getBoundingClientRect().left - 16;
       results.appendChild(list.length ? grid(list) : state("⌕", "No apps match", (q ? "Nothing for “" + q + "”" : "Nothing") + (tag ? " tagged " + tag : "") + (cat ? " in " + cat : "") + (os ? " for " + SYSTEMS[os][0] : "") + ".",
         filtered ? [btn("tonal", "Clear search", { href: "#/browse" })] : null));
-    }).catch(function () { results.textContent = ""; results.appendChild(failed(draw)); });
+    }).catch(function () { if (mine !== turn) return; results.removeAttribute("aria-busy"); results.textContent = ""; counter.textContent = ""; results.appendChild(failed(draw)); });
   }
   put(n, h("div", null, h("h1", { class: "page" }, ic("apps"), "Apps"), h("p", { class: "sub", text: "Every app on FreeSail. Search by name, developer or code." }),
-    h("div", { class: "search" }, bar), osChips, chips, counter, results));
+    h("div", { class: "search" }, bar), osChips, chips, h("div", { class: "listhead" }, counter, h("label", { class: "sort" }, h("span", { "aria-hidden": "true", text: "Sort" }), picker)), results));
   draw();
   if (!matchMedia("(pointer:coarse)").matches) input.focus();
 }
@@ -1164,7 +1234,7 @@ function mine(n) {
   }).catch(function () { put(n, h("div", null, head, failed(route))); });
 }
 
-// ---- Router: #/  #/top/<period>  #/browse?q=&tag=  #/app/<code>  #/mine
+// ---- Router: #/  #/top/<period>  #/browse?q=&tag=&cat=&os=&sort=  #/app/<code>  #/mine
 function route() {
   var n = ++seq;
   var hash = location.hash.replace(/^#\/?/, "");
