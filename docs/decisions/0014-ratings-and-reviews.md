@@ -35,6 +35,20 @@ The pairing names the report or the app it's for.
 - **A report never hides a review by itself.** Free accounts would make that easy to abuse. The
   first report on a review sends the owner a phone alert; a person decides.
 
+## On the website
+
+**Decided:** 2026-12-28, by the owner: ratings were coming in slowly, so the website takes them too.
+
+- **One press on a star saves it.** Words and a name are optional, after that.
+- **No sign-in.** The first rating makes an account without a name, like a TV's, kept in that browser.
+  Just looking at a page makes none. Signed in with GitHub, the review shows "Verified user".
+- **The same path as the TV and the phone page:** `rate_app` for stars, a review pairing and
+  `/ingest/note` for words. So the same filter, limits and moderation, and nothing new on the server.
+- **The risk:** a private window is a new account, so one person can rate an app several times, and
+  the website can't ask for the app to be installed. Supabase limits new accounts per network. If it is
+  abused, ask for GitHub: in `reviewsBox`, call `FS.signIn()` when `FS.user()` is null.
+- Not for 18+ apps, as on the TV.
+
 ## Rolling out
 
 1. Push the migration. TVs and the website already out there ignore the new columns.

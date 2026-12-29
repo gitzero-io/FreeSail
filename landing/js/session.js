@@ -4,7 +4,8 @@
 // refresh the short-lived access token when it runs out.
 //
 // Usage: FS.init(API, KEY); FS.signIn(); FS.token() -> Promise<string|null>;
-//        FS.user() -> {id, name, avatar} | null; FS.signOut().
+//        FS.user() -> {id, name, avatar} | null; FS.signOut();
+//        FS.anyone(make) -> Promise<string|null>: also a guest, for rating without signing in.
 (function () {
   "use strict";
   var KEY_NAME = "fs-session";
@@ -45,25 +46,65 @@
     history.replaceState(null, "", location.pathname + location.search + back);
   }
 
+  // A new access token for a session that ran out; null if the session is gone.
+  function refresh(s) {
+    return fetch(api + "/auth/v1/token?grant_type=refresh_token", {
+      method: "POST", headers: { "apikey": key, "content-type": "application/json" },
+      body: JSON.stringify({ refresh_token: s.refresh }),
+    }).then(function (r) {
+      if (r.status >= 500 || r.status === 429) throw new Error("HTTP " + r.status);   // their trouble, not ours
+      return r.ok ? r.json() : null;
+    }).then(function (d) {
+      if (!d || !d.access_token) return null;
+      s.access = d.access_token; s.refresh = d.refresh_token;
+      s.expires = Math.floor(Date.now() / 1000) + Number(d.expires_in || 3600);
+      return s;
+    });
+  }
+  function fresh(s) { return s.expires - 60 > Date.now() / 1000; }
+
   var refreshing = null;
   function token() {
     var s = load();
     if (!s) return Promise.resolve(null);
-    if (s.expires - 60 > Date.now() / 1000) return Promise.resolve(s.access);
+    if (fresh(s)) return Promise.resolve(s.access);
     if (!refreshing) {
-      refreshing = fetch(api + "/auth/v1/token?grant_type=refresh_token", {
-        method: "POST", headers: { "apikey": key, "content-type": "application/json" },
-        body: JSON.stringify({ refresh_token: s.refresh }),
-      }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      refreshing = refresh(s).then(function (n) {
         refreshing = null;
-        if (!d || !d.access_token) { save(null); return null; }   // signed out elsewhere, or expired
-        s.access = d.access_token; s.refresh = d.refresh_token;
-        s.expires = Math.floor(Date.now() / 1000) + Number(d.expires_in || 3600);
-        save(s);
-        return s.access;
+        save(n);   // null: signed out elsewhere, or expired
+        return n && n.access;
       }).catch(function () { refreshing = null; return s.access; }); // offline: let the request fail normally
     }
     return refreshing;
+  }
+
+  // For rating without signing in: an account without a name, like the one every TV has. It lives in
+  // this browser only and is made at the first rating, never by just looking at a page.
+  var GUEST = "fs-guest", guesting = null;
+  function loadGuest() { try { return JSON.parse(localStorage.getItem(GUEST) || "null"); } catch (e) { return null; } }
+  function keepGuest(s) { localStorage.setItem(GUEST, JSON.stringify(s)); return s.access; }
+  function newGuest() {
+    return fetch(api + "/auth/v1/signup", {
+      method: "POST", headers: { "apikey": key, "content-type": "application/json" }, body: "{}",
+    }).then(function (r) { if (!r.ok) throw new Error(r.status === 429 ? "guest_rate_limited" : "guest_failed"); return r.json(); }).then(function (d) {
+      return keepGuest({ access: d.access_token, refresh: d.refresh_token, expires: Math.floor(Date.now() / 1000) + Number(d.expires_in || 3600) });
+    });
+  }
+  // The signed-in person, else this browser's guest; with `make`, a new guest if there is none.
+  function anyone(make) {
+    if (load()) return token().then(function (t) { return t || anyone(make); });
+    if (guesting) return guesting;
+    var g = loadGuest();
+    if (g && fresh(g)) return Promise.resolve(g.access);
+    if (!g && !make) return Promise.resolve(null);
+    guesting = (g ? refresh(g).then(function (n) {
+      if (n) return keepGuest(n);
+      localStorage.removeItem(GUEST);
+      return make ? newGuest() : null;
+    }) : newGuest());
+    var done = function () { guesting = null; };
+    guesting.then(done, done);
+    return guesting;
   }
 
   window.FS = {
@@ -75,6 +116,7 @@
     },
     user: function () { var s = load(); return s ? s.user : null; },
     token: token,
+    anyone: anyone,
     // Remembers where to come back to (the page's own #route) and goes to GitHub.
     signIn: function () {
       sessionStorage.setItem("fs-return", location.hash.indexOf("access_token") >= 0 ? "" : location.hash);
