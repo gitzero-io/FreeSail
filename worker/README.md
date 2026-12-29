@@ -1,4 +1,4 @@
-# FreeSail APK ingest worker
+# FreeSail ingest worker
 
 A small HTTP service that downloads an APK **safely** and reads its facts with
 Google's own `aapt2` and `apksigner`, and makes every VirusTotal request. The
@@ -7,13 +7,15 @@ key lives only here (decision 0003).
 
 ```
 POST /inspect   Authorization: Bearer $WORKER_SECRET   {"url": "https://..."}
-POST /scan      Authorization: Bearer $WORKER_SECRET   {"url", "sha256"}
+POST /inspect/file  (same)                             {"url": "https://..."}
+POST /scan      Authorization: Bearer $WORKER_SECRET   {"url", "sha256", "format"?}
 POST /vt/lookup Authorization: Bearer $WORKER_SECRET   {"sha256"}
 GET  /healthz
 ```
 
 `/scan` checks the file still has that hash, gets a one-time VirusTotal address
-and sends the APK, in the background; it answers 202.
+and sends the file, in the background; it answers 202. `format` (like `exe`) only names
+the file for VirusTotal; without it the file is an APK.
 `/vt/lookup` answers `{"status", "stats"?}`: VirusTotal's HTTP status for the
 file (404 = never seen) and, with 200, its engine counts (`malicious`,
 `suspicious`, `harmless`, `undetected`). Nothing else from VirusTotal is passed on.
@@ -22,6 +24,13 @@ file (404 = never seen) and, with 200, its engine counts (`malicious`,
 `cert_sha256`, `leanback` (has a TV launcher entry), `icon`
 (`{mime, base64, width, height, phash}`) and `banner`, or
 `{"error": <code>, "message": ...}`.
+
+`/inspect/file` is for Windows, macOS and Linux (decision 0021). It returns `file_sha256`,
+`file_size`, `final_url`, `file_name`, `platform`, `format`, `arch` with `arch_from`
+(`file`, or `name` when only the name says), and `signature`: `none`, `unverified` (there is
+one, but nobody checked it: never show it as a signer) or null (not looked for in this type).
+The file is only read, never run. Its own errors: `not_a_file` (a web page), `unsupported_file`,
+`type_mismatch` (named like something else), `several_systems`, `is_android`.
 
 Error codes: `url_invalid`, `url_not_https`, `url_blocked`, `download_failed`,
 `timeout`, `too_large`, `not_an_apk`, `signature_invalid`, `multiple_signers`,

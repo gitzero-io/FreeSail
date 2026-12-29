@@ -1,4 +1,4 @@
-// Download an APK to a file, computing SHA-256 on the way, with hard limits.
+// Download a file, computing SHA-256 on the way, with hard limits.
 // See netSafety.ts for why every hop is validated.
 
 import crypto from "node:crypto";
@@ -56,7 +56,7 @@ export async function downloadTo(rawUrl: string, dest: string, limits = DEFAULT_
     const declared = Number(res.headers["content-length"] ?? NaN);
     if (Number.isFinite(declared) && declared > limits.maxBytes) {
       res.destroy();
-      throw new WorkerError("too_large", `The APK is ${mb(declared)}; the limit is ${mb(limits.maxBytes)}.`, 413);
+      throw new WorkerError("too_large", `The file is ${mb(declared)}; the limit is ${mb(limits.maxBytes)}.`, 413);
     }
     return await saveBody(res, dest, url.toString(), limits, deadline);
   }
@@ -73,7 +73,7 @@ function request(url: URL, limits: DownloadLimits, deadline: number) {
     req.on("response", resolve);
     req.on("timeout", () => req.destroy(new WorkerError("timeout", "The download timed out.", 504)));
     req.on("error", (e) =>
-      reject(e instanceof WorkerError ? e : new WorkerError("download_failed", `Couldn't download the APK: ${e.message}`, 502)),
+      reject(e instanceof WorkerError ? e : new WorkerError("download_failed", `Couldn't download the file: ${e.message}`, 502)),
     );
   });
 }
@@ -108,7 +108,7 @@ function saveBody(
     res.on("data", (chunk: Buffer) => {
       size += chunk.length;
       if (size > limits.maxBytes) {
-        return fail(new WorkerError("too_large", `The APK is over the ${mb(limits.maxBytes)} limit.`, 413));
+        return fail(new WorkerError("too_large", `The file is over the ${mb(limits.maxBytes)} limit.`, 413));
       }
       hash.update(chunk);
       if (!out.write(chunk)) {

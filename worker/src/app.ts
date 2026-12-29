@@ -1,7 +1,9 @@
 // The worker's HTTP handler (server.ts reads the environment and listens).
 //
 //   POST /inspect    {"url": "https://..."}      -> APK facts (see inspect.ts)
-//   POST /scan       {"url", "sha256"}           -> 202; sends the APK to
+//   POST /inspect/file {"url": "https://..."}    -> facts of a Windows, macOS or
+//                                                   Linux file (see desktop.ts)
+//   POST /scan       {"url", "sha256", "format"?} -> 202; sends the file to
 //                                                   VirusTotal in the background
 //   POST /vt/lookup  {"sha256"}                  -> {"status", "stats"?}: VirusTotal's
 //                                                   HTTP status and engine counts
@@ -16,6 +18,7 @@
 import crypto from "node:crypto";
 import http from "node:http";
 import type { DownloadLimits } from "./download.ts";
+import { inspectFile } from "./desktop.ts";
 import { WorkerError } from "./errors.ts";
 import { inspectApk, type Tools } from "./inspect.ts";
 import { sendToVirusTotal } from "./scan.ts";
@@ -29,14 +32,16 @@ export interface AppConfig {
   vt: VirusTotal;
   log?: (line: string) => void;
   inspect?: typeof inspectApk;
+  inspectFile?: typeof inspectFile;
   scan?: typeof sendToVirusTotal;
 }
 
-const ROUTES = new Set(["/inspect", "/scan", "/vt/lookup"]);
+const ROUTES = new Set(["/inspect", "/inspect/file", "/scan", "/vt/lookup"]);
 
 export function createApp(cfg: AppConfig): http.RequestListener {
   const log = cfg.log ?? ((line: string) => console.log(line));
   const inspect = cfg.inspect ?? inspectApk;
+  const inspectOther = cfg.inspectFile ?? inspectFile;
   const scan = cfg.scan ?? sendToVirusTotal;
   let running = 0;
 
@@ -73,6 +78,13 @@ export function createApp(cfg: AppConfig): http.RequestListener {
     return raw;
   }
 
+  // The file type, only used to name the file for VirusTotal. An APK unless it says otherwise.
+  function formatParam(raw: unknown): string | undefined {
+    if (raw === undefined) return undefined;
+    if (typeof raw !== "string" || !/^[a-z0-9]{2,12}(\.[a-z0-9]{2,4})?$/.test(raw)) throw new WorkerError("bad_request", "format must be a file type, like exe.", 400);
+    return raw;
+  }
+
   return async (req, res) => {
     const started = Date.now();
     try {
@@ -90,6 +102,7 @@ export function createApp(cfg: AppConfig): http.RequestListener {
 
       const url = urlParam(body?.url);
       const sha256 = req.url === "/scan" ? sha256Param(body?.sha256) : null;
+      const format = sha256 ? formatParam(body?.format) : undefined;
       if (sha256 && !cfg.vt.configured) throw new WorkerError("virustotal_not_configured", "VirusTotal is not configured on the worker.", 503);
       if (running >= cfg.maxConcurrent) {
         res.setHeader("retry-after", "10");
@@ -98,13 +111,18 @@ export function createApp(cfg: AppConfig): http.RequestListener {
 
       running++;
       if (sha256) {
-        scan({ url, sha256 }, cfg.limits, cfg.vt)
+        scan({ url, sha256, ...(format && { format }) }, cfg.limits, cfg.vt)
           .then(() => log(JSON.stringify({ event: "scan_sent", ms: Date.now() - started })))
           .catch((e) => log(JSON.stringify({ event: "scan_failed", code: e instanceof WorkerError ? `${e.code}: ${e.message}` : "internal" })))
           .finally(() => running--);
         return send(res, 202, { ok: true });
       }
       try {
+        if (req.url === "/inspect/file") {
+          const file = await inspectOther(url, cfg.tools, cfg.limits);
+          log(JSON.stringify({ event: "inspected_file", platform: file.platform, format: file.format, size: file.file_size, ms: Date.now() - started }));
+          return send(res, 200, file);
+        }
         const result = await inspect(url, cfg.tools, cfg.limits);
         log(JSON.stringify({ event: "inspected", package: result.package_name, size: result.file_size, ms: Date.now() - started }));
         return send(res, 200, result);
@@ -117,7 +135,7 @@ export function createApp(cfg: AppConfig): http.RequestListener {
         return send(res, e.status, { error: e.code, message: e.message });
       }
       console.error(e);
-      return send(res, 500, { error: "internal", message: "Something went wrong reading the APK." });
+      return send(res, 500, { error: "internal", message: "Something went wrong reading the file." });
     }
   };
 }
