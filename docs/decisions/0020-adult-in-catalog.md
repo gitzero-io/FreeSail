@@ -11,6 +11,8 @@ and PIN only when someone opens one, and an 18+ tag on the card. This replaces "
   PIN. Leaving the app's page locks it again, so the next one asks too. The list in Settings stays;
   it's where the PIN can be turned off.
 - **The website asks the same.** Its PIN is separate, kept in that browser as a salted hash.
+- **Finding them on the website:** the Apps page has an **18+** filter after the categories, and
+  searching "18+" lists them. The filter only shows while there are any. Home doesn't mention it.
 - **Still without them:** Home, Charts, Community picks, codes, sharing and link previews, My apps, the
   Kids category, and the Google Play build. Likes, ratings and page views stay off for them.
 - **Older TV versions** (0.11.0 and before) see no 18+ apps in these lists: they have no question in
