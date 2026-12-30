@@ -136,6 +136,16 @@ class HomeLoaderTest {
         assertTrue(app.freesail.tv.ui.homeTopRated(api.rated.take(2)).isEmpty())
     }
 
+    @Test fun homeLeavesOutAppsThatAreOnlyForPhones() {
+        val phone = ratedApp("phone", 5.0, 9).copy(tvReady = false)
+        val shown = listOf(ratedApp("a", 5.0, 2).copy(tvReady = true), ratedApp("b", 4.5, 2), ratedApp("c", 4.0, 2))
+        assertEquals(listOf("a", "b", "c"), app.freesail.tv.ui.homeTopRated(shown + phone).map { it.id })
+        val api = FakeHomeCatalog().apply { catalogApps = shown + phone }
+        val (ctrl, _) = controller(api)
+        ctrl.loadCategories()
+        assertEquals(listOf("a", "b", "c"), ctrl.categories.apps.map { it.id })
+    }
+
     @Test fun homeShowsWithoutCommunityPicksWhenTheyFail() {
         val api = FakeHomeCatalog().apply { failPicks = true }
         val (ctrl, _) = controller(api)

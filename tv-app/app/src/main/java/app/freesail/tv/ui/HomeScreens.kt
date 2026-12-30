@@ -126,6 +126,7 @@ import app.freesail.tv.data.AppDetail
 import app.freesail.tv.data.AppSummary
 import app.freesail.tv.data.LeaderRow
 import app.freesail.tv.data.Period
+import app.freesail.tv.data.forTv
 import app.freesail.tv.data.repo.CatalogRepository
 import app.freesail.tv.util.Category
 import app.freesail.tv.util.Lang
@@ -177,7 +178,7 @@ data class HomeData(
     val picks: List<LeaderRow> = emptyList(),
 )
 
-internal fun homeTopRated(apps: List<AppSummary>): List<AppSummary> = topRated(apps, HOME_TOP_RATED).takeIf { it.size >= HOME_ROW_MIN }.orEmpty()
+internal fun homeTopRated(apps: List<AppSummary>): List<AppSummary> = topRated(apps.forTv(), HOME_TOP_RATED).takeIf { it.size >= HOME_ROW_MIN }.orEmpty()
 
 /** [picks] without the apps in the two rows above; nothing if that leaves too few for a row. */
 internal fun homePicks(picks: List<LeaderRow>, rows: List<LeaderRow>, topRated: List<AppSummary> = emptyList()): List<LeaderRow> {
@@ -217,7 +218,7 @@ internal class HomeController(
     clock: () -> Long = System::currentTimeMillis,
 ) {
     var likedIds by mutableStateOf<Set<String>>(emptySet()); private set
-    var categories by mutableStateOf(HomeCategories(catalog.cachedApps().orEmpty())); private set
+    var categories by mutableStateOf(HomeCategories(catalog.cachedApps().orEmpty().forTv())); private set
     private var categoriesJob: Job? = null
 
     val loader: Loader<HomeData> = Loader(
@@ -270,7 +271,7 @@ internal class HomeController(
         categories = categories.copy(loading = true)
         categoriesJob = scope.launch {
             categories = try {
-                HomeCategories(catalog.allApps())
+                HomeCategories(catalog.allApps().forTv())
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Throwable) {

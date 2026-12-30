@@ -196,7 +196,7 @@ begin
 end;
 $$;
 select is((select array_agg(u order by u) from unnest(pg_temp.paged(s)) u),
-          (select array_agg(a.id order by a.id) from public.apps a where a.status = 'live' and not a.is_adult),
+          (select array_agg(a.id order by a.id) from public.apps a where a.status = 'live' and not a.is_adult and a.tv_ready is distinct from false),
           'every app once when paging by ' || s)
   from unnest(array['popular', 'new', 'updated', 'name']) s;
 

@@ -28,7 +28,12 @@ data class AppSummary(
     val isAdult: Boolean = false,
     /** Its one category (decision 0023): a key of Kind, or of Category for groups with only one. */
     val category: String? = null,
+    /** False: checked, and only for phones. Null: not known. */
+    val tvReady: Boolean? = null,
 )
+
+/** Without apps that are only for phones (decision 0026). The server does this for every other list. */
+fun List<AppSummary>.forTv(): List<AppSummary> = filter { it.tvReady != false }
 
 @Serializable
 data class LatestCode(val versionCode: Long)
