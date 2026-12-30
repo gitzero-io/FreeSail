@@ -18,6 +18,13 @@ The owner doesn't want software for one system to show up for people looking for
 - **Charts** outside Android go by ratings: favorites are only given on TVs.
 - A section without apps isn't shown. "Made for TV" is no longer a filter on the website, since TV is a section.
 
+## On TVs
+- `search_apps`, `leaderboard`, `community_picks` and `adult_apps` leave out apps with `tv_ready = false`
+  (`20261230001000_tv_lists.sql`). TVs call these already, so they need no update. The website asks for everything
+  (`p_every`, and `every` in `p_only`).
+- Home's Top rated and Categories read the app list itself, which updates and My apps need complete. The TV app
+  filters those from the next release on.
+- An app's own code, a shared link and an installed app still open it.
+
 ## Next
-- The TV app hides phone-only apps by default. A code or link still opens them.
 - Browser extensions can't be listed yet. They get their own section when they can.

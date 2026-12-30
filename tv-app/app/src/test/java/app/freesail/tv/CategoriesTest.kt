@@ -31,7 +31,8 @@ class CategoriesTest {
 
     @Test fun everyFilterIsOneTheServerKnows() {
         val list = Regex("p_only, '\\{\\}'\\) <@ array\\[([^]]*)]").find(sql)!!.groupValues[1]
-        assertEquals(Regex("'([a-z]+)'").findAll(list).map { it.groupValues[1] }.toList(), AppFilter.entries.map { it.key })
+        // "every" is the website's: phone-only apps too. It isn't one of the TV's filters.
+        assertEquals(Regex("'([a-z]+)'").findAll(list).map { it.groupValues[1] }.toList() - "every", AppFilter.entries.map { it.key })
     }
 
     @Test fun anAppCountsInItsGroup() {

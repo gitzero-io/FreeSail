@@ -45,7 +45,7 @@ fun isLikeLimit(message: String?): Boolean =
 class UnauthorizedException(message: String) : ApiException(message)
 
 /** The columns of an [AppSummary]. */
-private const val SUMMARY = "id,short_code,name,description,developer_name,icon_url,cover_url,like_count,rating_avg,rating_count,package_name,cert_sha256,tags,category,latest:versions!apps_latest_version_fk(version_code)"
+private const val SUMMARY = "id,short_code,name,description,developer_name,icon_url,cover_url,like_count,rating_avg,rating_count,package_name,cert_sha256,tags,category,tv_ready,latest:versions!apps_latest_version_fk(version_code)"
 
 /** Whether a stored session can be used: not about to expire by this TV's clock, and not just [refused] by the server. */
 internal fun sessionUsable(access: String, expiresAt: Long, now: Long, refused: String? = null): Boolean =

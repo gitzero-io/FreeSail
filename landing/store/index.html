@@ -633,7 +633,7 @@ function loadAll() {
 // ---- Search and sorting (decision 0010). The server finds and ranks, as on the TV: it knows typos, accents and
 // package names. It only lists Android apps, so what our own plain search finds besides goes after that.
 var SORTS = [["match", "Best match"], ["popular", "Popular"], ["new", "Newest"], ["updated", "Recently updated"], ["rated", "Top rated"], ["name", "A to Z"]];
-function searchPage(body) { return rest("/rest/v1/rpc/search_apps", Object.assign({ p_adult: true, p_limit: 60 }, body)); }
+function searchPage(body) { return rest("/rest/v1/rpc/search_apps", Object.assign({ p_adult: true, p_limit: 60, p_only: ["every"] }, body)); }
 var found = {};   // the server's answers, by query
 function serverSearch(q) {
   var k = q.toLowerCase();
@@ -810,10 +810,10 @@ function inThisSection(rows, apps) {
 }
 function home(n) {
   Promise.all([
-    hasTvStats() ? rest("/rest/v1/rpc/leaderboard", { p_period: "week", p_limit: 100 }) : [],
-    hasTvStats() ? rest("/rest/v1/rpc/leaderboard", { p_period: "all", p_limit: 100 }) : [],
+    hasTvStats() ? rest("/rest/v1/rpc/leaderboard", { p_period: "week", p_limit: 100, p_every: true }) : [],
+    hasTvStats() ? rest("/rest/v1/rpc/leaderboard", { p_period: "all", p_limit: 100, p_every: true }) : [],
     loadAll(),
-    hasTvStats() ? rest("/rest/v1/rpc/community_picks", { p_limit: 50 }).catch(function () { return []; }) : [],
+    hasTvStats() ? rest("/rest/v1/rpc/community_picks", { p_limit: 50, p_every: true }).catch(function () { return []; }) : [],
   ]).then(function (r) {
     var all = r[2].filter(inSection);
     var week = inThisSection(r[0].filter(function (x) { return x.period_likes > 0; }), r[2]);
@@ -853,7 +853,7 @@ function leaderboard(n, period) {
       if (on && on.value !== period) location.hash = "#/top/" + on.value; } }, PERIODS.map(function (p) {
       return h("m3e-button-segment", { value: p[0], checked: p[0] === period ? "" : null, text: p[1] }); })));
   put(n, h("div", null, sectionBar(), head, skRows(8)));
-  Promise.all([loadAll(), byStars ? null : rest("/rest/v1/rpc/leaderboard", { p_period: period, p_limit: 100 })]).then(function (r) {
+  Promise.all([loadAll(), byStars ? null : rest("/rest/v1/rpc/leaderboard", { p_period: period, p_limit: 100, p_every: true })]).then(function (r) {
     var timed = period === "week" || period === "month";
     var rows = r[1] ? inThisSection(r[1].filter(function (x) { return !timed || x.period_likes > 0; }), r[0]).slice(0, 50)
       : r[0].filter(function (a) { return inSection(a) && !a.is_adult && a.rating_count > 0; }).sort(byRating).slice(0, 50).map(function (a, i) { return Object.assign({}, a, { rank: i + 1 }); });
