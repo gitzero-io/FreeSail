@@ -14,6 +14,8 @@ Date: 2026-12-29
   (`reserved_codes`), so this stays rare.
 - Not for 18+ apps, like FreeSail's own codes.
 
+- `search_apps` finds them as well, so the TV's Search does too, whatever its version.
+
 ## Adding one
 
     insert into private.downloader_codes (code, app_id) select '1234567', id from public.apps where short_code = '12345';
