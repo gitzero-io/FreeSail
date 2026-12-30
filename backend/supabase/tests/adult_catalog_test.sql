@@ -1,5 +1,7 @@
 -- 18+ apps in the normal lists (migration 20261228003000, decision 0020).
 begin;
+-- The versions below are not about scanning (decision 0027).
+alter table public.versions disable trigger versions_need_scan_insert, disable trigger versions_need_scan_update;
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 

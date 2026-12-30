@@ -1,5 +1,7 @@
 -- Apps for phones only stay out of a TV's lists (migration 20261230001000).
 begin;
+-- The versions below are not about scanning (decision 0027).
+alter table public.versions disable trigger versions_need_scan_insert, disable trigger versions_need_scan_update;
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 

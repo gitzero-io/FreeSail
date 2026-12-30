@@ -2,6 +2,8 @@
 -- categories, sorts and cursor paging. Fixture apps use made-up words
 -- ("qwz...") so the catalog's real apps never interfere.
 begin;
+-- The versions below are not about scanning (decision 0027).
+alter table public.versions disable trigger versions_need_scan_insert, disable trigger versions_need_scan_update;
 create extension if not exists pgtap with schema extensions;
 select plan(63);
 

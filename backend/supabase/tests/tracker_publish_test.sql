@@ -38,8 +38,10 @@ create function pg_temp.app(key text) returns void language plpgsql as $$
 declare a uuid; v uuid; c text := md5(key) || md5(key); begin
   insert into public.apps (package_name, cert_sha256, name, developer_name, source_type, status)
   values ('org.pub.' || key, c, 'Pub ' || key, 'Dev', 'github', 'draft') returning id into a;
-  insert into public.versions (app_id, version_code, apk_url, file_sha256, cert_sha256, scan_status, status)
-  values (a, 10, 'https://github.com/o/' || key || '/releases/download/v1/app-1.apk', md5(key || 'f') || md5(key || 'f'), c, 'clean', 'live')
+  insert into public.versions (app_id, version_code, apk_url, file_sha256, cert_sha256,
+    scan_status, scan_hits, scan_checked_at, scan_report_url, status)
+  values (a, 10, 'https://github.com/o/' || key || '/releases/download/v1/app-1.apk', md5(key || 'f') || md5(key || 'f'), c,
+    'clean', 0, now(), 'https://www.virustotal.com/gui/file/' || md5(key || 'f') || md5(key || 'f'), 'live')
   returning id into v;
   update public.apps set status = 'live' where id = a;
   insert into public.app_sources (app_id, kind, locator, asset_name, last_seen) values (a, 'github_release', 'o/' || key, 'app-1.apk', 'v1');

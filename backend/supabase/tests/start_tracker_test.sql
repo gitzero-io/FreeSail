@@ -9,8 +9,10 @@ create function pg_temp.app(key text) returns void language plpgsql as $$
 declare a uuid; c text := md5(key) || md5(key); begin
   insert into public.apps (package_name, cert_sha256, name, developer_name, source_type, status)
   values ('org.st.' || key, c, 'St ' || key, 'Dev', 'github', 'draft') returning id into a;
-  insert into public.versions (app_id, version_code, version_name, apk_url, file_sha256, cert_sha256, scan_status, status)
-  values (a, 10, '1', 'https://example.org/' || key, md5(key || '1') || md5(key), c, 'clean', 'live');
+  insert into public.versions (app_id, version_code, version_name, apk_url, file_sha256, cert_sha256,
+    scan_status, scan_hits, scan_checked_at, scan_report_url, status)
+  values (a, 10, '1', 'https://example.org/' || key, md5(key || '1') || md5(key), c,
+    'clean', 0, now(), 'https://www.virustotal.com/gui/file/' || md5(key || '1') || md5(key), 'live');
   update public.apps set status = 'live' where id = a;
   insert into public.app_sources (app_id, kind, locator, asset_name, last_seen) values (a, 'github_release', 'st/' || key, 'a.apk', 'v1');
   insert into t values (key, a, (select id from public.app_sources where app_id = a), c);
@@ -41,7 +43,7 @@ select is(pg_temp.run('a') || pg_temp.run('b'), 'createdcreated', 'now they wait
 select is(public.publish_tracked_versions(), 0, 'the job leaves them there');
 
 select is((select count(*)::int from private.publish_tracked('{org.st.a}')), 0, 'not before the scan');
-update public.versions set scan_status = 'clean', scan_checked_at = now() where app_id in (select app from t) and status = 'review';
+select public.record_scan(id, 'clean', 0) from public.versions where app_id in (select app from t) and status = 'review';
 select results_eq($$ select * from private.publish_tracked('{org.st.a,org.st.c}') $$, $$ values ('org.st.a'::text, '2'::text) $$, 'the chosen one');
 select is(pg_temp.live('a'), '2', 'is live');
 select is(pg_temp.live('b'), '1', 'the other waits');

@@ -48,8 +48,10 @@ create function pg_temp.app(key text, st public.listing_status, srct public.sour
 declare a uuid; v uuid; begin
   insert into public.apps (package_name, cert_sha256, name, developer_name, source_type, status)
   values ('org.track.' || key, md5(key) || md5(key), 'Track ' || key, 'Dev', srct, 'draft') returning id into a;
-  insert into public.versions (app_id, version_code, apk_url, file_sha256, cert_sha256, scan_status, status)
-  values (a, 1, 'https://example.org/' || key || '.apk', md5(key || 'f') || md5(key || 'f'), md5(key) || md5(key), 'clean', 'live')
+  insert into public.versions (app_id, version_code, apk_url, file_sha256, cert_sha256,
+    scan_status, scan_hits, scan_checked_at, scan_report_url, status)
+  values (a, 1, 'https://example.org/' || key || '.apk', md5(key || 'f') || md5(key || 'f'), md5(key) || md5(key),
+    'clean', 0, now(), 'https://www.virustotal.com/gui/file/' || md5(key || 'f') || md5(key || 'f'), 'live')
   returning id into v;
   update public.apps set status = st, latest_version_id = v where id = a;
   insert into t (k, app, ver) values (key, a, v);

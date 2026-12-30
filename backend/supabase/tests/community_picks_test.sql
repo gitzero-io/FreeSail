@@ -1,5 +1,7 @@
 -- Community picks (migration 20261224001000, decision 0015).
 begin;
+-- The versions below are not about scanning (decision 0027).
+alter table public.versions disable trigger versions_need_scan_insert, disable trigger versions_need_scan_update;
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 

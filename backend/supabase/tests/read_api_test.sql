@@ -1,5 +1,7 @@
 -- pgTAP tests for the read API (migration 05). Run: supabase test db
 begin;
+-- The versions below are not about scanning (decision 0027).
+alter table public.versions disable trigger versions_need_scan_insert, disable trigger versions_need_scan_update;
 create extension if not exists pgtap with schema extensions;
 select plan(24);
 

@@ -1,5 +1,7 @@
 -- Ratings and reviews for 18+ apps (20261229003000, decision 0014).
 begin;
+-- The versions below are not about scanning (decision 0027).
+alter table public.versions disable trigger versions_need_scan_insert, disable trigger versions_need_scan_update;
 select plan(20);
 create function pg_temp.app(k text) returns uuid language sql as $$ select md5('ar-' || k)::uuid $$;
 insert into public.apps (id, package_name, cert_sha256, name, developer_name, source_type, status, is_adult)
