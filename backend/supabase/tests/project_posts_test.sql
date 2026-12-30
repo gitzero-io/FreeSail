@@ -2,6 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 select no_plan();
+update public.downloads set scan_status = 'clean' where scan_status = 'pending';   -- drafts from migrations wait for a scan too
 select set_config('request.jwt.claims', '{"role":"service_role"}', true);
 
 -- aa01 is GitHub user "maker"; aa02 has no GitHub account.
