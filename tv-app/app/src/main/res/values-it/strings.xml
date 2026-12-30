@@ -79,7 +79,7 @@
     <string name="check_again">Controlla di nuovo</string>
     <string name="tab_home">Home</string>
     <string name="tab_search">Cerca</string>
-    <string name="search_hint">Cerca app, sviluppatori, nomi di pacchetto</string>
+    <string name="search_hint">Cerca app, sviluppatori o codici</string>
     <string name="search_popular">Ricerche popolari</string>
     <string name="search_none">Nessuna app corrisponde a “%1$s”.</string>
     <string name="search_voice">Cerca con la voce</string>

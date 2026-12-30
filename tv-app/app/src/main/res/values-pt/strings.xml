@@ -79,7 +79,7 @@
     <string name="check_again">Verificar de novo</string>
     <string name="tab_home">Início</string>
     <string name="tab_search">Pesquisar</string>
-    <string name="search_hint">Pesquise apps, desenvolvedores, nomes de pacote</string>
+    <string name="search_hint">Pesquise apps, desenvolvedores ou códigos</string>
     <string name="search_popular">Pesquisas populares</string>
     <string name="search_none">Nenhum app corresponde a “%1$s”.</string>
     <string name="search_voice">Pesquisar por voz</string>
