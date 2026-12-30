@@ -13,6 +13,7 @@
 <link rel="icon" href="../sails.png?v=2">
 <link rel="stylesheet" href="../css/fs.css?v=2">
 <link rel="stylesheet" href="../css/reviews.css?v=1">
+<link rel="stylesheet" href="../css/shots.css?v=1">
 <script type="module" src="../vendor/m3e.js?v=2"></script>
 <style>
   /* Store layout. Tokens, states and motion: ../css/fs.css. Controls are M3E components
@@ -238,10 +239,6 @@
   .report .when, .report .on { color:var(--fs-text-3); font-size:13px; } .report .on, .report p { grid-column:2 / -1; }
   .report p { margin:2px 0 0; white-space:pre-wrap; word-break:break-word; }
   .all { margin-top:14px; margin-left:-12px; }
-  .shots { display:flex; gap:14px; padding-bottom:4px; scroll-snap-type:x mandatory; }
-  .shots a { flex:none; display:block; overflow:hidden; border-radius:var(--r-lg); scroll-snap-align:start; }
-  .shots img { height:220px; aspect-ratio:16/9; object-fit:cover; display:block; }
-  .shots a:hover img { transform:scale(1.03); }
 
   /* ---- My posts */
   .post { display:grid; grid-template-columns:50px minmax(0,1fr) auto; gap:16px; align-items:center; padding:16px 22px; border-radius:var(--r-lg); background:var(--fs-surface-1); text-decoration:none; }
@@ -318,7 +315,6 @@
     .apphero { padding:18px 20px 24px; } .apphero > .appicon { --size:150px; right:-30px; }
     .cards, .cards.two { grid-template-columns:minmax(0,1fr); gap:14px; } .box { padding:20px; }
     .dl { grid-template-columns:28px minmax(0,1fr); } .dl m3e-button { grid-column:2; justify-self:start; margin-top:6px; } .box.wide { margin-top:14px; }
-    .shots img { height:160px; }
     .code { font-size:40px; }
     .post { padding:14px; gap:12px; }
   }
@@ -359,6 +355,7 @@
 <script src="../js/ui.js?v=2"></script>
 <script src="../js/session.js?v=3"></script>
 <script src="../js/reviews.js?v=1"></script>
+<script src="../js/shots.js?v=1"></script>
 <script>
 "use strict";
 // ---- Backend: the hosted project and its public key (the same as the TV app's).
@@ -1008,8 +1005,7 @@ function appPage(n, code) {
           SCAN[v.scan_status] ? h("p", null, h("span", { class: SCAN[v.scan_status][1], text: SCAN[v.scan_status][0] }), ". " + permissionSummary(v.permissions)) : null)),
       news,
       long ? h("div", { class: "box wide" }, h("h2", null, ic("apps"), "About"), h("p", { class: "desc", text: a.description })) : null,
-      shots.length ? h("div", { class: "box wide" }, h("h2", null, ic("photos"), "Screenshots"), h("div", { class: "shots scroll-x" }, shots.map(function (u, i) {
-        return h("a", { href: u, target: "_blank", rel: "noopener", "aria-label": "Picture " + (i + 1) + " of " + shots.length + " (opens full size)" }, art(u)); }))) : null));
+      shots.length ? h("div", { class: "box wide" }, h("h2", null, ic("photos"), "Screenshots"), FS.shots(shots, a.name)) : null));
   }).catch(function () { put(n, failed(route)); });
 }
 // ---- The question and PIN in front of an 18+ app's page (decision 0020), like the TV's (util/AdultLock.kt).
