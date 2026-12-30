@@ -57,6 +57,9 @@ For moderators: `../runbooks/reviews.md`.
   Many Windows installers are 32-bit programs for a 64-bit app, so there the name wins.
 - **Signatures are not verified.** Anyone can attach one with any name in it, so `downloads.signed_by`
   stays empty until a later step verifies them, and the page says "unsigned" or nothing.
+- **Projects added by the owner** through a migration have no post. While they are drafts without an
+  owner their files are scanned the same way, and a migration publishes the clean ones
+  (`20261229010000_six_projects.sql`).
 - **A clean scan isn't a promise.** Pages say no threats were found, never that a file is safe.
 
 ## Not yet
