@@ -141,8 +141,9 @@ data class PosterStats(
 @Serializable
 data class SourceInfo(val kind: String, val domain: String)
 
+/** What a typed number opens. [source] is "freesail", or "downloader" for a code of the Downloader app. */
 @Serializable
-data class CodeHit(val kind: String, val id: String)
+data class CodeHit(val kind: String, val id: String, val source: String = "freesail", val name: String = "")
 
 /** What record_share returns: the page path and this account's referral code. */
 @Serializable

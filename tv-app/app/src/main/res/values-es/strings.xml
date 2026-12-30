@@ -59,10 +59,12 @@
     <string name="installed_other">Instalada desde otra fuente</string>
     <string name="update_available">Actualización disponible</string>
     <string name="installed">Instalada</string>
-    <string name="code_not_found">No hay ninguna app ni colección con el código %1$s.</string>
+    <string name="code_not_found">FreeSail no conoce el código %1$s. Publica la app para añadirla.</string>
     <string name="code_stack">Es una colección. Las colecciones llegarán pronto.</string>
     <string name="enter_code_title">Introducir código</string>
-    <string name="code_length">5–7 dígitos</string>
+    <string name="code_length">5–7 dígitos. También valen los códigos de la app Downloader.</string>
+    <string name="code_which">¿Qué app?</string>
+    <string name="code_downloader">%1$s (código de Downloader)</string>
     <string name="code_clear">Borrar</string>
     <string name="code_delete">Borrar la última cifra</string>
     <string name="go">Ir</string>

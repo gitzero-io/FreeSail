@@ -608,10 +608,20 @@ function plainSearch(apps, q) {
 }
 function search(apps, q) {
   if (!q) return Promise.resolve(apps);
-  return serverSearch(q).then(function (ids) {
+  return Promise.all([codeSearch(q), serverSearch(q)]).then(function (r) {
+    var first = r[0].map(function (x) { return x.id; }), ids = first.concat(r[1].filter(function (id) { return first.indexOf(id) < 0; }));
     var byId = {}; apps.forEach(function (a) { byId[a.id] = a; });
     return ids.map(function (id) { return byId[id]; }).filter(Boolean).concat(plainSearch(apps, q).filter(function (a) { return ids.indexOf(a.id) < 0; }));
   });
+}
+// A number in the search box can be a code: FreeSail's own, or the one people know from the Downloader app (decision 0025).
+// The apps go first in the results, and only for a Downloader code there is something to explain.
+var coded = {};   // the answers, by number
+function codeSearch(q) {
+  if (!/^\d{5,7}$/.test(q)) return Promise.resolve([]);
+  if (!coded[q]) coded[q] = rest("/rest/v1/rpc/lookup_codes", { p_code: q }).then(function (r) { return r.filter(function (x) { return x.kind === "app"; }); })
+    .catch(function () { delete coded[q]; return []; });
+  return coded[q];
 }
 function sorted(list, sort) {
   function by(f) { return Promise.resolve(list.slice().sort(f)); }
@@ -891,7 +901,8 @@ function browse(n, params) {
     results.setAttribute("aria-busy", "true");
     picker.options[0].hidden = picker.options[0].disabled = !q;
     picker.value = order();
-    loadAll().then(function (apps) { return search(apps, q); }).then(function (hits) {
+    var isCode = /^\d{5,7}$/.test(q), viaDownloader = [];
+    codeSearch(q).then(function (r) { viaDownloader = r.filter(function (x) { return x.source === "downloader"; }); return loadAll(); }).then(function (apps) { return search(apps, q); }).then(function (hits) {
       return sorted(hits.filter(function (a) {
         if (tag && (a.tags || []).map(tagKey).indexOf(tagKey(tag)) < 0) return false;
         return (!cat || inCat(a, cat)) && onOs(a) && isAll(a);
@@ -901,15 +912,16 @@ function browse(n, params) {
       results.removeAttribute("aria-busy");
       results.textContent = "";
       counter.textContent = !list.length ? "" : list.length === 1 ? "1 app" : list.length + " apps";
+      viaDownloader.forEach(function (x) { if (list.some(function (a) { return a.id === x.id; })) counter.textContent += " · " + q + " is the Downloader code for " + x.name; });
       var filtered = q || tag || cat || os || facts.length;
       // On phones the filters are one scrolling row: bring the chosen one into it.
       var on = cat && chips.querySelector("[selected]");
       if (on) chips.scrollLeft += on.getBoundingClientRect().left - chips.getBoundingClientRect().left - 16;
-      results.appendChild(list.length ? grid(list) : state("⌕", "No apps match", (q ? "Nothing for “" + q + "”" : "Nothing") + (tag ? " tagged " + tag : "") + (cat ? " in " + (cat === ADULT ? cat : catName(cat)) : "") + (os ? " for " + SYSTEMS[os][0] : "") + (facts.length ? " with these filters" : "") + ".",
+      results.appendChild(list.length ? grid(list) : state("⌕", "No apps match", (q ? "Nothing for “" + q + "”" : "Nothing") + (tag ? " tagged " + tag : "") + (cat ? " in " + (cat === ADULT ? cat : catName(cat)) : "") + (os ? " for " + SYSTEMS[os][0] : "") + (facts.length ? " with these filters" : "") + "." + (isCode ? " If it's a Downloader code, FreeSail doesn't know that app yet. You can post it." : ""),
         filtered ? [btn("tonal", "Show all apps", { href: "#/browse" })] : null));
     }).catch(function () { if (mine !== turn) return; results.removeAttribute("aria-busy"); results.textContent = ""; counter.textContent = ""; results.appendChild(failed(draw)); });
   }
-  put(n, h("div", null, h("h1", { class: "page" }, ic("apps"), "Apps"), h("p", { class: "sub", text: "Every app on FreeSail. Search by name, developer or code." }),
+  put(n, h("div", null, h("h1", { class: "page" }, ic("apps"), "Apps"), h("p", { class: "sub", text: "Every app on FreeSail. Search by name, developer, FreeSail code or Downloader code." }),
     h("div", { class: "search" }, bar), osChips, chips, sub, only, h("div", { class: "listhead" }, counter, h("label", { class: "sort" }, h("span", { "aria-hidden": "true", text: "Sort" }), picker)), results));
   draw();
   if (!matchMedia("(pointer:coarse)").matches) input.focus();

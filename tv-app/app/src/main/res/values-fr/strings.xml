@@ -59,10 +59,12 @@
     <string name="installed_other">Installée depuis une autre source</string>
     <string name="update_available">Mise à jour disponible</string>
     <string name="installed">Installée</string>
-    <string name="code_not_found">Aucune appli ni collection avec le code %1$s.</string>
+    <string name="code_not_found">FreeSail ne connaît pas le code %1$s. Publiez l\'appli pour l\'ajouter.</string>
     <string name="code_stack">C\'est une collection. Les collections arrivent bientôt.</string>
     <string name="enter_code_title">Entrer le code</string>
-    <string name="code_length">5 à 7 chiffres</string>
+    <string name="code_length">5 à 7 chiffres. Les codes de l\'appli Downloader marchent aussi.</string>
+    <string name="code_which">Quelle appli ?</string>
+    <string name="code_downloader">%1$s (code Downloader)</string>
     <string name="code_clear">Effacer</string>
     <string name="code_delete">Effacer le dernier chiffre</string>
     <string name="go">OK</string>

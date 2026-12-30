@@ -33,7 +33,8 @@ interface CatalogSource {
     /** How the ratings split over the stars. */
     suspend fun reviewBreakdown(appId: String): List<RatingCount> = emptyList()
     suspend fun releaseNotes(apkUrl: String): ReleaseNotes? = null
-    suspend fun lookupCode(code: String): CodeHit?
+    /** Everything a number opens (decision 0025): almost always one app. */
+    suspend fun lookupCodes(code: String): List<CodeHit>
     /**
      * One page of search_apps; [cursor] is the last row's cursor of the page before.
      * [category], [sort] and [only] are the server's keys; null means all apps, by relevance.
@@ -114,7 +115,7 @@ class CatalogRepository(
 
     /** Kept until the app closes: a release's notes hardly change, and GitHub limits how often we may ask. */
     suspend fun releaseNotes(apkUrl: String): ReleaseNotes? = notes.get(apkUrl) { listOfNotNull(api.releaseNotes(apkUrl)) }.firstOrNull()
-    suspend fun lookupCode(code: String): CodeHit? = api.lookupCode(code)
+    suspend fun lookupCodes(code: String): List<CodeHit> = api.lookupCodes(code)
 
     /** A like or unlike went through: every cached copy of the app's count moves by [change]. */
     fun likeChanged(appId: String, change: Int) {

@@ -60,10 +60,12 @@
     <string name="installed_other">Installed from another source</string>
     <string name="update_available">Update available</string>
     <string name="installed">Installed</string>
-    <string name="code_not_found">No app or stack with code %1$s.</string>
+    <string name="code_not_found">FreeSail doesn\'t know code %1$s. Post the app to add it.</string>
     <string name="code_stack">That\'s a stack. Stacks are coming soon.</string>
     <string name="enter_code_title">Enter code</string>
-    <string name="code_length">5–7 digits</string>
+    <string name="code_length">5–7 digits. Codes from the Downloader app work too.</string>
+    <string name="code_which">Which app?</string>
+    <string name="code_downloader">%1$s (Downloader code)</string>
     <string name="code_clear">Clear</string>
     <string name="code_delete">Delete last digit</string>
     <string name="go">Go</string>

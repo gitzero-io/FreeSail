@@ -51,7 +51,7 @@ class SearchTest {
         override suspend fun app(id: String): AppDetail? = null
         override suspend fun appSource(appId: String): SourceInfo? = null
         override suspend fun reviews(appId: String, limit: Int, after: app.freesail.tv.data.Review?) = emptyList<app.freesail.tv.data.Review>()
-        override suspend fun lookupCode(code: String): CodeHit? = null
+        override suspend fun lookupCodes(code: String): List<CodeHit> = emptyList()
     }
 
     private fun hits(prefix: String, n: Int) = (1..n).map { SearchHit(id = "$prefix$it", name = "$prefix $it", cursor = "c-$prefix$it", latestVersionCode = 3) }

@@ -262,7 +262,7 @@ class FreeSailApi(context: Context) : app.freesail.tv.data.repo.CatalogSource, a
     /**
      * A read-only RPC over GET, arguments in the query (plan §3.7), so HTTP caching
      * is possible later. PostgREST allows GET only for `stable` functions:
-     * leaderboard, lookup_code, app_reviews and app_source all are.
+     * leaderboard, lookup_codes, app_reviews and app_source all are.
      */
     private suspend inline fun <reified T> rpcGet(name: String, vararg args: Pair<String, Any>): T {
         val url = "$base/rest/v1/rpc/$name".toHttpUrl().newBuilder()
@@ -277,8 +277,7 @@ class FreeSailApi(context: Context) : app.freesail.tv.data.repo.CatalogSource, a
 
     override suspend fun communityPicks(limit: Int): List<LeaderRow> = rpcGet("community_picks", "p_limit" to limit)
 
-    override suspend fun lookupCode(code: String): CodeHit? =
-        rpcGet<List<CodeHit>>("lookup_code", "p_code" to code).firstOrNull()
+    override suspend fun lookupCodes(code: String): List<CodeHit> = rpcGet("lookup_codes", "p_code" to code)
 
     /** Written reviews, newest first; [after] is the last one of the page before. */
     override suspend fun reviews(appId: String, limit: Int, after: Review?): List<Review> =
