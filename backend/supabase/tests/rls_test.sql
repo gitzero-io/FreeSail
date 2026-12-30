@@ -231,7 +231,7 @@ select results_eq(
        and has_function_privilege('anon', p.oid, 'execute')
      order by 1 $$,
   array['adult_app', 'adult_apps', 'app_badge', 'app_reviews', 'app_source', 'catalog_app', 'catalog_apps', 'community_picks', 'forget_tv', 'is_moderator', 'is_pattern_code', 'is_public_app', 'is_reserved_code',
-        'leaderboard', 'link_tv', 'lookup_code', 'mark_active', 'normalize_name', 'other_systems_open', 'recent_reports', 'record_app_event', 'review_breakdown', 'search_apps', 'search_fold', 'search_key',
+        'leaderboard', 'link_tv', 'lookup_code', 'lookup_codes', 'mark_active', 'normalize_name', 'other_systems_open', 'recent_reports', 'record_app_event', 'review_breakdown', 'search_apps', 'search_fold', 'search_key',
         'send_to_tv', 'top_sharers', 'tv_linked'],
   'anon can execute exactly the public read functions (search_apps, search_fold, search_key: roadmap 0.10 item 16), plus mark_active (roadmap PR 12) record_app_event (decision 0016), the 18+ section (0017), app_badge (0018), other_systems_open (0021) and the catalog for every system (0019)'
 );
@@ -241,7 +241,7 @@ select results_eq(
        and has_function_privilege('authenticated', p.oid, 'execute')
      order by 1 $$,
   array['adult_app', 'adult_apps', 'answer_tv_send', 'app_badge', 'app_reviews', 'app_source', 'approve_post', 'catalog_app', 'catalog_apps', 'claim_referral', 'community_picks', 'developer_candidates',
-        'forget_tv', 'hide_note', 'is_moderator', 'is_pattern_code', 'is_public_app', 'is_reserved_code', 'leaderboard', 'link_tv', 'lookup_code', 'mark_active', 'moderate_review', 'my_app_stats', 'my_posts',
+        'forget_tv', 'hide_note', 'is_moderator', 'is_pattern_code', 'is_public_app', 'is_reserved_code', 'leaderboard', 'link_tv', 'lookup_code', 'lookup_codes', 'mark_active', 'moderate_review', 'my_app_stats', 'my_posts',
         'my_review', 'my_tv_links', 'normalize_name', 'other_systems_open', 'post_pairing_status', 'rate_app', 'recent_reports', 'record_app_event', 'record_share', 'reject_post', 'remove_app', 'report_app',
         'report_review', 'report_source_changed', 'reported_apps', 'reported_reviews', 'review_breakdown', 'search_apps', 'search_fold', 'search_key', 'send_to_tv', 'start_note_pairing', 'start_post_pairing',
         'start_review_pairing', 'start_tv_link', 'top_sharers', 'tv_inbox', 'tv_linked', 'unlink_tv', 'unverify_developer', 'verify_developer'],

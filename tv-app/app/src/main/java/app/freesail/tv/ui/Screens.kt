@@ -98,6 +98,7 @@ import androidx.tv.material3.Text
 import app.freesail.tv.R
 import app.freesail.tv.Services
 import app.freesail.tv.data.AppSummary
+import app.freesail.tv.data.CodeHit
 import app.freesail.tv.install.InstallState
 import app.freesail.tv.install.Installed
 import app.freesail.tv.install.UnknownSources
@@ -502,6 +503,8 @@ private sealed interface CodeStatus {
     data object Idle : CodeStatus
     data class NotFound(val code: String) : CodeStatus
     data object StackNotice : CodeStatus
+    /** A FreeSail code and a Downloader code at once: which app? */
+    data class Choice(val apps: List<CodeHit>) : CodeStatus
     data object Offline : CodeStatus
 }
 
@@ -510,6 +513,7 @@ fun EnterCodeScreen(onOpenApp: (String) -> Unit) {
     var entry by remember { mutableStateOf(CodeEntry()) }
     var status by remember { mutableStateOf<CodeStatus>(CodeStatus.Idle) }
     var busy by remember { mutableStateOf(false) }
+    var enterHeld by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val first = remember { FocusRequester() }
 
@@ -519,12 +523,14 @@ fun EnterCodeScreen(onOpenApp: (String) -> Unit) {
         status = CodeStatus.Idle
         busy = true
         scope.launch {
-            val hit = runCatching { Services.catalog.lookupCode(submitted) }
+            val hit = runCatching { Services.catalog.lookupCodes(submitted) }
             busy = false
-            hit.onSuccess { h ->
+            hit.onSuccess { hits ->
+                val apps = hits.filter { it.kind == "app" }
                 when {
-                    h == null -> status = CodeStatus.NotFound(submitted)
-                    h.kind == "app" -> onOpenApp(h.id)
+                    hits.isEmpty() -> status = CodeStatus.NotFound(submitted)
+                    apps.size > 1 -> status = CodeStatus.Choice(apps)
+                    apps.size == 1 -> onOpenApp(apps[0].id)
                     else -> status = CodeStatus.StackNotice
                 }
             }.onFailure { status = CodeStatus.Offline }
@@ -533,6 +539,11 @@ fun EnterCodeScreen(onOpenApp: (String) -> Unit) {
 
     Column(
         Modifier.fillMaxSize().onPreviewKeyEvent { e ->
+            // Letting go of the Enter that sent the code must not press "Which app?"'s first button, focused meanwhile.
+            if (e.type == KeyEventType.KeyUp && enterHeld && (e.key == Key.Enter || e.key == Key.NumPadEnter)) {
+                enterHeld = false
+                return@onPreviewKeyEvent true
+            }
             if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
             val native = e.key.nativeKeyCode
             val digit = when (native) {
@@ -548,7 +559,12 @@ fun EnterCodeScreen(onOpenApp: (String) -> Unit) {
                 digit in 0..9 -> { entry = entry.press('0' + digit); status = CodeStatus.Idle; true }
                 e.key == Key.Backspace || e.key == Key.Delete -> { entry = entry.backspace(); status = CodeStatus.Idle; true }
                 e.key == Key.Enter || e.key == Key.NumPadEnter -> {
-                    if (entry.canSubmit) {
+                    if (enterHeld) {
+                        true
+                    } else if (status is CodeStatus.Choice) {
+                        false   // it presses the chosen app
+                    } else if (entry.canSubmit) {
+                        enterHeld = true
                         submit()
                         true
                     } else {
@@ -609,6 +625,19 @@ fun EnterCodeScreen(onOpenApp: (String) -> Unit) {
                     contentColor = FsColors.OnDestructiveContainer,
                     iconTint = FsColors.Destructive,
                 )
+                is CodeStatus.Choice -> {
+                    val pick = remember { FocusRequester() }
+                    Text(t(R.string.code_which), style = FsType.Small.copy(color = FsColors.TextDim))
+                    current.apps.forEachIndexed { i, a ->
+                        FsButton(
+                            text = if (a.source == "downloader") t(R.string.code_downloader, a.name) else a.name,
+                            onClick = { onOpenApp(a.id) },
+                            modifier = if (i == 0) Modifier.focusRequester(pick) else Modifier,
+                            compact = true,
+                        )
+                    }
+                    LaunchedEffect(current) { runCatching { pick.requestFocus() } }
+                }
                 CodeStatus.StackNotice -> CodeStatusPill(
                     text = t(R.string.code_stack),
                     icon = Icons.Rounded.Info,

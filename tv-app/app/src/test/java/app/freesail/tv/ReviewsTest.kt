@@ -60,7 +60,7 @@ class ReviewsTest {
         override suspend fun allApps() = emptyList<AppSummary>()
         override suspend fun app(id: String): AppDetail? = null
         override suspend fun appSource(appId: String): SourceInfo? = null
-        override suspend fun lookupCode(code: String): CodeHit? = null
+        override suspend fun lookupCodes(code: String): List<CodeHit> = emptyList()
         override suspend fun search(query: String, limit: Int, cursor: String?, category: String?, sort: String?, only: List<String>) = emptyList<SearchHit>()
         override suspend fun myLikes() = emptyList<String>()
         override suspend fun setLiked(appId: String, liked: Boolean) {}
