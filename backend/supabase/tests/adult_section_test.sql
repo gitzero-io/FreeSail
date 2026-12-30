@@ -1,5 +1,7 @@
 -- The 18+ section (migration 20261227001000).
 begin;
+-- The versions below are not about scanning (decision 0027).
+alter table public.versions disable trigger versions_need_scan_insert, disable trigger versions_need_scan_update;
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 

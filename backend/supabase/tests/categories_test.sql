@@ -1,5 +1,7 @@
 -- One category per app, tidy tags and facts (decision 0023).
 begin;
+-- The versions below are not about scanning (decision 0027).
+alter table public.versions disable trigger versions_need_scan_insert, disable trigger versions_need_scan_update;
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 insert into auth.users (id) values (md5('ct-owner')::uuid);

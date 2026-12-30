@@ -1,6 +1,8 @@
 -- pgTAP tests for notes on "Is it working?" reports (migration 20261209003000).
 -- Run: supabase test db
 begin;
+-- The versions below are not about scanning (decision 0027).
+alter table public.versions disable trigger versions_need_scan_insert, disable trigger versions_need_scan_update;
 create extension if not exists pgtap with schema extensions;
 select plan(24);
 

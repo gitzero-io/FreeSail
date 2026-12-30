@@ -1,5 +1,7 @@
 -- "Send to my TV" (20261229004000, decision 0022).
 begin;
+-- The versions below are not about scanning (decision 0027).
+alter table public.versions disable trigger versions_need_scan_insert, disable trigger versions_need_scan_update;
 select plan(43);
 create function pg_temp.id(k text) returns uuid language sql immutable as $$ select md5('tv-' || k)::uuid $$;
 insert into public.apps (id, package_name, cert_sha256, name, developer_name, source_type, status, is_adult, icon_url)
