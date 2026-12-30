@@ -232,7 +232,7 @@
     <string name="trust_check">Controllo di affidabilità</string>
     <string name="trust_scan_clean">Analizzata: pulita</string>
     <string name="trust_scan_pending">Scansione antimalware in corso</string>
-    <string name="trust_scan_reviewed">Alcuni antivirus hanno sollevato dubbi; una persona l\'ha verificata</string>
+    <string name="trust_scan_reviewed">Uno o due antivirus hanno sollevato dubbi</string>
     <string name="trust_scan_flagged">Segnalata dagli antivirus</string>
     <string name="trust_scan_none">Non analizzata</string>
     <string name="trust_signer_matches">la firma corrisponde alla tua app installata</string>

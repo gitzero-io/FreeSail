@@ -232,7 +232,7 @@
     <string name="trust_check">Vertrauenscheck</string>
     <string name="trust_scan_clean">Sauber gescannt</string>
     <string name="trust_scan_pending">Malware-Scan läuft</string>
-    <string name="trust_scan_reviewed">Einige Scanner hatten Bedenken; eine Person hat sie geprüft</string>
+    <string name="trust_scan_reviewed">Ein oder zwei Scanner hatten Bedenken</string>
     <string name="trust_scan_flagged">Von Malware-Scannern gemeldet</string>
     <string name="trust_scan_none">Nicht gescannt</string>
     <string name="trust_signer_matches">Signatur passt zu deiner installierten App</string>

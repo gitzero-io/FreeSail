@@ -233,7 +233,7 @@
     <string name="trust_check">Trust check</string>
     <string name="trust_scan_clean">Scanned clean</string>
     <string name="trust_scan_pending">Malware scan in progress</string>
-    <string name="trust_scan_reviewed">A few scanners objected; a person reviewed it</string>
+    <string name="trust_scan_reviewed">One or two scanners objected</string>
     <string name="trust_scan_flagged">Flagged by malware scanners</string>
     <string name="trust_scan_none">Not scanned</string>
     <string name="trust_signer_matches">signature matches your installed app</string>

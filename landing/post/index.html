@@ -152,7 +152,7 @@
     <div id="e-publish" class="note warn" hidden></div>
     <button class="btn primary lg block" id="publish">Publish</button>
     <button class="btn ghost lg block" id="edit">Edit</button>
-    <p class="hint center" style="margin-top:12px">Every post is scanned for malware and checked by a person before it goes live.</p>
+    <p class="hint center" style="margin-top:12px">Every app is scanned with VirusTotal before it goes live. Some posts are also checked by a person.</p>
   </section>
 
   <!-- Done -->
@@ -395,7 +395,7 @@ function renderPreview() {
   var checks = $("p-checks"); checks.innerHTML = "";
   [["APK downloaded and read", true],
    ["Signature saved to protect future updates", true],
-   [a.scan === "clean" ? "Scanned clean" : "Malware scan: not checked yet (a person reviews it)", a.scan === "clean"],
+   [a.scan === "clean" ? "Scanned clean" : a.scan === "unknown" ? "Scanned: one or two scanners objected" : "Malware scan: not finished yet", a.scan === "clean"],
    [a.tv_ready ? "Has an Android TV launcher entry" : "No Android TV launcher entry", !!a.tv_ready]]
     .forEach(function (c) { var li = document.createElement("li"); li.textContent = c[0]; if (!c[1]) li.className = "pending"; checks.appendChild(li); });
   var w = (draft.warnings || []).join(" ");
