@@ -1,9 +1,9 @@
 {
-  "version_code": 20,
-  "version_name": "0.14.0",
-  "url": "https://github.com/gitzero-io/FreeSail/releases/download/v0.14.0/FreeSail.apk",
-  "sha256": "8e0883d47b31048414d5c533199bbef788feda7bf3fbd1edf6ca4ef899014bff",
-  "size": 3098831,
-  "notes": "Find apps by category and with filters like Open source and Made for TV. Rate an app you have with one press on Home.",
+  "version_code": 21,
+  "version_name": "0.15.0",
+  "url": "https://github.com/gitzero-io/FreeSail/releases/download/v0.15.0/FreeSail.apk",
+  "sha256": "0f00a1b7ed7a485a963573bf85b1762b1ba1ead3c359555cc8683747fbdb0a54",
+  "size": 3100467,
+  "notes": "Codes from the Downloader app work in FreeSail too: type one under Code or in Search to open the app.",
   "min_sdk": 29
 }
