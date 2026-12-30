@@ -126,7 +126,7 @@ select ok((pg_temp.s('gh')).next_check_at between now() + interval '5 hours 59 m
   'the next look is one interval away');
 
 select is(pg_temp.check('roll', '"e" | Mon | 10'), 'baseline', 'the first value seen is a baseline');
-select is((pg_temp.last_log('roll')).would, null, 'a baseline would do nothing');
+select is((pg_temp.last_log('roll')).would, 'inspect', 'and the file is inspected: it may have changed since it was listed');
 select is(pg_temp.check('roll', null), 'unknown', 'no validators: unknown');
 select is((pg_temp.last_log('roll')).would, 'inspect', 'unknown would be inspected (download and hash)');
 select ok((pg_temp.s('roll')).next_check_at >= now() + interval '23 hours 59 minutes', 'and is looked at again only daily');
