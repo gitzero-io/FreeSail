@@ -46,6 +46,9 @@ Builds on [0003](0003-scan-policy.md) and [0004](0004-source-tracker.md). Migrat
    Everything else stays in the review queue. A moderator approves or rejects it with the usual
    `approve_post` and `reject_post`.
 
+**First look (2026-12-30):** a latest-only link is inspected on the first look too (`20261230004000_latest_only_links.sql`).
+Before, a file that changed between listing and the first look was taken as the starting point, and the change was missed.
+
 ## Modes (owner settings, `private.tracker_settings`)
 | `tracker_user_id` | `autopublish` | Behaviour |
 |---|---|---|
