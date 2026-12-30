@@ -14,7 +14,9 @@ The owner doesn't want software for one system to show up for people looking for
   An exact code finds its app from any section.
 - **A project for several systems is in each of its sections,** with one page and one set of reviews.
 - **TV** is every Android app except those checked to be for phones only (`tv_ready = false`). **Phone & tablet** is those,
-  plus apps tagged `mobile`. Whether the other TV apps also work on phones hasn't been checked.
+  plus apps tagged `mobile`. An app gets that tag when its file has a normal
+  launcher icon, doesn't require a TV and runs on 64-bit phones, and it is a phone app too by its developer's description
+  or its nature (checked 2026-12-30, `20261230002000_tv_apps_on_phones.sql`). 32-bit files stay TV only.
 - **Charts** outside Android go by ratings: favorites are only given on TVs.
 - A section without apps isn't shown. "Made for TV" is no longer a filter on the website, since TV is a section.
 
