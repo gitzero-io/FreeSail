@@ -17,7 +17,9 @@ import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Sailing
-import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,13 +59,17 @@ internal fun rankName(rank: String): Int = when (rank) {
 internal fun milesReason(kind: String): Int? = when (kind) {
     "first_aboard" -> R.string.miles_first
     "good_post" -> R.string.miles_post
-    "right_report" -> R.string.miles_report
+    "shared" -> R.string.miles_shared
+    "shipmate" -> R.string.miles_shipmate
+    "installed" -> R.string.miles_installed
     else -> null
 }
 
 private fun milesIcon(kind: String): ImageVector = when (kind) {
     "good_post" -> Icons.Rounded.Explore
-    "right_report" -> Icons.Rounded.Visibility
+    "shared" -> Icons.Rounded.Share
+    "shipmate" -> Icons.Rounded.Groups
+    "installed" -> Icons.Rounded.Download
     "first_aboard" -> Icons.Rounded.Flag
     else -> Icons.Rounded.Sailing
 }
@@ -114,7 +120,7 @@ internal fun MilesPage(m: MyMiles, onOpenApp: (String) -> Unit, onFindNew: () ->
                 style = FsType.Small.copy(color = FsColors.TextNav),
             )
             Text(t(R.string.miles_about), style = FsType.Body)
-            for (line in listOf(R.string.miles_first_how, R.string.miles_post_how, R.string.miles_report_how)) Text(t(line), style = FsType.Small)
+            for (line in listOf(R.string.miles_first_how, R.string.miles_post_how, R.string.miles_shared_how, R.string.miles_shipmate_how, R.string.miles_installed_how)) Text(t(line), style = FsType.Small)
         }
         LazyColumn(
             modifier = Modifier.weight(1f).focusRestorer().topBarDownTarget().testTag("miles-list"),

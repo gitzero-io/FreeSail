@@ -99,8 +99,8 @@
     <p class="fine">FreeSail lists and installs apps. It doesn't host or stream any videos, films or TV.</p>
   </div>
 </main>
-<script src="../js/session.js?v=3"></script>
-<script src="../js/reviews.js?v=1"></script>
+<script src="../js/session.js?v=4"></script>
+<script src="../js/reviews.js?v=2"></script>
 <script src="../js/shots.js?v=1"></script>
 <script>
 "use strict";
@@ -176,7 +176,8 @@ function score(a) {
   else { w.textContent = "★ " + Number(a.rating_avg).toFixed(1) + " (" + count(a.rating_count) + ")"; w.className = "rating"; }
 }
 FS.init(API, KEY);
-var box = FS.reviews({ api: API, key: KEY, h: h, btn: button, ic: function () { return null; }, ago: ago, many: many, rest: rest, changed: score });
+if (CODE && REF) FS.from(CODE, REF);
+var box = FS.reviews({ api: API, key: KEY, h: h, btn: button, ic: function () { return null; }, ago: ago, many: many, rest: rest, changed: score, code: CODE });
 $("torate").onclick = function (e) { e.preventDefault(); ($("reviews") || $("ratings")).scrollIntoView({ behavior: "smooth", block: "center" }); };
 function loadReviews(a) {
   function list(fn, body) { return rest("/rest/v1/rpc/" + fn, body).catch(function () { return []; }); }

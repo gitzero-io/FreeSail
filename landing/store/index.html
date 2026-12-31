@@ -387,8 +387,8 @@
 </m3e-theme>
 
 <script src="../js/ui.js?v=2"></script>
-<script src="../js/session.js?v=3"></script>
-<script src="../js/reviews.js?v=1"></script>
+<script src="../js/session.js?v=4"></script>
+<script src="../js/reviews.js?v=2"></script>
 <script src="../js/shots.js?v=1"></script>
 <script>
 "use strict";
@@ -403,6 +403,13 @@ var KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6
 })();
 API = API.replace(/\/$/, "");
 FS.init(API, KEY);
+// Came through someone's link (?ref=, from the page behind a shared link): remembered, and taken out of the address.
+(function () {
+  var q = new URLSearchParams(location.search), ref = q.get("ref"), app = location.hash.match(/^#\/app\/(\d{5,7})$/);
+  if (!ref) return;
+  if (app && /^[0-9a-f]{10}$/.test(ref)) FS.from(app[1], ref);
+  q.delete("ref"); history.replaceState(null, "", location.pathname + (String(q) ? "?" + q : "") + location.hash);
+})();
 
 // The groups the TV app has too, and the categories in them (private.categories, decision 0023): name, key, icon, categories.
 var CATS = [
@@ -630,10 +637,18 @@ function shareButton(a, cls) {   // cls "bar": for the bar above a game
   // The app's page with its own link preview (scripts/share).
   var onTv = !a.platforms || a.platforms.indexOf("android") >= 0;
   var url = new URL("../a/" + a.short_code + "/", location.href.split(/[?#]/)[0]).href;
+  // Asked for now, because the share sheet has to open the moment you press.
+  FS.myRef().then(function (r) { if (r) url += "?ref=" + r; });
   return btn(cls === "bar" ? "text" : cls === "ghost" ? "outlined" : "tonal", cls === "bar" ? h("span", { class: "long", text: "Share" }) : "Share", { icon: "share", label: "Share " + a.name, onclick: function () {
-    if (navigator.share) navigator.share({ title: a.name, text: a.name + " on FreeSail" + (onTv && a.tv_ready !== false ? ": type code " + a.short_code + " on your TV." : ""), url: url }).catch(function () {});
-    else if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { FSUI.toast("Link copied"); });
+    if (navigator.share) navigator.share({ title: a.name, text: a.name + " on FreeSail" + (onTv && a.tv_ready !== false ? ": type code " + a.short_code + " on your TV." : ""), url: url }).then(shared).catch(function () {});
+    else if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { FSUI.toast("Link copied"); shared(); });
   } });
+  // Counts toward miles, for who has an account here: signed in, or a guest who rated something. Nobody gets one for sharing.
+  function shared() {
+    FS.anyone(false).then(function (jwt) {
+      if (jwt) return fetch(API + "/rest/v1/rpc/record_share", { method: "POST", headers: { "apikey": KEY, "authorization": "Bearer " + jwt, "content-type": "application/json" }, body: JSON.stringify({ p_code: a.short_code, p_channel: "link" }) });
+    }).catch(function () {});
+  }
 }
 function copyCode(a) { if (navigator.clipboard) navigator.clipboard.writeText(a.short_code).then(function () { FSUI.toast("Code copied"); }); }
 // The TV app's Top rated row (util/Ratings.kt, topRated): every app starts from 5 made-up reviews of 3.5 stars.
@@ -749,7 +764,7 @@ function sorted(list, sort) {
 // After a change the lists load again: they show the average too.
 var ratings = FS.reviews({ api: API, key: KEY, h: h, btn: btn, ic: ic, ago: ago, many: many, rest: rest, changed: function () { allApps = null; } });
 
-// ---- Maiden Voyage (decision 0033): an app's first week on FreeSail. Its first three favorites can earn miles.
+// ---- Maiden Voyage (decision 0033): an app's first week on FreeSail. Its first three ratings can earn miles.
 function maiden(a) { var t = Date.parse(a.listed_at || ""); return !a.is_adult && t > Date.now() - 7 * 864e5; }
 
 // ---- Shared pieces
@@ -1182,7 +1197,7 @@ function appPage(n, code) {
           rating(a),
           files.length ? h("div", { class: "sys" }, a.platforms.map(function (s) { return SYSTEMS[s] ? h("span", null, ic(s), SYSTEMS[s][0]) : null; })) : null,
           h("p", { class: "lead", text: a.description || "" }),
-          maiden(a) && onTv && a.like_count < 3 ? h("p", { class: "quiet", text: "Be first aboard: favorite it on your TV. If it catches on, you earn 50 miles." }) : null,
+          maiden(a) && a.rating_count < 3 ? h("p", { class: "quiet", text: "Be first aboard: rate it early. If it catches on, you earn 50 miles." }) : null,
           h("div", { class: "acts" },
             !game ? null : PLAYS[code] ? btn("filled", "Play", { href: "#/play/" + code, icon: "play", size: "medium" }) : away("filled", "Play in a new tab", game.url, "open", null, "medium"),
             // A browser doesn't say which processor it runs on: with several files, the visitor picks.
@@ -1495,7 +1510,7 @@ function myBadges() {
 // ---- Nautical Miles (decision 0031): earned by helping others find good apps. Also for this browser's guest account.
 // A TV has its own account, so what was earned there shows there.
 var RANKS = { deckhand: ["Deckhand", 0], sailor: ["Sailor", 50], navigator: ["Navigator", 250], captain: ["Captain", 1000] };
-var EARNED = { first_aboard: ["First aboard", "trend"], good_post: ["Good find", "verified"], right_report: ["Lookout", "info"] };
+var EARNED = { first_aboard: ["First aboard", "trend"], good_post: ["Good find", "verified"], shared: ["Ahoy", "share"], shipmate: ["Shipmate", "heart"], installed: ["Cargo", "download"] };
 function myMiles() {
   var box = h("div", { class: "box wide miles", hidden: "" });
   FS.anyone(false).then(function (jwt) {
@@ -1515,9 +1530,11 @@ function myMiles() {
         return h("li", null, ic(why[1]), h("span", null, h("b", { text: why[0] }), " · ", e.short_code ? h("a", { href: "#/app/" + e.short_code, text: e.app }) : "An app that's no longer here"), h("b", { class: "plus", text: "+" + e.miles }));
       })) : null,
       h("details", null, h("summary", { text: "How to earn them" }), h("ul", null,
-        h("li", null, h("b", { text: "First aboard, 50: " }), "an app you favorited early on your TV catches on. Your first five favorites each week count."),
+        h("li", null, h("b", { text: "First aboard, 50: " }), "an app you rated early catches on. Your first five ratings each week count, whatever stars you give."),
         h("li", null, h("b", { text: "Good find, 100: " }), "an app you posted reaches 10 devices."),
-        h("li", null, h("b", { text: "Lookout, 100: " }), "something you reported turns out to be bad.")),
+        h("li", null, h("b", { text: "Ahoy, 10: " }), "you share an app. Your first five each week count."),
+        h("li", null, h("b", { text: "Shipmate, 50: " }), "someone who opened your link rates the app."),
+        h("li", null, h("b", { text: "Cargo, 5: " }), "you install an app with FreeSail on your TV. Your first five each week count.")),
         h("p", { class: "quiet", text: "A TV keeps its own miles, under My apps." }))].forEach(function (x) { if (x) box.appendChild(x); });
     box.hidden = false;
   }).catch(function () {});
@@ -1585,7 +1602,7 @@ function lighthouse(n) {
         "It also checks who signed the file, so an update can't come from somebody else."]),
       box("info", "What a clean scan doesn't mean", ["It isn't a promise that an app is safe. Scanners can miss things, and they can object to harmless apps.",
         "Apps are posted by people and aren't reviewed by Google. For computers, FreeSail doesn't check who signed a file. Browser and App Store entries are links: there's no file to scan."]),
-      box("broken", "If something looks wrong", ["Open the app in FreeSail on your TV and choose Report. A person looks at it.", "If you turn out to be right, you earn 100 miles as a Lookout."]))));
+      box("broken", "If something looks wrong", ["Open the app in FreeSail on your TV and choose Report. A person looks at it."]))));
   rest("/rest/v1/rpc/lighthouse", {}).then(function (x) {
     function num(v, text) { return h("div", null, h("b", { class: "mtotal", text: count(v) }), h("span", { class: "quiet", text: text })); }
     beam.appendChild(h("div", { class: "beams" }, num(x.android_clean, "Android apps scanned clean"),

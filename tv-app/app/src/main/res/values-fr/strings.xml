@@ -413,12 +413,16 @@
     <string name="miles_full">Milles nautiques</string>
     <string name="miles_about">Vous gagnez des milles en aidant les autres à trouver de bonnes applis.</string>
     <string name="miles_how">Comment en gagner</string>
-    <string name="miles_first_how">Premier à bord : 50 milles quand une appli que vous avez mise tôt en favori a du succès. Vos cinq premiers favoris de la semaine comptent.</string>
+    <string name="miles_first_how">Premier à bord : 50 milles quand une appli que vous avez notée tôt a du succès. Vos cinq premières notes de la semaine comptent.</string>
     <string name="miles_post_how">Belle trouvaille : 100 milles quand une appli que vous avez publiée atteint 10 appareils.</string>
-    <string name="miles_report_how">Vigie : 100 milles quand un de vos signalements se confirme.</string>
+    <string name="miles_shared_how">Ohé : 10 milles quand vous partagez une appli. Les cinq premières de la semaine comptent.</string>
+    <string name="miles_shipmate_how">Nouveau matelot : 50 milles quand quelqu\'un ouvre votre lien et note l\'appli.</string>
+    <string name="miles_installed_how">Cargaison : 5 milles quand vous installez une appli avec FreeSail. Les cinq premières de la semaine comptent.</string>
     <string name="miles_first">Premier à bord</string>
     <string name="miles_post">Belle trouvaille</string>
-    <string name="miles_report">Vigie</string>
+    <string name="miles_shared">Ohé</string>
+    <string name="miles_shipmate">Nouveau matelot</string>
+    <string name="miles_installed">Cargaison</string>
     <string name="rank_deckhand">Mousse</string>
     <string name="rank_sailor">Matelot</string>
     <string name="rank_navigator">Navigateur</string>
@@ -428,7 +432,7 @@
     <string name="miles_plus">+%1$s milles</string>
     <string name="miles_news">+%1$s milles · %2$s : %3$s</string>
     <string name="miles_many">+%1$s milles nautiques. Voir Mes applis, Milles.</string>
-    <string name="miles_empty">Rien pour le moment. Mettez en favori une nouvelle appli qui vous plaît : si elle a du succès, vous étiez à bord parmi les premiers.</string>
+    <string name="miles_empty">Rien pour le moment. Notez une nouvelle appli : si elle a du succès, vous étiez à bord parmi les premiers.</string>
     <string name="miles_find">Trouver de nouvelles applis</string>
     <string name="miles_gone">Une appli qui n\'est plus ici</string>
     <!-- Crew pick, the New tag, bottle, lighthouse, log (decision 0033) -->

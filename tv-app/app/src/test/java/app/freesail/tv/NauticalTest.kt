@@ -43,7 +43,7 @@ class NauticalTest {
     }
 
     @Test fun firstAboardIsOnlyOfferedWhileItCanStillEarnMiles() {
-        fun app(likes: Int, listed: String) = AppDetail(id = "a", name = "A", packageName = "p", certSha256 = "c", likeCount = likes, listedAt = listed)
+        fun app(ratings: Int, listed: String) = AppDetail(id = "a", name = "A", packageName = "p", certSha256 = "c", ratingCount = ratings, listedAt = listed)
         assertTrue(canBeFirstAboard(app(2, "2026-12-30T00:00:00+00:00"), now))
         assertFalse(canBeFirstAboard(app(3, "2026-12-30T00:00:00+00:00"), now))
         assertFalse(canBeFirstAboard(app(0, "2026-11-30T00:00:00+00:00"), now))

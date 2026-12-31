@@ -202,9 +202,15 @@ class FreeSailApplication : Application() {
         // One owner of the APK download folder. Nothing is downloading yet, so leftovers go.
         val apkFiles = ApkFiles(File(cacheDir, "apks")).also { it.sweepAll() }
         Services.updates = SelfUpdater(this, Services.api.http, pending, apkFiles)
+        val milesScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         Services.installs = InstallCoordinator(
             pending = pending,
-            recorder = { appId, versionId -> Services.api.recordInstall(appId, versionId) },
+            recorder = { appId, versionId ->
+                Services.api.recordInstall(appId, versionId).also { sent ->
+                    // On its own, so a slow or failed answer can't make the install count twice.
+                    if (sent == PendingInstalls.SendResult.SENT) milesScope.launch { runCatching { Services.api.earnInstall(appId) } }
+                }
+            },
             sessionExists = { id -> packageManager.packageInstaller.getSessionInfo(id) != null },
             failureText = ::installFailureText,
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),

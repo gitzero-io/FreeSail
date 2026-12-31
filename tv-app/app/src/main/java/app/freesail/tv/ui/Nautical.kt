@@ -49,8 +49,8 @@ data class Month(val year: Int, val month: Int) {
 internal fun isMaiden(listedAt: String?, adult: Boolean = false, now: Long = System.currentTimeMillis()): Boolean =
     !adult && millisOf(listedAt)?.let { it > now - MAIDEN_DAYS * 86_400_000 } == true
 
-/** While a favorite would be one of the first three, which can earn miles (private.award_miles). */
-internal fun canBeFirstAboard(d: AppDetail, now: Long = System.currentTimeMillis()): Boolean = isMaiden(d.listedAt, d.isAdult, now) && d.likeCount < 3
+/** While a rating would be one of the first three, which can earn miles (private.award_miles). */
+internal fun canBeFirstAboard(d: AppDetail, now: Long = System.currentTimeMillis()): Boolean = isMaiden(d.listedAt, d.isAdult, now) && d.ratingCount < 3
 
 /** For cards from search results, which don't say when an app went live: the whole list does, once it's loaded. */
 @Composable

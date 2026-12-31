@@ -4,7 +4,7 @@ Date: 2026-12-31
 
 The owner chose these five from a list of ideas. Install, Search and Update keep their plain names.
 
-- **Maiden Voyage:** an app's first 7 days on FreeSail, as a label. It reads "New" since 2026-12-31 (owner). The TV's Favorite button says "Be first aboard" while
+- **Maiden Voyage:** an app's first 7 days on FreeSail, as a label. It reads "New" since 2026-12-31 (owner). The TV's rating button says "Be first aboard" while
   the app has fewer than three favorites, so only while a favorite can still earn miles (decision 0031). Rows that only
   show new apps don't repeat the label.
 - **Captain's Log:** this month and the last one, under My apps > Log. It's put together on the TV: installs are counted
