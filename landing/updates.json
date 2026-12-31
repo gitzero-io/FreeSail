@@ -1,9 +1,9 @@
 {
-  "version_code": 22,
-  "version_name": "0.16.0",
-  "url": "https://github.com/gitzero-io/FreeSail/releases/download/v0.16.0/FreeSail.apk",
-  "sha256": "593705754ff1b316673ccfcb021333e581b746d047b4c3ea158889809c522cfe",
-  "size": 3190291,
-  "notes": "Earn Nautical Miles for finding good apps, see your month in the Captain's Log, and find new apps on Home. A ship's bell rings when a download is done.",
+  "version_code": 23,
+  "version_name": "0.17.0",
+  "url": "https://github.com/gitzero-io/FreeSail/releases/download/v0.17.0/FreeSail.apk",
+  "sha256": "eff1e1113f71c0e565ff68b11b96f627bc00540e761af47ac9726c1ef94c3168",
+  "size": 3194779,
+  "notes": "A light look, under Settings, Appearance. Crew picks in the big banner on Home. More ways to earn Nautical Miles: sharing and installing apps.",
   "min_sdk": 29
 }
