@@ -13,7 +13,9 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNamingStrategy
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -289,6 +291,8 @@ class FreeSailApi(context: Context) : app.freesail.tv.data.repo.CatalogSource, a
 
     override suspend fun lookupCodes(code: String): List<CodeHit> = rpcGet("lookup_codes", "p_code" to code)
 
+    override suspend fun appList(id: String): List<String> = rpcGet("app_list", "p_id" to id)
+
     /** Written reviews, newest first; [after] is the last one of the page before. */
     override suspend fun reviews(appId: String, limit: Int, after: Review?): List<Review> =
         rpcGet("app_reviews", *listOfNotNull(
@@ -422,6 +426,16 @@ class FreeSailApi(context: Context) : app.freesail.tv.data.repo.CatalogSource, a
     suspend fun recordShare(code: String, channel: String = "tv_qr"): ShareResult? =
         json.decodeFromString<List<ShareResult>>(call("/rest/v1/rpc/record_share", "POST",
             buildJsonObject { put("p_code", code); put("p_channel", channel) }.toString(), signedIn = true)).firstOrNull()
+
+    // ---------------------------------------------------------------- this TV's apps under a code
+
+    override suspend fun saveAppList(appIds: List<String>): String =
+        json.decodeFromString<String>(call("/rest/v1/rpc/save_app_list", "POST",
+            buildJsonObject { put("p_app_ids", JsonArray(appIds.map(::JsonPrimitive))) }.toString(), signedIn = true))
+
+    override suspend fun stopAppList() {
+        call("/rest/v1/rpc/stop_app_list", "POST", "{}", signedIn = true)
+    }
 
     // ---------------------------------------------------------------- "Send to my TV"
 

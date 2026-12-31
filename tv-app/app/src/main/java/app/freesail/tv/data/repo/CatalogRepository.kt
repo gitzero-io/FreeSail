@@ -36,6 +36,8 @@ interface CatalogSource {
     suspend fun releaseNotes(apkUrl: String): ReleaseNotes? = null
     /** Everything a number opens (decision 0025): almost always one app. */
     suspend fun lookupCodes(code: String): List<CodeHit>
+    /** The apps of a shared list; empty when it is no longer shared. */
+    suspend fun appList(id: String): List<String> = emptyList()
     /**
      * One page of search_apps; [cursor] is the last row's cursor of the page before.
      * [category], [sort] and [only] are the server's keys; null means all apps, by relevance.
@@ -117,6 +119,12 @@ class CatalogRepository(
     /** Kept until the app closes: a release's notes hardly change, and GitHub limits how often we may ask. */
     suspend fun releaseNotes(apkUrl: String): ReleaseNotes? = notes.get(apkUrl) { listOfNotNull(api.releaseNotes(apkUrl)) }.firstOrNull()
     suspend fun lookupCodes(code: String): List<CodeHit> = api.lookupCodes(code)
+    /** The apps of a shared list, by name, as far as this TV's catalog has them. */
+    suspend fun appList(id: String): List<AppSummary> {
+        val ids = api.appList(id)
+        val byId = (if (ids.isEmpty()) emptyList() else allApps()).associateBy { it.id }
+        return ids.mapNotNull(byId::get)
+    }
 
     /** A like or unlike went through: every cached copy of the app's count moves by [change]. */
     fun likeChanged(appId: String, change: Int) {
