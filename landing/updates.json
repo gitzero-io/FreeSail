@@ -2,8 +2,8 @@
   "version_code": 23,
   "version_name": "0.17.0",
   "url": "https://github.com/gitzero-io/FreeSail/releases/download/v0.17.0/FreeSail.apk",
-  "sha256": "eff1e1113f71c0e565ff68b11b96f627bc00540e761af47ac9726c1ef94c3168",
-  "size": 3194779,
-  "notes": "A light look, under Settings, Appearance. Crew picks in the big banner on Home. More ways to earn Nautical Miles: sharing and installing apps.",
+  "sha256": "c0345c9b2d0a3d855e068e4fd05beaba04a7335293581f6a10b1ba4513713d89",
+  "size": 3218847,
+  "notes": "A light look, crew picks in the big banner on Home, and more ways to earn Nautical Miles. With Shizuku, apps can install without Android asking each time: see Settings, Installing apps.",
   "min_sdk": 29
 }
