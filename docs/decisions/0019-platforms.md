@@ -21,7 +21,7 @@ with an app per kind of device. Migration: `20261228001000_platforms.sql`.
 ## On the website
 - **Your own system comes first,** guessed from the browser. With several files for it (Intel and ARM),
   the visitor picks: browsers don't say which processor they run on.
-- **Unsigned files say so,** with what that means. Every file shows its scan result and its hash.
+- **Signatures aren't checked,** and the page says so (0021). Every file shows its scan result and its hash.
 - **Phone apps** (`tv_ready` false) offer their APK instead of a code for the TV.
 - **System filters** stay hidden until something other than Android is listed.
 - Files are downloaded from the developer's own site, so FreeSail can't stop a file from changing

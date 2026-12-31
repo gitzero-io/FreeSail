@@ -221,7 +221,6 @@
   .dl:first-of-type { border-top:0; padding-top:4px; } .dl:last-child { padding-bottom:0; }
   .dl b { font-size:16px; font-weight:600; } .dl .yours { margin-left:10px; } .dl .what { color:var(--fs-text-2); font-size:14px; overflow-wrap:anywhere; }
   .dl details { grid-column:2 / -1; font-size:13px; color:var(--fs-text-2); } .dl summary { cursor:pointer; width:fit-content; } .dl code { overflow-wrap:anywhere; }
-  .unsigned { display:inline-block; padding:1px 8px; border-radius:999px; font-size:12.5px; font-weight:600; background:var(--fs-warning-container); color:var(--fs-warning); }
   .sys { display:inline-flex; gap:6px; color:var(--fs-text-2); } .sys .ic { --m3e-icon-size:16px; }
   .card .sys { margin-top:6px; } .apphero .sys { margin-top:14px; gap:8px 16px; flex-wrap:wrap; font-size:14px; } .apphero .sys span { display:inline-flex; align-items:center; gap:6px; }
   .chips.subcats, .chips.facts { margin-top:0; }
@@ -1189,16 +1188,17 @@ function downloads(a) {
   var rows = (a.downloads || []).filter(function (d) { return SYSTEMS[d.platform] && web(d.url); }).map(function (d) {
     var file = d.kind === "file";
     return [d.platform, row(d.platform, [d.version_name, file ? (d.format || "").toUpperCase() : "", file ? ARCH[d.arch] : "", mb(d.file_size), "from " + hostOf(d.url)],
-      !file ? null : d.signed_by ? "· Signed by " + d.signed_by : h("span", { class: "unsigned", text: "Unsigned" }), getButton(d, "tonal"), d.file_sha256, file ? d : null)];
+      file && d.signed_by ? "· Signed by " + d.signed_by : null, getButton(d, "tonal"), d.file_sha256, file ? d : null)];
   });
   var v = a.latest;
   if (v && web(v.apk_url)) rows.unshift(["android", row("android", [v.version_name, "APK", mb(v.file_size), v.min_sdk ? "Android " + (ANDROID[v.min_sdk] || "API " + v.min_sdk) + " or newer" : "", "from " + hostOf(v.apk_url)],
     null, apkButton(v, "tonal"), v.file_sha256, v)]);
   if (!rows.length) return null;
-  var unsigned = (a.downloads || []).some(function (d) { return d.kind === "file" && !d.signed_by; });
+  // Signatures are only detected, never verified (decision 0021): say that, not "unsigned".
+  var unchecked = (a.downloads || []).some(function (d) { return d.kind === "file" && !d.signed_by; });
   return h("div", { class: "box wide downloads" }, h("h2", null, ic("download"), "Downloads"),
     mineFirst(rows, function (r) { return r[0]; }).map(function (r) { return r[1]; }),
-    unsigned ? h("p", null, h("b", { text: "Unsigned" }), " means the file doesn't prove who made it, and your system may warn you before opening it. Only continue if you trust the developer.") : null);
+    unchecked ? h("p", null, "FreeSail doesn't check who signed files for computers. Your system may warn you when you open one. Only continue if you trust the developer.") : null);
 }
 function missing() {
   return state("?", "Not available", "There's no live app with that code. It may have been removed, or it's still being reviewed.",

@@ -56,7 +56,8 @@ For moderators: `../runbooks/reviews.md`.
 - **Processor:** from the program when it says, else from the file name, else the poster chooses.
   Many Windows installers are 32-bit programs for a 64-bit app, so there the name wins.
 - **Signatures are not verified.** Anyone can attach one with any name in it, so `downloads.signed_by`
-  stays empty until a later step verifies them, and the page says "unsigned" or nothing.
+  stays empty until a later step verifies them. The page says that FreeSail doesn't check signatures;
+  it used to call every file "unsigned", which was wrong for the many that are signed.
 - **Projects added by the owner** through a migration have no post. While they are drafts without an
   owner their files are scanned the same way, and a migration publishes the clean ones
   (`20261229010000_six_projects.sql`).
