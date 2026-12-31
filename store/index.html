@@ -306,6 +306,11 @@
     .apphero > .copy { max-width:none; } .apphero > .appicon { --size:200px; top:0; right:-40px; transform:translateY(-22%) rotate(-9deg); }
     .apphero h1 { margin-top:26px; }
   }
+  /* ---- Maiden Voyage, Message in a Bottle, Lighthouse (decision 0033) */
+  .maiden { position:absolute; top:10px; left:10px; z-index:1; padding:4px 11px; border-radius:var(--r-full); background:rgba(11,13,17,.86); color:var(--fs-primary); font-size:12.5px; font-weight:600; }
+  .vbadge .sail { width:16px; height:16px; } .rowsub { margin:-10px 0 18px; }
+  .bottle { align-items:flex-start; } .bottle .t { flex:1; } .bottle textarea { display:block; width:100%; box-sizing:border-box; margin:10px 0 6px; padding:12px 14px; border:1px solid var(--fs-outline-strong); border-radius:14px; background:var(--fs-bg); color:var(--fs-text); font:inherit; resize:vertical; }
+  .beam { margin:22px 0; } .beams { display:flex; flex-wrap:wrap; gap:18px 44px; } .beams > div { display:flex; flex-direction:column; gap:6px; }
   /* ---- Nautical Miles (decision 0031) */
   .miles { margin:0 0 22px; } .mrow { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-top:10px; }
   .sails { width:28px; height:28px; border-radius:8px; background:#000; }
@@ -376,7 +381,7 @@
 
 <footer><div class="wrap">
   FreeSail is a community app store for Android TV and Google TV. It lists and installs apps; it doesn't host or stream any videos, films or TV.
-  Apps are posted by people, not checked by Google. Every Android app is checked with VirusTotal before it's listed; the report is on its page. <a href="https://github.com/gitzero-io/FreeSail">Source on GitHub</a>
+  Apps are posted by people, not checked by Google. Every Android app is checked with VirusTotal before it's listed; the report is on its page. <a href="#/lighthouse">Lighthouse: how apps are checked</a> · <a href="https://github.com/gitzero-io/FreeSail">Source on GitHub</a>
 </div></footer>
 
 </m3e-theme>
@@ -601,11 +606,11 @@ function rating(a) {
     h("span", { "aria-hidden": "true", text: "(" + count(a.rating_count) + ")" }));
 }
 function many(n, one) { return count(n) + " " + one + (n === 1 ? "" : "s"); }
-function shareButton(a, cls) {
+function shareButton(a, cls) {   // cls "bar": for the bar above a game
   // The app's page with its own link preview (scripts/share).
   var onTv = !a.platforms || a.platforms.indexOf("android") >= 0;
   var url = new URL("../a/" + a.short_code + "/", location.href.split(/[?#]/)[0]).href;
-  return btn(cls === "ghost" ? "outlined" : "tonal", "Share", { icon: "share", onclick: function () {
+  return btn(cls === "bar" ? "text" : cls === "ghost" ? "outlined" : "tonal", cls === "bar" ? h("span", { class: "long", text: "Share" }) : "Share", { icon: "share", label: "Share " + a.name, onclick: function () {
     if (navigator.share) navigator.share({ title: a.name, text: a.name + " on FreeSail" + (onTv && a.tv_ready !== false ? ": type code " + a.short_code + " on your TV." : ""), url: url }).catch(function () {});
     else if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { FSUI.toast("Link copied"); });
   } });
@@ -724,12 +729,16 @@ function sorted(list, sort) {
 // After a change the lists load again: they show the average too.
 var ratings = FS.reviews({ api: API, key: KEY, h: h, btn: btn, ic: ic, ago: ago, many: many, rest: rest, changed: function () { allApps = null; } });
 
+// ---- Maiden Voyage (decision 0033): an app's first week on FreeSail. Its first three favorites can earn miles.
+function maiden(a) { var t = Date.parse(a.listed_at || ""); return !a.is_adult && t > Date.now() - 7 * 864e5; }
+
 // ---- Shared pieces
 // how: in Arcade, whether a browser game opens here. If it does, its card goes straight to the game.
 function tile(a, how) {
   // 18+ (decision 0020): tagged, and the icon instead of the banner, which could show more than a public list should.
   var b = bannerArt(a.is_adult ? Object.assign({}, a, { cover_url: null }) : a);
   if (a.is_adult) b.appendChild(h("span", { class: "adult", text: "18+" }));
+  if (maiden(a) && how !== "new") b.appendChild(h("span", { class: "maiden", text: "Maiden Voyage" }));
   var plays = how === true && PLAYS[a.short_code];
   if (how === true) b.appendChild(h("span", { class: "how" }, ic(plays ? "play" : "open"), plays ? "Play" : "New tab"));
   b.appendChild(h("m3e-state-layer")); b.appendChild(h("m3e-ripple"));
@@ -877,13 +886,13 @@ function home(n) {
       featured.length ? carousel(featured, timed) : null,
       rated.length ? [section("star", "Top rated"), grid(rated)] : null,
       top.length ? [section("trend", timed ? "Top favorites this week" : "Top favorites", "#/top/" + (timed ? "week" : "all"), "Charts"), grid(top)] : null,
-      picks.length >= 3 ? [section("verified", "Community picks"), grid(picks)] : null,
+      picks.length >= 3 ? [section("verified", "Crew picks"), h("p", { class: "sub rowsub", text: "What Navigators and Captains like comes first, then everyone's favorites." }), grid(picks)] : null,
       section("category", "Categories"),
       h("div", { class: "cats" }, cats.map(function (c) {
         return ink(h("a", { class: "cat", href: c[0][1] === "games" ? "#/arcade" : "#/browse?" + new URLSearchParams({ cat: c[0][1] }) }, h("span", { class: "round" }, ic(c[0][2])),
           h("div", null, h("b", { text: c[0][0] }), h("span", { class: "n", text: c[1] === 1 ? "1 app" : c[1] + " apps" })))); })),
       section("clock", "Just added", "#/browse?sort=new", all.length === 1 ? "1 app" : "All " + all.length + " apps"),
-      grid(fresh)));
+      grid(fresh, "new")));   // new is what this row is about: no label on each
   }).catch(function () { put(n, failed(route)); });
 }
 
@@ -1084,6 +1093,7 @@ function play(n, code) {
       btn("tonal", h("span", { class: "long", text: "Arcade" }), { href: "#/arcade", icon: "back", label: "Back to Arcade" }),
       h("div", { class: "who" }, h("h1", { text: a.name }), h("span", { text: (a.developer_name && a.developer_name !== hostOf(url) ? "By " + a.developer_name + " · " : "") + hostOf(url) })),
       btn("text", h("span", { class: "long", text: "About" }), { href: "#/app/" + code, icon: "info", label: "About " + a.name }),
+      shareButton(a, "bar"),
       away("text", h("span", { class: "long", text: "New tab" }), url, "open", "Open " + a.name + " in a new tab"),
       full), frame));
   }).catch(function () { put(n, failed(route)); });
@@ -1132,6 +1142,7 @@ function appPage(n, code) {
           isGame(a) ? btn("tonal", "Arcade", { href: "#/arcade", icon: "back" }) : btn("tonal", "All apps", { href: "#/browse", icon: "back" }),
           (a.tags || []).length ? h("div", { class: "tags" }, a.tags.map(function (t, i) { return [i ? h("span", { "aria-hidden": "true", text: "·" }) : null, h("a", { href: "#/browse?tag=" + encodeURIComponent(t), text: t })]; }).reduce(function (x, y) { return x.concat(y); }, [])) : null,
           a.is_adult ? h("span", { class: "adult", style: "width:fit-content", text: "18+" }) : null,
+          maiden(a) ? h("div", { class: "vbadge dev" }, h("img", { class: "sail", src: "../sails.png?v=2", alt: "" }), "Maiden Voyage: new this week") : null,
           h("h1", { text: a.name }), a.developer_name ? h("div", { class: "by", text: "By " + a.developer_name }) : null,
           // Who posted it (decision 0018). Nothing when it's unknown.
           r[3] === "developer" ? h("div", { class: "vbadge dev" }, ic("verified"), "Verified Developer") : r[3] === "user" ? h("div", { class: "vbadge" }, "Posted by a verified user") : null,
@@ -1139,6 +1150,7 @@ function appPage(n, code) {
           rating(a),
           files.length ? h("div", { class: "sys" }, a.platforms.map(function (s) { return SYSTEMS[s] ? h("span", null, ic(s), SYSTEMS[s][0]) : null; })) : null,
           h("p", { class: "lead", text: a.description || "" }),
+          maiden(a) && onTv && a.like_count < 3 ? h("p", { class: "quiet", text: "Be first aboard: favorite it on your TV. If it catches on, you earn 50 miles." }) : null,
           h("div", { class: "acts" },
             !game ? null : PLAYS[code] ? btn("filled", "Play", { href: "#/play/" + code, icon: "play", size: "medium" }) : away("filled", "Play in a new tab", game.url, "open", null, "medium"),
             // A browser doesn't say which processor it runs on: with several files, the visitor picks.
@@ -1173,7 +1185,7 @@ function appPage(n, code) {
             a.package_name ? [h("dt", { text: "Package" }), h("dd", { text: a.package_name })] : null,
             v.cert_sha256 ? [h("dt", { text: "Signature" }), h("dd", { text: v.cert_sha256.slice(0, 16).toUpperCase().match(/.{4}/g).join(" ") + "…" })] : null),
           SCAN[v.scan_status] ? h("p", null, h("span", { class: SCAN[v.scan_status][1], text: SCAN[v.scan_status][0] }), ". ", reportLink(v, "See the VirusTotal report"), report(v) ? ". " : null, permissionSummary(v.permissions)) : null,
-          report(v) ? h("p", { class: "quiet", text: "Every Android app is checked with VirusTotal before it's listed. See the report yourself." }) : null)),
+          report(v) ? h("p", { class: "quiet", }, "Every Android app is checked with VirusTotal before it's listed. ", h("a", { href: "#/lighthouse", text: "How FreeSail checks apps" })) : null)),
       news,
       long ? h("div", { class: "box wide" }, h("h2", null, ic("apps"), "About"), h("p", { class: "desc", text: a.description })) : null,
       shots.length ? h("div", { class: "box wide" }, h("h2", null, ic("photos"), "Screenshots"), FS.shots(shots, a.name)) : null));
@@ -1477,6 +1489,78 @@ function myMiles() {
   }).catch(function () {});
   return box;
 }
+// ---- Message in a Bottle (decision 0033): a note from a Verified Developer to the people who have the app.
+var BOTTLE = { not_developer: "Only this app's Verified Developer can send one.", bottle_length: "Use between 10 and 200 characters.",
+  bottle_link: "Leave out web addresses and @names.", bottle_too_soon: "You can send one every 30 days for each app." };
+function bottleCall(name, body) {
+  return FS.token().then(function (jwt) {
+    return fetch(API + "/rest/v1/rpc/" + name, { method: "POST", headers: { "apikey": KEY, "authorization": "Bearer " + jwt, "content-type": "application/json" }, body: JSON.stringify(body) });
+  }).then(function (r) { if (r.ok) return null; return r.json().then(function (e) { return BOTTLE[e.message] || "That didn't work. Try again."; }); })
+    .catch(function () { return "That didn't work. Try again."; });
+}
+function bottleRow(a, reload) {
+  var out = a.body && !a.removed && a.next_at, note = h("p", { class: "bad", role: "status" }), wait = a.next_at ? new Date(a.next_at).toLocaleDateString(undefined, { day: "numeric", month: "long" }) : "";
+  function done(b, bad) { if (!bad) { reload(); return; } b.loading = false; note.textContent = bad; }
+  var t = h("div", { class: "t" }, h("b", { text: a.name })), action = null;
+  if (out) {
+    t.appendChild(h("p", { text: "“" + a.body + "”" }));
+    t.appendChild(h("p", { class: "quiet", text: "Sent " + ago(a.sent_at) + ". The next one can go on " + wait + "." }));
+    var sure = false;
+    action = btn("text", "Take it back", { onclick: function () {
+      if (!sure) { sure = true; note.textContent = "Taking it back can't be undone, and the 30 days still count. Press again to do it."; return; }
+      action.loading = true; bottleCall("remove_bottle", { p_id: a.bottle_id }).then(done.bind(null, action)); } });
+  } else if (a.next_at) t.appendChild(h("p", { text: "You took your note back. The next one can go on " + wait + "." }));
+  else {
+    var words = h("textarea", { maxlength: "200", rows: "2", "aria-label": "Message to the people who have " + a.name, placeholder: "What's new, or a thank you" }), left = h("span", { class: "quiet", text: "200 left" });
+    words.oninput = function () { left.textContent = (200 - words.value.length) + " left"; };
+    t.appendChild(words); t.appendChild(left);
+    action = btn("filled", "Send", { onclick: function () {
+      if (words.value.trim().length < 10) { note.textContent = BOTTLE.bottle_length; return; }
+      action.loading = true; bottleCall("send_bottle", { p_app_id: a.app_id, p_text: words.value }).then(done.bind(null, action)); } });
+  }
+  t.appendChild(note);
+  return h("div", { class: "row bottle" }, appIcon(a.icon_url, a.name), t, action);
+}
+function myBottles() {
+  var box = h("div", { class: "devs" });
+  function load() {
+    rest("/rest/v1/rpc/my_bottles", {}, true).then(function (list) {
+      box.textContent = "";
+      if (!list.length) return;   // only for apps with the badge
+      box.appendChild(h("div", { class: "section" }, h("h2", null, h("img", { class: "sails", src: "../sails.png?v=2", alt: "" }), "Message in a Bottle")));
+      box.appendChild(h("p", { class: "sub rowsub", text: "A short note to everyone who has your app. It shows on their TV once, and on your app's page there for 30 days." }));
+      list.forEach(function (a) { box.appendChild(bottleRow(a, load)); });
+    }).catch(function () {});   // My posts works without it
+  }
+  load();
+  return box;
+}
+
+// ---- The Lighthouse (decision 0033): how apps are checked, with today's numbers, and what that doesn't promise.
+function lighthouse(n) {
+  document.title = "Lighthouse: how FreeSail checks apps";
+  function box(icon, title, lines) { return h("div", { class: "box" }, h("h2", null, ic(icon), title), lines.map(function (t) { return h("p", null, t); })); }
+  var beam = h("div", { class: "box wide beam", hidden: "" });
+  put(n, h("div", { class: "light" },
+    h("div", { class: "head" }, h("div", null, h("h1", { class: "page" }, ic("shield"), "Lighthouse"), h("p", { class: "sub", text: "How FreeSail checks apps, and what that can't tell you." }))),
+    beam,
+    h("div", { class: "cards two" },
+      box("search", "Before an app is listed", ["VirusTotal checks the file with dozens of malware scanners. An app doesn't go up until that's finished.",
+        "If one or two scanners object, the app's page says so. If more do, it isn't listed.", "Every new version goes through the same check."]),
+      box("tv", "When you install on a TV", ["The FreeSail app compares the download with the file that was scanned. If anything is different, it doesn't install it.",
+        "It also checks who signed the file, so an update can't come from somebody else."]),
+      box("info", "What a clean scan doesn't mean", ["It isn't a promise that an app is safe. Scanners can miss things, and they can object to harmless apps.",
+        "Apps are posted by people and aren't reviewed by Google. For computers, FreeSail doesn't check who signed a file. Browser and App Store entries are links: there's no file to scan."]),
+      box("broken", "If something looks wrong", ["Open the app in FreeSail on your TV and choose Report. A person looks at it.", "If you turn out to be right, you earn 100 miles as a Lookout."]))));
+  rest("/rest/v1/rpc/lighthouse", {}).then(function (x) {
+    function num(v, text) { return h("div", null, h("b", { class: "mtotal", text: count(v) }), h("span", { class: "quiet", text: text })); }
+    beam.appendChild(h("div", { class: "beams" }, num(x.android_clean, "Android apps scanned clean"),
+      x.computer_clean ? num(x.computer_clean, "computer downloads scanned clean") : null,
+      num(x.android_objected + x.computer_objected, "listed though one or two scanners objected")));
+    if (x.last_checked) beam.appendChild(h("p", { class: "quiet", text: "Last scan finished " + ago(x.last_checked) + "." }));
+    beam.hidden = false;
+  }).catch(function () {});   // the page is just as true without the numbers
+}
 function mine(n) {
   if (!FS.user()) {
     var signBtn = btn("filled", "Sign in with GitHub", { onclick: function () { signBtn.loading = true; FS.signIn(); } });
@@ -1502,11 +1586,11 @@ function mine(n) {
         h("span", { class: "status s-" + st, text: STATUS[st] || st })];
       return st === "live" && a.short_code ? ink(h("a", { class: "post", href: "#/app/" + a.short_code }, inner)) : h("div", { class: "post" }, inner);
     })) : state("⛵", "Nothing posted yet", "You haven't posted anything from the web yet.", [btn("filled", "Post an app", { href: "../post/index.html" })]);
-    put(n, h("div", null, head, myMiles(), rows.length ? myStats() : null, rows.length ? myBadges() : null, rows.length ? h("div", { class: "section" }, h("h2", { text: "Posts" })) : null, body));
+    put(n, h("div", null, head, myMiles(), rows.length ? myStats() : null, rows.length ? myBadges() : null, rows.length ? myBottles() : null, rows.length ? h("div", { class: "section" }, h("h2", { text: "Posts" })) : null, body));
   }).catch(function () { put(n, h("div", null, head, failed(route))); });
 }
 
-// ---- Router: #/  #/arcade?q=&os=  #/play/<code>  #/top/<period>  #/browse?q=&tag=&cat=&os=&is=&sort=  #/app/<code>  #/mine
+// ---- Router: #/  #/arcade?q=&os=  #/play/<code>  #/top/<period>  #/browse?q=&tag=&cat=&os=&is=&sort=  #/app/<code>  #/mine  #/lighthouse
 function route() {
   var n = ++seq;
   var hash = location.hash.replace(/^#\/?/, "");
@@ -1528,6 +1612,7 @@ function route() {
   else if (r === "play") play(n, path[1] || "");
   else if (r === "app") appPage(n, path[1] || "");
   else if (r === "mine") mine(n);
+  else if (r === "lighthouse") lighthouse(n);
   else home(n);
   document.body.dataset.section = r === "arcade" || r === "play" ? "arcade" : here[0];   // the note about the TV app only belongs to TV
   window.scrollTo(0, 0);
