@@ -18,11 +18,15 @@
 // The same two write the text of a review when the pairing is for one: then
 // /pair answers {token?, app_name, kind: "review", stars, note}.
 //
+// Is the poster the app's developer (decision 0029)? Signed in only:
+//   POST /ingest/developer  {app_id}  -> 200 {state, method, origin, token, reason?}
+//
 // Malware scans and the source tracker, from the database's cron jobs only
 // (x-freesail-scan-secret):
 //   POST /ingest/scan                 -> 200 {checked}
 //   POST /ingest/track                -> 200 {checked, outcomes} (cron)
 //   POST /ingest/track/inspect        -> 200 {inspected, decision?} (cron)
+//   POST /ingest/developer/pending    -> 200 {checked} (cron)
 //
 // Pipeline (SPEC M2): validate -> resolve source -> worker (download, hash,
 // manifest, cert) -> duplicate/fraud rules -> content filter -> image check
@@ -33,6 +37,7 @@ import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import {
   BLOCK_MESSAGES, checkContent, checkNote, checkReview, checkReviewName, compileTerms, FIELD_LABELS, type FilterTerm,
 } from "../_shared/contentFilter.ts";
+import { checkProof, type Claim } from "../_shared/developer.ts";
 import { latestReleaseAsset, parseLatestDownload, parseRepo, releaseFile, repoFacts } from "../_shared/github.ts";
 import { message } from "../_shared/messages.ts";
 import {
@@ -590,6 +595,45 @@ async function inspectTracked(req: Request): Promise<Response> {
   return json(200, { inspected: 1, decision: saved.data });
 }
 
+// Look whether the poster controls the app's repository or website, and save it (decision 0029).
+async function lookForProof(appId: string, user: string, c: Claim) {
+  const p = await checkProof(c, GITHUB_TOKEN);
+  const saved = await db.rpc("record_developer_check", { p_app_id: appId, p_user_id: user, p_proved: p.proved, p_facts: p.facts });
+  if (saved.error) throw dbFail(saved.error);
+  return { state: (saved.data as string | null) ?? "proof", reason: p.reason };
+}
+
+async function askDeveloper(req: Request): Promise<Response> {
+  // Not from a TV's pairing: the badge needs a GitHub account.
+  const jwt = req.headers.get("authorization")?.replace(/^Bearer /, "") ?? "";
+  const { data: who, error: no } = await db.auth.getUser(jwt);
+  if (no || !who.user) throw new Fail(401, "developer_sign_in");
+  const body = await req.json().catch(() => ({}));
+  if (!isUuid(body?.app_id)) throw new Fail(400, "developer_not_your_app", { field: "app_id" });
+  const { data, error } = await db.rpc("start_developer_claim", { p_user_id: who.user.id, p_app_id: body.app_id });
+  if (error) throw dbFail(error);
+  const c = data as Claim & { state: string };
+  const now = c.state === "proof" ? await lookForProof(body.app_id, who.user.id, c) : { state: c.state, reason: undefined };
+  return json(200, { state: now.state, method: c.method, origin: c.origin, token: c.token,
+    ...(now.reason ? { reason: now.reason, message: message(now.reason) } : {}) });
+}
+
+// Apps that went live from their poster's own repository, one per run.
+async function pendingDevelopers(req: Request): Promise<Response> {
+  requireCronSecret(req);
+  const { data, error } = await db.rpc("claim_developer_check");
+  if (error) throw dbFail(error);
+  const c = (data as (Claim & { app_id: string; user_id: string })[])[0];
+  if (!c) return json(200, { checked: 0 });
+  const p = await checkProof(c, GITHUB_TOKEN);
+  // GitHub didn't answer: it stays queued for another try.
+  if (p.reason !== "developer_check_failed") {
+    const saved = await db.rpc("record_developer_check", { p_app_id: c.app_id, p_user_id: c.user_id, p_proved: p.proved, p_facts: p.facts });
+    if (saved.error) throw dbFail(saved.error);
+  }
+  return json(200, { checked: 1 });
+}
+
 async function route(req: Request): Promise<Response> {
   try {
     if (req.method === "OPTIONS") return new Response(null, { status: 204 });
@@ -601,6 +645,8 @@ async function route(req: Request): Promise<Response> {
     if (path.endsWith("/ingest/project")) return await submitProject(req);
     if (path.endsWith("/ingest/confirm")) return await confirm(req);
     if (path.endsWith("/ingest/discard")) return await discard(req);
+    if (path.endsWith("/ingest/developer/pending")) return await pendingDevelopers(req);
+    if (path.endsWith("/ingest/developer")) return await askDeveloper(req);
     if (path.endsWith("/ingest/scan")) return await scanPending(req);
     if (path.endsWith("/ingest/track/inspect")) return await inspectTracked(req);
     if (path.endsWith("/ingest/track")) return await trackSources(req);

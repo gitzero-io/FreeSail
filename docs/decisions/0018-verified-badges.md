@@ -1,5 +1,7 @@
 # 0018: Verified badges
 
+> The rules for **Verified Developer** below are replaced by [0029](0029-developer-check.md).
+
 **Decided:** 2026-12-27. The owner asked for a badge for people signed in with an account, and a
 separate one for developers who connect an account and post their own apps, like XDanfr.
 Migration: `20261227002000_verified_badges.sql`.
