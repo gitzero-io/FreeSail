@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<!-- share-meta -->
+<title>ElectricEel on FreeSail</title>
+<meta name="description" content="Smarttube fork that is faster with modern UI Install it on your Android TV or Google TV with code 40968.">
+<link rel="canonical" href="https://gitzero-io.github.io/FreeSail/a/40968/">
+<meta name="theme-color" content="#3D9BFF">
+<meta property="og:site_name" content="FreeSail">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://gitzero-io.github.io/FreeSail/a/40968/">
+<meta property="og:title" content="ElectricEel on FreeSail">
+<meta property="og:description" content="Smarttube fork that is faster with modern UI Install it on your Android TV or Google TV with code 40968.">
+<meta property="og:image" content="https://gitzero-io.github.io/FreeSail/a/40968/card.jpg?v=4a22cfac9b">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ElectricEel on FreeSail">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="ElectricEel on FreeSail">
+<meta name="twitter:description" content="Smarttube fork that is faster with modern UI Install it on your Android TV or Google TV with code 40968.">
+<meta name="twitter:image" content="https://gitzero-io.github.io/FreeSail/a/40968/card.jpg?v=4a22cfac9b">
+<base href="../">
+<!-- /share-meta -->
+<!-- Each live app also has a copy of this page at a/<code>/ with its own preview
+     tags and card (scripts/share/build.mjs, run on gh-pages). -->
+<link rel="stylesheet" href="../css/fs.css?v=2">
+<link rel="stylesheet" href="../css/reviews.css?v=1">
+<link rel="stylesheet" href="../css/shots.css?v=1">
+<style>
+  /* Page layout. Tokens, buttons, fields, chips, states and motion: ../css/fs.css */
+  main { max-width:560px; margin:0 auto; padding:14px 20px calc(32px + env(safe-area-inset-bottom)); }
+  header { display:flex; align-items:center; justify-content:space-between; height:48px; }
+  .brand { display:flex; align-items:center; gap:8px; color:var(--fs-text); text-decoration:none; }
+  .brand img { width:28px; height:28px; border-radius:8px; background:#000; }
+  .brand b { font-size:17px; } .brand b i { font-style:normal; color:var(--fs-primary); }
+  .cover { margin-top:10px; aspect-ratio:16/9; width:100%; object-fit:cover; border-radius:var(--r-lg); background:var(--fs-art); border:1px solid var(--fs-outline); display:block; }
+  .app { display:flex; gap:14px; align-items:center; margin-top:16px; }
+  .app img { width:72px; height:72px; border-radius:20px; background:var(--fs-art); object-fit:cover; flex:none; }
+  .app h1 { margin:0; font-size:24px; line-height:1.15; letter-spacing:-.02em; word-break:break-word; }
+  .app span { font-size:14px; color:var(--fs-text-2); }
+  .stats { display:flex; gap:16px; flex-wrap:wrap; margin-top:14px; font-size:15px; font-weight:600; }
+  .likes { color:var(--fs-primary); } .rating { color:#FFC857; } .quiet { color:var(--fs-text-3); font-weight:400; }
+  .desc { margin:12px 0 0; color:var(--fs-text-2); white-space:pre-wrap; word-break:break-word; }
+  .tags { display:flex; gap:6px; flex-wrap:wrap; margin-top:12px; }
+  .tags span { display:inline-flex; align-items:center; height:24px; padding:0 10px; border-radius:var(--r-full); font-size:12px; font-weight:600; background:var(--fs-primary-container); color:var(--fs-on-primary-container); }
+  #shots { margin-top:14px; } #shots .shots img { height:150px; }
+  .card { margin-top:16px; padding:20px; border-radius:var(--r-xl); background:var(--fs-surface-1); border:1px solid var(--fs-outline-faint); }
+  .card h2 { margin:0 0 6px; font:700 12px/1.3 var(--font-body); letter-spacing:.12em; text-transform:uppercase; color:var(--fs-primary); }
+  .card p { margin:6px 0 0; color:var(--fs-text-2); }
+  .big { font:700 36px/1.1 var(--font-display); letter-spacing:.06em; color:var(--fs-text); margin-top:6px; font-variant-numeric:tabular-nums; }
+  .card a { color:var(--fs-primary); }
+  /* Ratings and reviews: ../css/reviews.css, on this page's card. */
+  .stats a { color:var(--fs-primary); }
+  #reviews h2 { display:flex; gap:10px; } #reviews h2 .end { margin-left:auto; letter-spacing:0; text-transform:none; font-size:14px; }
+  #reviews .mine .btn { margin:0; } #reviews .quiet { color:var(--fs-text-3); } #reviews .bad { color:var(--fs-error); } #reviews .all { margin-top:12px; }
+  .report { margin-top:14px; font-size:14.5px; } .report .stars { color:#FFC857; } .report .when { color:var(--fs-text-3); font-size:13px; } .report p { white-space:pre-wrap; word-break:break-word; }
+  .stats .scan { font-weight:600; }
+  .vbadge { padding:2px 8px; border-radius:var(--r-full); font-size:12px; font-weight:600; background:var(--fs-primary-container); color:var(--fs-on-primary-container); }
+  .fine { margin-top:18px; font-size:12px; color:var(--fs-text-3); text-align:center; }
+  .btn { margin-top:18px; } .btn.ghost { margin-top:10px; }
+  .busy { display:flex; justify-content:center; padding:80px 0; }
+</style>
+</head>
+<body>
+<main>
+  <header><a class="brand" href="../"><img src="../sails.png?v=2" alt=""><b>Free<i>Sail</i></b></a></header>
+
+  <div id="busy" class="busy" role="status" aria-label="Loading"><div class="spinner"></div></div>
+
+  <div id="gone" hidden>
+    <div class="card">
+      <h2>Not available</h2>
+      <p>This app isn't on FreeSail right now. It may have been removed, or the link is wrong.</p>
+      <p><a href="../">Get FreeSail</a> to find other apps for your TV.</p>
+    </div>
+  </div>
+
+  <div id="app" hidden>
+    <img id="cover" class="cover" alt="" hidden>
+    <div class="app">
+      <img id="icon" alt="">
+      <div><h1 id="name"></h1><span id="dev"></span></div>
+    </div>
+    <div class="stats"><span id="likes" class="likes"></span><span id="work"></span><a id="torate" href="#reviews">Rate it</a><a id="scan" class="scan" target="_blank" rel="noopener noreferrer" title="See the VirusTotal report" hidden></a></div>
+    <p id="desc" class="desc"></p>
+    <div id="tags" class="tags"></div>
+    <div id="shots"></div>
+
+    <div class="card">
+      <h2>Already have FreeSail?</h2>
+      <p>On your TV, open FreeSail, choose <b>Enter code</b> and type</p>
+      <div class="big" id="code1"></div>
+    </div>
+
+    <div class="card">
+      <h2>New to FreeSail?</h2>
+      <p>It's a free app store for Android TV and Google TV. Install it in about two minutes: in the
+        <b>Downloader</b> app on your TV, enter</p>
+      <div class="big">4644450</div>
+      <p>Then open FreeSail, choose <b>Enter code</b> and type <b id="code2"></b>.
+        <a href="../">More ways to install</a></p>
+    </div>
+
+    <div id="ratings"></div>
+
+    <button class="btn primary lg block" id="share" type="button">Share this app</button>
+    <button class="btn ghost lg block" id="copy" type="button">Copy link</button>
+    <p class="fine">FreeSail lists and installs apps. It doesn't host or stream any videos, films or TV.</p>
+  </div>
+</main>
+<script src="../js/session.js?v=3"></script>
+<script src="../js/reviews.js?v=1"></script>
+<script src="../js/shots.js?v=1"></script>
+<script>
+"use strict";
+// Same backend and public key as the TV app and the post page; the database rules
+// only show live, non-18+ apps to anyone. ?api=&key= work only when this page is
+// opened from localhost (for testing against a local stack).
+var API = "https://waepoqkptkvyafctchjr.supabase.co";
+var KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndhZXBvcWtwdGt2eWFmY3RjaGpyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4NTkwNDcsImV4cCI6MjExMjQzNTA0N30.HNk_spyWJHb75QZVvt8aPB-np75CzsuXVmDS0WJXySU";
+var q = new URLSearchParams(location.search);
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && q.get("api")) { API = q.get("api"); KEY = q.get("key") || KEY; }
+API = API.replace(/\/$/, "");
+
+// Only well-formed values are used; anything else is ignored.
+// The code is in the path (a/12345/, an app's own share page) or, in older links, ?c=12345.
+var PATH = location.pathname.match(/\/a\/(\d{5,7})\/?$/);
+var CODE = PATH ? PATH[1] : /^\d{5,7}$/.test(q.get("c") || "") ? q.get("c") : null;
+var REF = /^[0-9a-f]{10}$/.test(q.get("ref") || "") ? q.get("ref") : null;
+
+var $ = function (id) { return document.getElementById(id); };
+function show(id) { ["busy", "gone", "app"].forEach(function (v) { $(v).hidden = v !== id; }); }
+
+// Storage images: re-point at this API (a local stack records an internal host).
+// Other images must be https.
+function img(u) {
+  if (!u) return "";
+  var i = u.indexOf("/storage/v1/object/public/");
+  if (i >= 0) return API + u.slice(i);
+  return /^https:\/\//.test(u) ? u : "";
+}
+function count(n) { return n >= 10000 ? Math.round(n / 1000) + "k" : n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, "") + "k" : String(n); }
+
+// The link people pass on: the app's own share page (a/<code>/, which has the rich
+// link preview) with the sharer's referral code, never the localhost testing parameters.
+function shareUrl() {
+  var base = location.origin + location.pathname.replace(/\d{5,7}\/?$/, "");
+  return base + CODE + "/" + (REF ? "?ref=" + REF : "");
+}
+
+function rest(path, body) {
+  return fetch(API + path, {
+    method: body ? "POST" : "GET",
+    headers: { "apikey": KEY, "authorization": "Bearer " + KEY, "content-type": "application/json" },
+    body: body ? JSON.stringify(body) : undefined,
+  }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+}
+
+// ---- Ratings and reviews: the store's own box (../js/reviews.js), with this page's plain buttons.
+function h(tag, attrs) {
+  var el = document.createElement(tag);
+  Object.keys(attrs || {}).forEach(function (k) {
+    var v = attrs[k];
+    if (v == null || v === false) return;
+    if (k === "text") el.textContent = v; else if (k.slice(0, 2) === "on") el[k] = v; else el.setAttribute(k, v);
+  });
+  Array.prototype.slice.call(arguments, 2).forEach(function (c) { [].concat(c).forEach(function (x) { if (x != null && x !== false) el.append(x); }); });
+  return el;
+}
+function button(kind, text, o) {
+  var b = h("button", { type: "button", class: "btn " + (kind === "filled" ? "primary" : "ghost") + (o.cls ? " " + o.cls : ""), onclick: o.onclick, text: text });
+  Object.defineProperty(b, "loading", { set: function (on) { if (on) b.setAttribute("aria-busy", "true"); else b.removeAttribute("aria-busy"); } });
+  return b;
+}
+function many(n, one) { return count(n) + " " + one + (n === 1 ? "" : "s"); }
+function ago(iso) {
+  var days = Math.floor((Date.now() - Date.parse(iso)) / 864e5);
+  if (!(days >= 0)) return "";
+  var n = days >= 365 ? Math.floor(days / 365) : days >= 30 ? Math.floor(days / 30) : days;
+  return days < 1 ? "today" : many(n, days >= 365 ? "year" : days >= 30 ? "month" : "day") + " ago";
+}
+function score(a) {
+  var w = $("work");
+  if (a.rating_avg == null) { w.textContent = "No ratings yet"; w.className = "quiet"; }
+  else { w.textContent = "★ " + Number(a.rating_avg).toFixed(1) + " (" + count(a.rating_count) + ")"; w.className = "rating"; }
+}
+FS.init(API, KEY);
+var box = FS.reviews({ api: API, key: KEY, h: h, btn: button, ic: function () { return null; }, ago: ago, many: many, rest: rest, changed: score });
+$("torate").onclick = function (e) { e.preventDefault(); ($("reviews") || $("ratings")).scrollIntoView({ behavior: "smooth", block: "center" }); };
+function loadReviews(a) {
+  function list(fn, body) { return rest("/rest/v1/rpc/" + fn, body).catch(function () { return []; }); }
+  Promise.all([list("app_reviews", { p_app_id: a.id, p_limit: 20 }), list("review_breakdown", { p_app_id: a.id })]).then(function (r) {
+    var el = box.box(a, r[0], r[1]);
+    el.className = "card";
+    $("ratings").appendChild(el);
+  });
+}
+
+function render(a) {
+  document.title = a.name + " · FreeSail";
+  var cover = img(a.cover_url);
+  if (cover) { $("cover").src = cover; $("cover").hidden = false; }
+  $("icon").src = img(a.icon_url) || "../sails.png?v=2";
+  $("name").textContent = a.name;
+  $("dev").textContent = a.developer_name ? "By " + a.developer_name : "";
+  $("likes").textContent = "♥ " + count(a.like_count || 0) + (a.like_count === 1 ? " favorite" : " favorites");
+  score(a);
+  // The file's own page on VirusTotal, once its scan has finished (decision 0028).
+  var f = a.latest || {}, done = (f.scan_status === "clean" || f.scan_status === "unknown") && /^[0-9a-f]{64}$/.test(f.file_sha256 || "");
+  if (done) {
+    $("scan").href = "https://www.virustotal.com/gui/file/" + f.file_sha256;
+    $("scan").textContent = f.scan_status === "clean" ? "Scanned: see the report" : "Scanned, one or two scanners objected: see the report";
+  }
+  $("scan").hidden = !done;
+  $("desc").textContent = a.description || "";
+  (a.tags || []).slice(0, 3).forEach(function (t) { var s = document.createElement("span"); s.textContent = t; $("tags").appendChild(s); });
+  var pictures = FS.shots((a.preview_urls || []).map(img).filter(Boolean).slice(0, 6), a.name);
+  if (pictures) $("shots").appendChild(pictures);
+  $("shots").hidden = !$("shots").children.length;
+  $("code1").textContent = CODE; $("code2").textContent = CODE;
+  show("app");
+}
+
+$("share").onclick = function () {
+  var text = $("name").textContent + " on FreeSail: type code " + CODE + " on your TV.";
+  if (navigator.share) navigator.share({ title: $("name").textContent, text: text, url: shareUrl() }).catch(function () {});
+  else $("copy").onclick();
+};
+$("copy").onclick = function () {
+  var b = $("copy"), url = shareUrl();
+  function done(ok) { b.textContent = ok ? "Link copied" : url; setTimeout(function () { b.textContent = "Copy link"; }, 2500); }
+  if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { done(true); }, function () { done(false); });
+  else done(false);
+};
+if (!navigator.share) $("share").hidden = true;
+
+(function load() {
+  if (!CODE) { show("gone"); return; }
+  rest("/rest/v1/rpc/lookup_code", { p_code: CODE }).then(function (hits) {
+    var hit = hits && hits[0];
+    // Not an Android app: the store knows the others, and says so if there's nothing. (Their own pages here are made a little later.)
+    if (!hit) { location.replace("../store/index.html#/app/" + CODE); return new Promise(function () {}); }
+    if (hit.kind !== "app") throw new Error("not found");
+    var sel = "id,name,developer_name,description,icon_url,cover_url,preview_urls,like_count,rating_avg,rating_count,tags,latest:versions!latest_version_id(file_sha256,scan_status)";
+    // A page view for the poster's numbers (decision 0016); no id is sent or kept here.
+    fetch(API + "/rest/v1/rpc/record_app_event", { method: "POST", keepalive: true, headers: { "apikey": KEY, "authorization": "Bearer " + KEY, "content-type": "application/json" },
+      body: JSON.stringify({ p_app_id: hit.id, p_kind: "view" }) }).catch(function () {});
+    return rest("/rest/v1/apps?select=" + sel + "&id=eq." + encodeURIComponent(hit.id));
+  }).then(function (rows) {
+    if (!rows || !rows[0]) throw new Error("not found");
+    render(rows[0]);
+    loadReviews(rows[0]);
+  }).catch(function () { show("gone"); });
+})();
+</script>
+</body>
+</html>

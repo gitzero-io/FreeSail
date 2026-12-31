@@ -6,22 +6,22 @@
 <meta name="referrer" content="no-referrer">
 <!-- share-meta -->
 <title>AirPlay Server on FreeSail</title>
-<meta name="description" content="Open-source AirPlay receiver: mirror the screen or play video and audio from an iPhone, iPad or Mac on your TV. Not affiliated with Apple. ♥ 2 favorites · ★ 5.0 (1). Install it on your Android TV or Google TV with code 37496.">
+<meta name="description" content="Open-source AirPlay receiver: mirror the screen or play video and audio from an iPhone, iPad or Mac on your TV. Not affiliated with Apple. Install it on your Android TV or Google TV with code 37496.">
 <link rel="canonical" href="https://gitzero-io.github.io/FreeSail/a/37496/">
 <meta name="theme-color" content="#3D9BFF">
 <meta property="og:site_name" content="FreeSail">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://gitzero-io.github.io/FreeSail/a/37496/">
 <meta property="og:title" content="AirPlay Server on FreeSail">
-<meta property="og:description" content="Open-source AirPlay receiver: mirror the screen or play video and audio from an iPhone, iPad or Mac on your TV. Not affiliated with Apple. ♥ 2 favorites · ★ 5.0 (1). Install it on your Android TV or Google TV with code 37496.">
-<meta property="og:image" content="https://gitzero-io.github.io/FreeSail/a/37496/card.jpg?v=19476f9eae">
+<meta property="og:description" content="Open-source AirPlay receiver: mirror the screen or play video and audio from an iPhone, iPad or Mac on your TV. Not affiliated with Apple. Install it on your Android TV or Google TV with code 37496.">
+<meta property="og:image" content="https://gitzero-io.github.io/FreeSail/a/37496/card.jpg?v=ea4cc5b551">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="AirPlay Server on FreeSail">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="AirPlay Server on FreeSail">
-<meta name="twitter:description" content="Open-source AirPlay receiver: mirror the screen or play video and audio from an iPhone, iPad or Mac on your TV. Not affiliated with Apple. ♥ 2 favorites · ★ 5.0 (1). Install it on your Android TV or Google TV with code 37496.">
-<meta name="twitter:image" content="https://gitzero-io.github.io/FreeSail/a/37496/card.jpg?v=19476f9eae">
+<meta name="twitter:description" content="Open-source AirPlay receiver: mirror the screen or play video and audio from an iPhone, iPad or Mac on your TV. Not affiliated with Apple. Install it on your Android TV or Google TV with code 37496.">
+<meta name="twitter:image" content="https://gitzero-io.github.io/FreeSail/a/37496/card.jpg?v=ea4cc5b551">
 <base href="../">
 <!-- /share-meta -->
 <!-- Each live app also has a copy of this page at a/<code>/ with its own preview
@@ -57,6 +57,7 @@
   #reviews h2 { display:flex; gap:10px; } #reviews h2 .end { margin-left:auto; letter-spacing:0; text-transform:none; font-size:14px; }
   #reviews .mine .btn { margin:0; } #reviews .quiet { color:var(--fs-text-3); } #reviews .bad { color:var(--fs-error); } #reviews .all { margin-top:12px; }
   .report { margin-top:14px; font-size:14.5px; } .report .stars { color:#FFC857; } .report .when { color:var(--fs-text-3); font-size:13px; } .report p { white-space:pre-wrap; word-break:break-word; }
+  .stats .scan { font-weight:600; }
   .vbadge { padding:2px 8px; border-radius:var(--r-full); font-size:12px; font-weight:600; background:var(--fs-primary-container); color:var(--fs-on-primary-container); }
   .fine { margin-top:18px; font-size:12px; color:var(--fs-text-3); text-align:center; }
   .btn { margin-top:18px; } .btn.ghost { margin-top:10px; }
@@ -83,7 +84,7 @@
       <img id="icon" alt="">
       <div><h1 id="name"></h1><span id="dev"></span></div>
     </div>
-    <div class="stats"><span id="likes" class="likes"></span><span id="work"></span><a id="torate" href="#reviews">Rate it</a></div>
+    <div class="stats"><span id="likes" class="likes"></span><span id="work"></span><a id="torate" href="#reviews">Rate it</a><a id="scan" class="scan" target="_blank" rel="noopener noreferrer" title="See the VirusTotal report" hidden></a></div>
     <p id="desc" class="desc"></p>
     <div id="tags" class="tags"></div>
     <div id="shots"></div>
@@ -207,6 +208,13 @@ function render(a) {
   $("dev").textContent = a.developer_name ? "By " + a.developer_name : "";
   $("likes").textContent = "♥ " + count(a.like_count || 0) + (a.like_count === 1 ? " favorite" : " favorites");
   score(a);
+  // The file's own page on VirusTotal, once its scan has finished (decision 0028).
+  var f = a.latest || {}, done = (f.scan_status === "clean" || f.scan_status === "unknown") && /^[0-9a-f]{64}$/.test(f.file_sha256 || "");
+  if (done) {
+    $("scan").href = "https://www.virustotal.com/gui/file/" + f.file_sha256;
+    $("scan").textContent = f.scan_status === "clean" ? "Scanned: see the report" : "Scanned, one or two scanners objected: see the report";
+  }
+  $("scan").hidden = !done;
   $("desc").textContent = a.description || "";
   (a.tags || []).slice(0, 3).forEach(function (t) { var s = document.createElement("span"); s.textContent = t; $("tags").appendChild(s); });
   var pictures = FS.shots((a.preview_urls || []).map(img).filter(Boolean).slice(0, 6), a.name);
@@ -233,8 +241,10 @@ if (!navigator.share) $("share").hidden = true;
   if (!CODE) { show("gone"); return; }
   rest("/rest/v1/rpc/lookup_code", { p_code: CODE }).then(function (hits) {
     var hit = hits && hits[0];
-    if (!hit || hit.kind !== "app") throw new Error("not found");
-    var sel = "id,name,developer_name,description,icon_url,cover_url,preview_urls,like_count,rating_avg,rating_count,tags";
+    // Not an Android app: the store knows the others, and says so if there's nothing. (Their own pages here are made a little later.)
+    if (!hit) { location.replace("../store/index.html#/app/" + CODE); return new Promise(function () {}); }
+    if (hit.kind !== "app") throw new Error("not found");
+    var sel = "id,name,developer_name,description,icon_url,cover_url,preview_urls,like_count,rating_avg,rating_count,tags,latest:versions!latest_version_id(file_sha256,scan_status)";
     // A page view for the poster's numbers (decision 0016); no id is sent or kept here.
     fetch(API + "/rest/v1/rpc/record_app_event", { method: "POST", keepalive: true, headers: { "apikey": KEY, "authorization": "Bearer " + KEY, "content-type": "application/json" },
       body: JSON.stringify({ p_app_id: hit.id, p_kind: "view" }) }).catch(function () {});
