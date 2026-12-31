@@ -88,7 +88,11 @@ class HomeLoaderTest {
         override suspend fun appSource(appId: String): SourceInfo? = null
         override suspend fun reviews(appId: String, limit: Int, after: app.freesail.tv.data.Review?) = emptyList<app.freesail.tv.data.Review>()
         override suspend fun lookupCodes(code: String): List<CodeHit> = emptyList()
-        override suspend fun search(query: String, limit: Int, cursor: String?, category: String?, sort: String?, only: List<String>): List<SearchHit> = emptyList()
+        override suspend fun search(query: String, limit: Int, cursor: String?, category: String?, sort: String?, only: List<String>): List<SearchHit> {
+            if (failPicks) throw IOException("search offline")
+            return if (sort == "new" && category == null && only.isEmpty()) newest else emptyList()
+        }
+        var newest: List<SearchHit> = emptyList()
     }
 
     private fun controller(
@@ -146,6 +150,20 @@ class HomeLoaderTest {
         assertEquals(listOf("a", "b", "c"), ctrl.categories.apps.map { it.id })
     }
 
+    @Test fun recentlyAddedKeepsTheOrderOfNewAndNeedsThreeApps() {
+        val api = FakeHomeCatalog().apply { newest = List(15) { SearchHit(id = "n$it", name = "N$it") } }
+        val (ctrl, repo) = controller(api)
+        ctrl.load()
+        assertEquals(List(12) { "n$it" }, ctrl.loader.value!!.recent.map { it.id })
+        assertEquals("n0", app.freesail.tv.ui.cachedHomeData(repo)!!.recent.first().id)
+        assertEquals(listOf("a", "b", "c"), app.freesail.tv.ui.homeRecent(
+            listOf("a", "adult", "b", "c").map { AppSummary(it, name = it, isAdult = it == "adult") }).map { it.id })
+        api.newest = api.newest.take(2)
+        val (few, _) = controller(api)
+        few.load()
+        assertTrue(few.loader.value!!.recent.isEmpty())
+    }
+
     @Test fun homeShowsWithoutCommunityPicksWhenTheyFail() {
         val api = FakeHomeCatalog().apply { failPicks = true }
         val (ctrl, _) = controller(api)
@@ -153,6 +171,7 @@ class HomeLoaderTest {
         assertEquals(listOf("a1", "a2"), ctrl.loader.value!!.featured.map { it.id })
         assertTrue(ctrl.loader.value!!.picks.isEmpty())
         assertTrue(ctrl.loader.value!!.topRated.isEmpty())
+        assertTrue(ctrl.loader.value!!.recent.isEmpty())
     }
 
     @Test fun offlineLaunchRecoversOnRetry() {

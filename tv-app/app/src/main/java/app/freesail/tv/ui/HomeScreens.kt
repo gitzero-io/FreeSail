@@ -54,6 +54,7 @@ import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Leaderboard
+import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Star
@@ -176,9 +177,14 @@ data class HomeData(
     val topRated: List<AppSummary> = emptyList(),
     /** Community picks that aren't in the rows above. Empty when there are too few, or they couldn't be loaded. */
     val picks: List<LeaderRow> = emptyList(),
+    /** The newest apps, newest first. Empty when there are too few, or they couldn't be loaded. */
+    val recent: List<AppSummary> = emptyList(),
 )
 
 internal fun homeTopRated(apps: List<AppSummary>): List<AppSummary> = topRated(apps.forTv(), HOME_TOP_RATED).takeIf { it.size >= HOME_ROW_MIN }.orEmpty()
+
+/** Apps can list 18+ apps, Home never does. */
+internal fun homeRecent(apps: List<AppSummary>): List<AppSummary> = apps.filter { !it.isAdult }.take(HOME_RECENT).takeIf { it.size >= HOME_ROW_MIN }.orEmpty()
 
 /** [picks] without the apps in the two rows above; nothing if that leaves too few for a row. */
 internal fun homePicks(picks: List<LeaderRow>, rows: List<LeaderRow>, topRated: List<AppSummary> = emptyList()): List<LeaderRow> {
@@ -207,6 +213,7 @@ internal fun cachedHomeData(catalog: CatalogRepository): HomeData? {
         weekly = weekly,
         topRated = topRated,
         picks = homePicks(catalog.cachedCommunityPicks().orEmpty(), rows, topRated),
+        recent = homeRecent(catalog.cachedRecentApps().orEmpty()),
     )
 }
 
@@ -231,6 +238,7 @@ internal class HomeController(
         // Home shows without them if they fail.
         val picks = scope.async { orCached({ catalog.communityPicks() }, catalog::cachedCommunityPicks) }
         val rated = scope.async { orCached({ catalog.ratedApps() }, catalog::cachedRatedApps) }
+        val recent = scope.async { orCached({ catalog.recentApps() }, catalog::cachedRecentApps) }
         val week = catalog.leaderboard(Period.Week)
         val weekly = week.isNotEmpty()
         val rows = if (weekly) week else catalog.leaderboard(Period.All)
@@ -256,7 +264,8 @@ internal class HomeController(
         }
         likedIds = liked
         val topRated = homeTopRated(rated.await())
-        HomeData(rows = rows, featured = details, weekly = weekly, topRated = topRated, picks = homePicks(picks.await(), rows, topRated))
+        HomeData(rows = rows, featured = details, weekly = weekly, topRated = topRated, picks = homePicks(picks.await(), rows, topRated),
+            recent = homeRecent(recent.await()))
     }
 
     fun load() = loader.load()
@@ -347,9 +356,11 @@ private const val HERO_DETAILS_KEY = "hero-details:"
 private const val HOME_POPULAR = 6
 private const val HOME_PICKS = 10
 private const val HOME_TOP_RATED = 10
+private const val HOME_RECENT = 12
 /** A row with fewer apps than this isn't shown. */
 private const val HOME_ROW_MIN = 3
 private const val RATED_KEY = "rated-"
+private const val RECENT_KEY = "recent-"
 private const val PICK_KEY = "pick-"
 
 /** How many favorites Home shows; the rest are under My apps. */
@@ -388,6 +399,8 @@ fun HomeScreen(
     onSeeFavorites: () -> Unit = {},
     onEnterCode: () -> Unit = {},
     onBrowseApps: () -> Unit = {},
+    /** Opens Apps with the newest first. */
+    onSeeNewest: () -> Unit = {},
 ) {
     val vm: HomeVm = viewModel()
     LaunchedEffect(vm.loader.state) {
@@ -431,6 +444,8 @@ fun HomeScreen(
             onSeeFavorites = onSeeFavorites,
             topRated = data.topRated,
             picks = data.picks,
+            recent = data.recent,
+            onSeeNewest = onSeeNewest,
             ask = Services.ratePrompts.ask,
             onRate = Services.ratePrompts::rate,
             onRateLater = Services.ratePrompts::later,
@@ -473,6 +488,8 @@ internal fun HomeContent(
     onSeeFavorites: () -> Unit = {},
     topRated: List<AppSummary> = emptyList(),
     picks: List<LeaderRow> = emptyList(),
+    recent: List<AppSummary> = emptyList(),
+    onSeeNewest: () -> Unit = {},
     /** The question for a rating, under the banners. */
     ask: RateAsk? = null,
     onRate: (Int) -> Unit = {},
@@ -512,7 +529,7 @@ internal fun HomeContent(
     var carouselBoxFocused by remember { mutableStateOf(false) }
     var carouselHasFocus by remember { mutableStateOf(false) }
     // The row right under the banners: Up goes back to the banner shown, and Home doesn't scroll for it.
-    var firstRowHasFocus by remember(topRated.isEmpty(), ask == null) { mutableStateOf(false) }
+    var firstRowHasFocus by remember(recent.isEmpty(), topRated.isEmpty(), ask == null) { mutableStateOf(false) }
     val firstRow = Modifier
         .onFocusChanged { firstRowHasFocus = it.hasFocus }
         .focusProperties { up = activeHeroFocus }
@@ -652,6 +669,47 @@ internal fun HomeContent(
                 }
             }
 
+            if (recent.isNotEmpty()) {
+                item(key = "recent-row") {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.px)) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = FsSpacing.ScreenHorizontal),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.px),
+                        ) {
+                            Icon(Icons.Rounded.NewReleases, contentDescription = null, tint = FsColors.Accent, modifier = Modifier.size(22.px))
+                            Text(t(R.string.recently_added), style = FsType.Heading)
+                        }
+                        CompositionLocalProvider(LocalBringIntoViewSpec provides defaultSpec) {
+                            LazyRow(
+                                modifier = Modifier.focusRestorer().then(if (ask == null) firstRow else Modifier),
+                                contentPadding = PaddingValues(horizontal = FsSpacing.ScreenHorizontal, vertical = 10.px),
+                                horizontalArrangement = Arrangement.spacedBy(18.px),
+                            ) {
+                                items(recent, key = { it.id }) { a ->
+                                    AppBannerCard(
+                                        name = a.name,
+                                        developer = a.developerName,
+                                        icon = a.iconUrl,
+                                        cover = a.coverUrl,
+                                        rating = a.ratingAvg,
+                                        reviews = a.ratingCount,
+                                        modifier = Modifier.width(236.px).returnFocusTarget(RECENT_KEY + a.id).testTag("recent-${a.id}"),
+                                        onClick = {
+                                            onOpenApp(a.id)
+                                            returnFocus.value = RECENT_KEY + a.id // the app can be in another row too
+                                        },
+                                    )
+                                }
+                                item(key = "see-all-recent") {
+                                    SeeAllCard(title = t(R.string.see_all), subtitle = t(R.string.sort_new), onClick = onSeeNewest)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             if (topRated.isNotEmpty()) {
                 item(key = "rated-row") {
                     Column(verticalArrangement = Arrangement.spacedBy(12.px)) {
@@ -665,7 +723,7 @@ internal fun HomeContent(
                         }
                         CompositionLocalProvider(LocalBringIntoViewSpec provides defaultSpec) {
                             LazyRow(
-                                modifier = Modifier.focusRestorer().then(if (ask == null) firstRow else Modifier),
+                                modifier = Modifier.focusRestorer().then(if (recent.isEmpty() && ask == null) firstRow else Modifier),
                                 contentPadding = PaddingValues(horizontal = FsSpacing.ScreenHorizontal, vertical = 10.px),
                                 horizontalArrangement = Arrangement.spacedBy(18.px),
                             ) {
@@ -703,7 +761,7 @@ internal fun HomeContent(
 
                     CompositionLocalProvider(LocalBringIntoViewSpec provides defaultSpec) {
                         LazyRow(
-                            modifier = Modifier.focusRestorer().then(if (topRated.isEmpty() && ask == null) firstRow else Modifier),
+                            modifier = Modifier.focusRestorer().then(if (recent.isEmpty() && topRated.isEmpty() && ask == null) firstRow else Modifier),
                             contentPadding = PaddingValues(horizontal = FsSpacing.ScreenHorizontal, vertical = 10.px),
                             horizontalArrangement = Arrangement.spacedBy(18.px),
                         ) {

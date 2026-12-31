@@ -65,6 +65,9 @@ data class BrowseChoice(
 ) {
     val categoryKey: String? get() = kind?.key ?: category?.key
     val filterKeys: List<String> get() = AppFilter.entries.filter { it in only }.map { it.key }
+
+    /** What Apps shows when another page opens it: everything in [category] without filters, the newest first if [newest]. */
+    fun openedOn(category: Category?, newest: Boolean) = BrowseChoice(category, if (newest) BrowseSort.New else sort)
 }
 
 /** The group an app's category is in; null for one this version doesn't know. */

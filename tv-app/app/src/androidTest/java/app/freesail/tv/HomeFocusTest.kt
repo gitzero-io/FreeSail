@@ -242,6 +242,56 @@ class HomeFocusTest {
     }
 
     @Test
+    fun recentlyAddedIsTheFirstRowUnderTheBanners() {
+        val listState = LazyListState()
+        composeRule.setContent {
+            FreeSailTheme {
+                HomeContent(
+                    featured = featuredApps,
+                    rows = leaderRows,
+                    recent = catalogApps,
+                    topRated = catalogApps,
+                    allApps = catalogApps,
+                    likedIds = emptySet(),
+                    weekly = true,
+                    onToggleLike = {},
+                    onOpenApp = {},
+                    onInstall = {},
+                    onSeeAll = {},
+                    onChooseCategory = {},
+                    listState = listState,
+                    autoScrollDurationMillis = 60_000L,
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("hero-action-app-1").requestFocus()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("hero-action-app-1").assertIsFocused()
+
+        composeRule.onNodeWithTag("hero-action-app-1").performKeyInput {
+            pressKey(Key.DirectionDown)
+        }
+        composeRule.waitForIdle()
+
+        fun recent(id: String) = composeRule.onNode(hasAnyAncestor(hasTestTag("recent-$id")) and isFocusable())
+        fun rated(id: String) = composeRule.onNode(hasAnyAncestor(hasTestTag("rated-$id")) and isFocusable())
+        recent("app-1").assertIsFocused()
+        assertEquals(0, listState.firstVisibleItemIndex)
+        assertEquals(0, listState.firstVisibleItemScrollOffset)
+
+        recent("app-1").performKeyInput { pressKey(Key.DirectionDown) }
+        composeRule.waitForIdle()
+        rated("app-1").assertIsFocused()
+        rated("app-1").performKeyInput { pressKey(Key.DirectionUp) }
+        composeRule.waitForIdle()
+        recent("app-1").assertIsFocused()
+        recent("app-1").performKeyInput { pressKey(Key.DirectionUp) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("hero-action-app-1").assertIsFocused()
+    }
+
+    @Test
     fun pressingDownFromTopBarRestoresFocusedRow() {
         val topBarFocus = FocusRequester()
         composeRule.setContent {
