@@ -1,5 +1,7 @@
 # 0015: Community picks
 
+**Replaced by 0035:** the picks are chosen by the owner now.
+
 **Decided:** 2026-12-22, for FreeSail 1.0 (priority 4 of the owner's plan).
 Migration: `20261224001000_community_picks.sql`.
 

@@ -66,7 +66,6 @@ import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.GppBad
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Mail
-import androidx.compose.material.icons.rounded.Sailing
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Share
@@ -439,7 +438,7 @@ private fun Hero(vm: AppVm, d: AppDetail, focus: FocusRequester, onBack: () -> U
                     }
                 }
                 if (d.isAdult) FsStatusBadge("18+", FsColors.DestructiveContainer, FsColors.OnDestructiveContainer)
-                if (isMaiden(d.listedAt, d.isAdult)) FsStatusBadge(t(R.string.maiden), FsColors.PrimaryContainer, FsColors.OnPrimaryContainer, Modifier.testTag("maiden"), icon = Icons.Rounded.Sailing)
+                if (isMaiden(d.listedAt, d.isAdult)) FsStatusBadge(t(R.string.maiden), FsColors.PrimaryContainer, FsColors.OnPrimaryContainer, Modifier.testTag("maiden"), icon = Icons.Rounded.NewReleases)
                 HeroBadges(d.modifiedOf?.let { t(R.string.modified_version, it.name) }, d.tags, vm.badge?.takeIf { it == PosterBadge.User })
             }
             val titlePx = when {

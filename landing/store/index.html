@@ -308,7 +308,7 @@
   }
   /* ---- Maiden Voyage, Message in a Bottle, Lighthouse (decision 0033) */
   .maiden { position:absolute; top:10px; left:10px; z-index:1; padding:4px 11px; border-radius:var(--r-full); background:rgba(11,13,17,.86); color:var(--fs-primary); font-size:12.5px; font-weight:600; }
-  .vbadge .sail { width:16px; height:16px; } .rowsub { margin:-10px 0 18px; }
+  .rowsub { margin:-10px 0 18px; }
   .bottle { align-items:flex-start; } .bottle .t { flex:1; } .bottle textarea { display:block; width:100%; box-sizing:border-box; margin:10px 0 6px; padding:12px 14px; border:1px solid var(--fs-outline-strong); border-radius:14px; background:var(--fs-bg); color:var(--fs-text); font:inherit; resize:vertical; }
   .beam { margin:22px 0; } .beams { display:flex; flex-wrap:wrap; gap:18px 44px; } .beams > div { display:flex; flex-direction:column; gap:6px; }
   /* ---- Nautical Miles (decision 0031) */
@@ -748,7 +748,7 @@ function tile(a, how) {
   // 18+ (decision 0020): tagged, and the icon instead of the banner, which could show more than a public list should.
   var b = bannerArt(a.is_adult ? Object.assign({}, a, { cover_url: null }) : a);
   if (a.is_adult) b.appendChild(h("span", { class: "adult", text: "18+" }));
-  if (maiden(a) && how !== "new") b.appendChild(h("span", { class: "maiden", text: "Maiden Voyage" }));
+  if (maiden(a) && how !== "new") b.appendChild(h("span", { class: "maiden", text: "New" }));
   var plays = how === true && PLAYS[a.short_code];
   if (how === true) b.appendChild(h("span", { class: "how" }, ic(plays ? "play" : "open"), plays ? "Play" : "New tab"));
   b.appendChild(h("m3e-state-layer")); b.appendChild(h("m3e-ripple"));
@@ -829,7 +829,7 @@ function carousel(list, week) {
   var slides = list.map(function (a, i) {
     var el = h("div", { class: "slide", role: "group", "aria-label": (i + 1) + " of " + list.length, style: "--amb:" + tint(a.name) },
       h("div", null,
-        h("p", { class: "eyebrow" }, ic(a.eyebrow ? "clock" : "star"), a.eyebrow || "#" + a.rank + (week ? " this week" : " all time")),
+        h("p", { class: "eyebrow" }, ic(a.mark || (a.eyebrow ? "clock" : "star")), a.eyebrow || "#" + a.rank + (week ? " this week" : " all time")),
         h("h2", { class: "name" + (a.name.length > 18 ? " long" : ""), text: a.name }),
         h("p", { class: "lead", text: a.description || a.developer_name || "" }),
         rating(a),
@@ -854,7 +854,7 @@ function carousel(list, week) {
     if (paused || list.length < 2) return;
     timer = setTimeout(function () { if (!root.isConnected) return; if (busy || document.hidden) wait(); else show(at + 1); }, 7500);
   }
-  var root = h("section", { class: "hero", "aria-label": "Top apps", "aria-roledescription": "carousel", "aria-live": "off",
+  var root = h("section", { class: "hero", "aria-label": "Featured apps", "aria-roledescription": "carousel", "aria-live": "off",
     onmouseenter: function () { busy = true; }, onmouseleave: function () { busy = root.contains(document.activeElement) && document.activeElement.matches(":focus-visible"); wait(); } },
     slides, list.length > 1 ? h("div", { class: "dots" }, dots, stop) : null);
   root.addEventListener("focusin", function () { busy = true; });
@@ -879,24 +879,22 @@ function home(n) {
     hasTvStats() ? rest("/rest/v1/rpc/leaderboard", { p_period: "week", p_limit: 100, p_every: true }) : [],
     hasTvStats() ? rest("/rest/v1/rpc/leaderboard", { p_period: "all", p_limit: 100, p_every: true }) : [],
     loadAll(),
-    hasTvStats() ? rest("/rest/v1/rpc/community_picks", { p_limit: 50, p_every: true }).catch(function () { return []; }) : [],
+    rest("/rest/v1/rpc/community_picks", { p_limit: 50, p_every: true }).catch(function () { return []; }),
   ]).then(function (r) {
     var all = r[2].filter(inSection);
     var week = inThisSection(r[0].filter(function (x) { return x.period_likes > 0; }), r[2]);
     var timed = week.length >= 3, top = (timed ? week : inThisSection(r[1].filter(function (x) { return x.like_count > 0; }), r[2])).slice(0, 8);
     var newest = all.filter(function (a) { return !a.is_adult; }).sort(function (a, b) { return Date.parse(b.listed_at || 0) - Date.parse(a.listed_at || 0); }), fresh = newest.slice(0, 8);
     if (!all.length) { put(n, h("div", null, sectionBar(), state("⛵", "Nothing for " + here[2] + " yet", "Be the first to post something.", [btn("filled", "Post an app", { href: "../post/index.html" })]))); return; }
-    // The same rows as on the TV: picks leave out the apps already above, and a row needs three apps.
-    var rated = topRated(all), above = rated.concat(top).map(function (a) { return a.short_code; });
-    var picks = inThisSection(r[3], r[2]).filter(function (a) { return above.indexOf(a.short_code) < 0; }).slice(0, 8);
-    // Without favorites to go by, the newest take the big spot.
-    var featured = top.length ? top.slice(0, 5) : newest.slice(0, 5).map(function (a) { return Object.assign({ eyebrow: "New" }, a); });
+    var rated = topRated(all);
+    // The big spot has the owner's Crew picks (decision 0035). In a section without any: the favorites, or else the newest.
+    var picks = inThisSection(r[3], r[2]).slice(0, 8).map(function (a) { return Object.assign(a, { eyebrow: "Crew pick", mark: "star" }); });
+    var featured = picks.length ? picks : top.length ? top.slice(0, 5) : newest.slice(0, 5).map(function (a) { return Object.assign({ eyebrow: "New" }, a); });
     var cats = CATS.map(function (c) { return [c, all.filter(function (a) { return inCat(a, c[1]); }).length]; }).filter(function (c) { return c[1]; });
     put(n, h("div", null, h("h1", { class: "sr", text: "FreeSail store" }), sectionBar(),
       featured.length ? carousel(featured, timed) : null,
       rated.length ? [section("star", "Top rated"), grid(rated)] : null,
       top.length ? [section("trend", timed ? "Top favorites this week" : "Top favorites", "#/top/" + (timed ? "week" : "all"), "Charts"), grid(top)] : null,
-      picks.length >= 3 ? [section("verified", "Crew picks"), grid(picks)] : null,
       section("category", "Categories"),
       h("div", { class: "cats" }, cats.map(function (c) {
         return ink(h("a", { class: "cat", href: c[0][1] === "games" ? "#/arcade" : "#/browse?" + new URLSearchParams({ cat: c[0][1] }) }, h("span", { class: "round" }, ic(c[0][2])),
@@ -1152,7 +1150,7 @@ function appPage(n, code) {
           isGame(a) ? btn("tonal", "Arcade", { href: "#/arcade", icon: "back" }) : btn("tonal", "All apps", { href: "#/browse", icon: "back" }),
           (a.tags || []).length ? h("div", { class: "tags" }, a.tags.map(function (t, i) { return [i ? h("span", { "aria-hidden": "true", text: "·" }) : null, h("a", { href: "#/browse?tag=" + encodeURIComponent(t), text: t })]; }).reduce(function (x, y) { return x.concat(y); }, [])) : null,
           a.is_adult ? h("span", { class: "adult", style: "width:fit-content", text: "18+" }) : null,
-          maiden(a) ? h("div", { class: "vbadge dev" }, h("img", { class: "sail", src: "../sails.png?v=2", alt: "" }), "Maiden Voyage: new this week") : null,
+          maiden(a) ? h("div", { class: "vbadge dev" }, ic("clock"), "New this week") : null,
           h("h1", { text: a.name }), a.developer_name ? h("div", { class: "by", text: "By " + a.developer_name }) : null,
           // Who posted it (decision 0018). Nothing when it's unknown.
           r[3] === "developer" ? h("div", { class: "vbadge dev" }, ic("verified"), "Verified Developer") : r[3] === "user" ? h("div", { class: "vbadge" }, "Posted by a verified user") : null,

@@ -433,9 +433,9 @@
     <string name="miles_empty">Nothing yet. Favorite a new app you like: if it catches on, you were first aboard.</string>
     <string name="miles_find">Find new apps</string>
     <string name="miles_gone">An app that\'s no longer here</string>
-    <!-- Crew picks, Maiden Voyage, bottle, lighthouse, log (decision 0033) -->
-    <string name="crew_picks">Crew picks</string>
-    <string name="maiden">Maiden Voyage</string>
+    <!-- Crew pick, the New tag, bottle, lighthouse, log (decision 0033) -->
+    <string name="crew_pick">Crew pick</string>
+    <string name="maiden">New</string>
     <string name="first_aboard_button">Be first aboard</string>
     <string name="bottle">Message in a Bottle</string>
     <string name="bottle_news">A message in a bottle from the developer of %1$s. It\'s on the app\'s page.</string>
