@@ -24,6 +24,9 @@ interface AccountSource {
     suspend fun deleteReview(appId: String)
     suspend fun reportReview(reviewId: String, reason: ReviewReportReason)
     suspend fun reportApp(appId: String, reason: AppReportReason) {}
+    /** Shares these apps under this account's code, which it returns (decision 0040). */
+    suspend fun saveAppList(appIds: List<String>): String = error("not supported")
+    suspend fun stopAppList() {}
 }
 
 /**

@@ -73,6 +73,7 @@ import app.freesail.tv.install.pendingInstallsStore
 import app.freesail.tv.ui.ADULT_OPEN
 import app.freesail.tv.ui.AdultOnly
 import app.freesail.tv.ui.AdultScreen
+import app.freesail.tv.ui.AppListScreen
 import app.freesail.tv.ui.AppScreen
 import app.freesail.tv.ui.AppsScreen
 import app.freesail.tv.ui.EnterCodeScreen
@@ -121,11 +122,13 @@ import app.freesail.tv.util.Category
 import app.freesail.tv.util.RateCandidate
 import app.freesail.tv.util.RatePrompts
 import app.freesail.tv.util.Lang
+import app.freesail.tv.util.SharedAppList
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -150,6 +153,8 @@ object Services {
     lateinit var adult: AdultLock
     /** The question for a rating on Home. */
     lateinit var ratePrompts: RatePrompts
+    /** This TV's apps under a code, for another TV. */
+    lateinit var appList: SharedAppList
     /** App installs and their results, for the whole process. */
     lateinit var installs: InstallCoordinator
     /** Installing without Android's question, if turned on in Settings. */
@@ -211,6 +216,15 @@ class FreeSailApplication : Application() {
             save = { id, stars, old -> Services.account.rate(id, stars, old).stars },
             count = { event, id -> Services.count(event, id) },
         )
+        Services.appList = SharedAppList(PrefsLockStore(this, "app_list"), Services.api::saveAppList, Services.api::stopAppList)
+        CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate).launch {
+            // Only while it is shared. Several changes in a row, such as an update, are saved once.
+            snapshotFlow { Services.installed.index.takeIf { Services.appList.code != null } }.filterNotNull().collectLatest { index ->
+                delay(5_000)
+                val apps = runCatching { Services.catalog.allApps() }.getOrNull() ?: return@collectLatest
+                Services.appList.keep(apps.filter { it.packageName in index }.map { it.id })
+            }
+        }
         val pending = PendingInstalls(pendingInstallsStore(this))
         // One owner of the APK download folder. Nothing is downloading yet, so leftovers go.
         val apkFiles = ApkFiles(File(cacheDir, "apks")).also { it.sweepAll() }
@@ -246,6 +260,8 @@ sealed interface Route {
     data class App(val id: String, val install: Boolean = false, val adult: Boolean = false) : Route
     data object Search : Route
     data object Code : Route
+    /** The apps of another TV, from its code. */
+    data class AppList(val id: String) : Route
     data object Setup : Route
     data object Post : Route
     data object Settings : Route
@@ -349,7 +365,7 @@ class MainActivity : ComponentActivity() {
         var focusAppsGrid by rememberSaveable { mutableStateOf(false) }
         var appsNewest by rememberSaveable { mutableStateOf(false) }
         // App pages get their own view models, released when they leave the stack (RouteStack).
-        val nav: RouteStack<Route> = viewModel { RouteStack { it is Route.App || it == Route.Adult } }
+        val nav: RouteStack<Route> = viewModel { RouteStack { it is Route.App || it is Route.AppList || it == Route.Adult } }
         val returnFocus = remember { mutableStateOf<String?>(null) }
         // A list keeps its place while an app opened from it is on screen.
         val places = rememberSaveableStateHolder()
@@ -446,6 +462,7 @@ class MainActivity : ComponentActivity() {
             is Route.App -> "app-${top.id}-${topEntry.key}"
             Route.Search -> "search"
             Route.Code -> "code"
+            is Route.AppList -> "list-${top.id}"
             Route.Setup -> "setup"
             Route.Post -> "post"
             Route.Settings -> "settings"
@@ -539,7 +556,8 @@ class MainActivity : ComponentActivity() {
                                                 nav.push(Route.Code)
                                             },
                                         )
-                                        Route.Code -> EnterCodeScreen(open)
+                                        Route.Code -> EnterCodeScreen(onOpenList = { nav.push(Route.AppList(it)) }, onOpenApp = open)
+                                        is Route.AppList -> RouteOwner(nav, entry, application) { AppListScreen(top.id, onOpenApp = open, onInstall = install, onBack = back) }
                                         Route.Setup -> SetupGuideScreen(onDone = { nav.pop() })
                                         Route.Post -> PostScreen(onBack = back)
                                         Route.Settings -> SettingsScreen(onAdult = {

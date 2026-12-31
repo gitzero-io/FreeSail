@@ -281,6 +281,36 @@ fun MyAppsScreen(
     }
 }
 
+/** An app in a list: icon, name and poster, and what [badge] says about it. */
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+internal fun AppRow(a: AppSummary, onClick: () -> Unit, badge: @Composable () -> Unit) = ListItem(
+    selected = false,
+    onClick = onClick,
+    modifier = Modifier.fillMaxWidth().returnFocusTarget(a.id),
+    shape = ListItemDefaults.shape(FsShapes.Tile),
+    colors = ListItemDefaults.colors(
+        containerColor = FsColors.SurfaceContainerLow,
+        contentColor = FsColors.Text,
+        focusedContainerColor = FsColors.SurfaceContainerHigh,
+        focusedContentColor = FsColors.Text,
+    ),
+    border = ListItemDefaults.border(
+        border = Border.None,
+        focusedBorder = Border(BorderStroke(FocusBorder, FsColors.Accent), shape = FsShapes.Tile),
+    ),
+    scale = ListItemDefaults.scale(focusedScale = 1f),
+    leadingContent = { AppIcon(a.iconUrl, a.name, 52.px) },
+    headlineContent = { Text(a.name, style = FsType.Heading, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+    supportingContent = { Text(a.developerName, style = FsType.Small, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+    trailingContent = {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.px)) {
+            badge()
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = FsColors.TextDim, modifier = Modifier.size(22.px))
+        }
+    },
+)
+
 @Composable
 private fun OfflineMyApps(message: String, onRetry: () -> Unit) {
     val context = LocalContext.current
@@ -467,37 +497,15 @@ private fun MyApps(
         contentPadding = PaddingValues(start = 4.px, top = 14.px, end = 4.px, bottom = FsSpacing.ScreenBottom),
         verticalArrangement = Arrangement.spacedBy(FsSpacing.Sm),
     ) {
+        item(key = "share") { ShareAppList(installed.map { it.first.id }) }
         items(installed, key = { it.first.id }) { (a, state) ->
-            ListItem(
-                selected = false,
-                onClick = { onOpenApp(a.id) },
-                modifier = Modifier.fillMaxWidth().returnFocusTarget(a.id),
-                shape = ListItemDefaults.shape(FsShapes.Tile),
-                colors = ListItemDefaults.colors(
-                    containerColor = FsColors.SurfaceContainerLow,
-                    contentColor = FsColors.Text,
-                    focusedContainerColor = FsColors.SurfaceContainerHigh,
-                    focusedContentColor = FsColors.Text,
-                ),
-                border = ListItemDefaults.border(
-                    border = Border.None,
-                    focusedBorder = Border(BorderStroke(FocusBorder, FsColors.Accent), shape = FsShapes.Tile),
-                ),
-                scale = ListItemDefaults.scale(focusedScale = 1f),
-                leadingContent = { AppIcon(a.iconUrl, a.name, 52.px) },
-                headlineContent = { Text(a.name, style = FsType.Heading, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                supportingContent = { Text(a.developerName, style = FsType.Small, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                trailingContent = {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.px)) {
-                        when (state) {
-                            InstallState.UpdateAvailable -> FsStatusBadge(t(R.string.update_available), FsColors.PrimaryContainer, FsColors.OnPrimaryContainer, icon = Icons.Rounded.SystemUpdate)
-                            InstallState.SignedDifferently -> FsStatusBadge(t(R.string.installed_other), FsColors.SurfaceContainerHigh, FsColors.TextDim, icon = Icons.Rounded.Info)
-                            else -> FsStatusBadge(t(R.string.installed), FsColors.SurfaceContainerHigh, FsColors.TextNav, icon = Icons.Rounded.CheckCircle)
-                        }
-                        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = FsColors.TextDim, modifier = Modifier.size(22.px))
-                    }
-                },
-            )
+            AppRow(a, { onOpenApp(a.id) }) {
+                when (state) {
+                    InstallState.UpdateAvailable -> FsStatusBadge(t(R.string.update_available), FsColors.PrimaryContainer, FsColors.OnPrimaryContainer, icon = Icons.Rounded.SystemUpdate)
+                    InstallState.SignedDifferently -> FsStatusBadge(t(R.string.installed_other), FsColors.SurfaceContainerHigh, FsColors.TextDim, icon = Icons.Rounded.Info)
+                    else -> FsStatusBadge(t(R.string.installed), FsColors.SurfaceContainerHigh, FsColors.TextNav, icon = Icons.Rounded.CheckCircle)
+                }
+            }
         }
     }
 }
@@ -509,14 +517,13 @@ private const val GO = "go"
 private sealed interface CodeStatus {
     data object Idle : CodeStatus
     data class NotFound(val code: String) : CodeStatus
-    data object StackNotice : CodeStatus
     /** A FreeSail code and a Downloader code at once: which app? */
     data class Choice(val apps: List<CodeHit>) : CodeStatus
     data object Offline : CodeStatus
 }
 
 @Composable
-fun EnterCodeScreen(onOpenApp: (String) -> Unit) {
+fun EnterCodeScreen(onOpenList: (String) -> Unit = {}, onOpenApp: (String) -> Unit) {
     var entry by remember { mutableStateOf(CodeEntry()) }
     var status by remember { mutableStateOf<CodeStatus>(CodeStatus.Idle) }
     var busy by remember { mutableStateOf(false) }
@@ -538,7 +545,7 @@ fun EnterCodeScreen(onOpenApp: (String) -> Unit) {
                     hits.isEmpty() -> status = CodeStatus.NotFound(submitted)
                     apps.size > 1 -> status = CodeStatus.Choice(apps)
                     apps.size == 1 -> onOpenApp(apps[0].id)
-                    else -> status = CodeStatus.StackNotice
+                    else -> onOpenList(hits[0].id)
                 }
             }.onFailure { status = CodeStatus.Offline }
         }
@@ -645,13 +652,6 @@ fun EnterCodeScreen(onOpenApp: (String) -> Unit) {
                     }
                     LaunchedEffect(current) { runCatching { pick.requestFocus() } }
                 }
-                CodeStatus.StackNotice -> CodeStatusPill(
-                    text = t(R.string.code_stack),
-                    icon = Icons.Rounded.Info,
-                    containerColor = FsColors.SecondaryContainer,
-                    contentColor = FsColors.OnSecondaryContainer,
-                    iconTint = FsColors.Accent,
-                )
                 CodeStatus.Offline -> CodeStatusPill(
                     text = OFFLINE,
                     icon = Icons.Rounded.WarningAmber,

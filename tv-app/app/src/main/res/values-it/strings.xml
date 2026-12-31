@@ -64,7 +64,15 @@
     <string name="update_available">Aggiornamento disponibile</string>
     <string name="installed">Installata</string>
     <string name="code_not_found">FreeSail non conosce il codice %1$s. Pubblica l\'app per aggiungerla.</string>
-    <string name="code_stack">È una raccolta. Le raccolte arriveranno presto.</string>
+    <string name="app_list_share">Configura un\'altra TV con queste app</string>
+    <string name="app_list_shared">Codice per un\'altra TV: %1$s</string>
+    <string name="app_list_text">Ottieni un codice per le app di questa TV. Inseriscilo su un\'altra TV per vedere lo stesso elenco e installare quelle che mancano. L\'elenco segue ciò che è installato qui. Chi ha il codice può vederlo, ma non di chi è.</string>
+    <string name="app_list_how">Sull\'altra TV scegli Codice e inserisci questo numero. Non cambia, e l\'elenco segue ciò che è installato qui. Impostazioni e accessi delle app non vengono copiati.</string>
+    <string name="app_list_start">Ottieni un codice</string>
+    <string name="app_list_stop">Interrompi condivisione</string>
+    <string name="app_list_title">App di un\'altra TV</string>
+    <string name="app_list_count">%1$d di %2$d su questa TV</string>
+    <string name="app_list_gone">Questo elenco è vuoto o non è più condiviso.</string>
     <string name="enter_code_title">Inserisci codice</string>
     <string name="code_length">5–7 cifre. Funzionano anche i codici dell\'app Downloader.</string>
     <string name="code_which">Quale app?</string>
