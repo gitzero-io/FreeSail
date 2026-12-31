@@ -45,6 +45,8 @@ fun isLikeLimit(message: String?): Boolean =
 class UnauthorizedException(message: String) : ApiException(message)
 
 /** The columns of an [AppSummary]. */
+/** How many versions of an app the TV lists: the newest ones. */
+private const val VERSIONS = 10
 private const val SUMMARY = "id,short_code,name,description,developer_name,icon_url,cover_url,like_count,rating_avg,rating_count,package_name,cert_sha256,tags,category,tv_ready,listed_at,latest:versions!apps_latest_version_fk(version_code)"
 
 /** Whether a stored session can be used: not about to expire by this TV's clock, and not just [refused] by the server. */
@@ -351,6 +353,10 @@ class FreeSailApi(context: Context) : app.freesail.tv.data.repo.CatalogSource, a
             .addQueryParameter("select", select).addQueryParameter("id", "eq.$id").build()
         return json.decodeFromString<List<AppDetail>>(call(url.toString().removePrefix(base))).firstOrNull()
     }
+
+    override suspend fun versions(appId: String): List<Version> = json.decodeFromString(
+        call("/rest/v1/versions?select=*,builds:version_builds(*)&app_id=eq.$appId&status=eq.live&order=version_code.desc&limit=$VERSIONS"),
+    )
 
     // ---------------------------------------------------------------- signed-in actions
 

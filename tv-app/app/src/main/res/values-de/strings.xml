@@ -351,6 +351,11 @@
     <string name="info_signature">Signatur (SHA-256)</string>
     <!-- Version card -->
     <string name="ver_title">Version</string>
+    <string name="versions">Versionen</string>
+    <string name="versions_text">Andere Builds und ältere Versionen, jede vor der Aufnahme geprüft. Probiere eine davon, wenn die neueste auf diesem TV nicht läuft.</string>
+    <string name="versions_older">Für eine ältere Version musst du die App zuerst deinstallieren. Dabei werden auch ihre Daten gelöscht.</string>
+    <string name="versions_universal">Universell</string>
+    <string name="versions_best">Empfohlen</string>
     <string name="ver_not_installed">Nicht auf diesem Fernseher installiert.</string>
     <string name="ver_update">Du hast %1$s. Ein Update ist bereit.</string>
     <string name="ver_other_source">Du hast %1$s aus einer anderen Quelle.</string>

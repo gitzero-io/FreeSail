@@ -62,6 +62,7 @@ import app.freesail.tv.install.ApkInstaller
 import app.freesail.tv.install.InstallCoordinator
 import app.freesail.tv.install.Installed
 import app.freesail.tv.install.InstallState
+import app.freesail.tv.install.BuildCodes
 import app.freesail.tv.install.InstalledApps
 import app.freesail.tv.install.PackageChanges
 import app.freesail.tv.install.PendingInstalls
@@ -140,6 +141,8 @@ object Services {
     lateinit var account: AccountRepository
     /** What's installed, as one index rebuilt when apps change. */
     lateinit var installed: InstalledApps
+    /** Which listing version an installed build for another processor is. */
+    lateinit var buildCodes: BuildCodes
     lateinit var updates: SelfUpdater
     /** The phones and computers that may send apps here, and what they sent. */
     lateinit var tvLinks: TvLinks
@@ -187,10 +190,12 @@ class FreeSailApplication : Application() {
             Services.api, PrefsLinkedStore(this), adultAllowed = BuildConfig.ADULT_SECTION,
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
         )
+        val builds = getSharedPreferences("freesail_builds", MODE_PRIVATE)
+        Services.buildCodes = BuildCodes({ builds.getString(it, null) }) { pkg, codes -> builds.edit().putString(pkg, codes).apply() }
         Services.installed = InstalledApps(
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
-            readAll = { Installed.all(this) },
-            readOne = { pkg -> Installed.info(this, pkg) },
+            readAll = { Installed.all(this).mapValues { (pkg, info) -> Services.buildCodes.asListed(pkg, info) } },
+            readOne = { pkg -> Installed.info(this, pkg)?.let { Services.buildCodes.asListed(pkg, it) } },
         ).also { it.refresh() }
         PackageChanges.watch(this) { Services.installed.refresh() }
         Services.ratePrompts = RatePrompts(

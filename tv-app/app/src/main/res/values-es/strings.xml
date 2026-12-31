@@ -351,6 +351,11 @@
     <string name="info_signature">Firma (SHA-256)</string>
     <!-- Version card -->
     <string name="ver_title">Versión</string>
+    <string name="versions">Versiones</string>
+    <string name="versions_text">Otras compilaciones y versiones anteriores, todas analizadas antes de publicarse. Prueba una si la más reciente no funciona en esta TV.</string>
+    <string name="versions_older">Para volver a una versión anterior, desinstala antes la app. Eso también borra sus datos.</string>
+    <string name="versions_universal">Universal</string>
+    <string name="versions_best">Recomendada</string>
     <string name="ver_not_installed">No está instalada en esta TV.</string>
     <string name="ver_update">Tienes %1$s. Hay una actualización.</string>
     <string name="ver_other_source">Tienes %1$s, de otra fuente.</string>
