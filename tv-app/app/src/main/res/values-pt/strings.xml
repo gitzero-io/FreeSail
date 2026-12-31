@@ -107,6 +107,14 @@
     <string name="auto_check">Busca automática</string>
     <string name="upd_note">Verificado diariamente com a chave de assinatura do FreeSail.</string>
     <string name="installing_apps">Instalação de apps</string>
+    <string name="shizuku_title">Instalar sem perguntar (Shizuku)</string>
+    <string name="shizuku_text">Os apps que você escolhe no FreeSail são instalados na hora, sem a pergunta do Android. O FreeSail continua verificando cada arquivo antes.</string>
+    <string name="shizuku_missing">Para instalar sem a pergunta do Android a cada vez, baixe o app gratuito Shizuku em shizuku.rikka.app, inicie-o e volte aqui.</string>
+    <string name="shizuku_stopped">O Shizuku não está em execução, então o Android pergunta como sempre. Ele precisa ser iniciado de novo sempre que este aparelho reinicia.</string>
+    <string name="shizuku_not_allowed">O Shizuku ainda não permitiu o FreeSail, então o Android pergunta como sempre.</string>
+    <string name="shizuku_ready">O Shizuku está em execução e pronto.</string>
+    <string name="shizuku_open">Abrir o Shizuku</string>
+    <string name="shizuku_allow">Permitir o FreeSail</string>
     <string name="allowed_yes">Instalação de apps permitida</string>
     <string name="allowed_no">O FreeSail ainda não pode instalar apps. O Android pede que você ative isso uma vez.</string>
     <string name="open_android_settings">Abrir ajustes do Android</string>

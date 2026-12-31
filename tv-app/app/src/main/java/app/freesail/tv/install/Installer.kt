@@ -13,9 +13,12 @@ import android.content.pm.Signature
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.util.Log
 import app.freesail.tv.Services
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.Call
@@ -147,6 +150,8 @@ class ApkInstaller(
     private val http: OkHttpClient,
     private val pending: PendingInstalls,
     private val files: ApkFiles,
+    /** Set for app installs, not for FreeSail's own update, which closes FreeSail and so keeps Android's question. */
+    private val shizuku: ShizukuInstalls? = null,
 ) {
 
     @Volatile private var call: Call? = null
@@ -217,6 +222,9 @@ class ApkInstaller(
      * The install is saved in [PendingInstalls] BEFORE the session is committed,
      * so its result can be matched even if this process is gone by then; the
      * result arrives at [InstallReceiver] and goes to [InstallCoordinator].
+     *
+     * With Shizuku on and ready it goes through [ShizukuInstalls] instead, without Android's
+     * question. If that fails before Android was told to install, this way is used after all.
      */
     suspend fun install(
         apk: VerifiedApk,
@@ -225,6 +233,19 @@ class ApkInstaller(
         appId: String? = null,
         versionId: String? = null,
     ): Int = withContext(Dispatchers.IO) {
+        if (shizuku?.ready == true) {
+            try {
+                return@withContext installWithShizuku(shizuku, apk, packageName, kind, appId, versionId).also { files.release(apk.file) }
+            } catch (e: CancellationException) {
+                if (e !is TimeoutCancellationException) { files.release(apk.file); throw e }
+            } catch (e: HashMismatchException) {
+                files.release(apk.file)
+                throw e
+            } catch (e: Exception) {
+                Log.w("FreeSail", "Shizuku install didn't start; using Android's installer", e)
+                shizuku.refresh()
+            }
+        }
         val installer = context.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
         params.setAppPackageName(packageName)
@@ -250,6 +271,20 @@ class ApkInstaller(
             files.release(apk.file)
         }
         sessionId
+    }
+
+    private suspend fun installWithShizuku(
+        shizuku: ShizukuInstalls, apk: VerifiedApk, packageName: String,
+        kind: PendingInstalls.Kind, appId: String?, versionId: String?,
+    ): Int {
+        val version = Installed.archiveInfo(context, apk.file)?.versionCode
+        val (sessionId, result) = shizuku.install(apk) { id ->
+            pending.add(PendingInstalls.Record(id, kind, packageName, appId, versionId, startedAt = 0))
+        }
+        // The answer got lost (Shizuku stopped): see whether the app is there.
+        val success = result?.success ?: (version != null && Installed.info(context, packageName)?.versionCode == version)
+        Services.installs.onResult(sessionId, success, result?.status ?: PackageInstaller.STATUS_FAILURE, packageName, result?.message)
+        return sessionId
     }
 
     /**

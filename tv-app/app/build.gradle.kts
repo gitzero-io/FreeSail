@@ -66,6 +66,9 @@ android {
         buildConfigField("String", "UPDATE_APK_PREFIX", "\"${prop("freesail.updateApkPrefix", RELEASE_UPDATE_PREFIX)}\"")
         // Google Play doesn't allow apps that lead to sexual content, so its build has no 18+ section.
         buildConfigField("boolean", "ADULT_SECTION", (!playBuild).toString())
+        // Installing through Shizuku skips Android's question, which Play's build keeps.
+        buildConfigField("boolean", "SHIZUKU", (!playBuild).toString())
+        manifestPlaceholders["shizuku"] = (!playBuild).toString()
     }
 
     signingConfigs {
@@ -106,6 +109,7 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+        aidl = true // the Shizuku helper (install/IShellInstaller)
     }
 }
 
@@ -128,6 +132,8 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
     implementation(libs.qrcodegen)
+    implementation(libs.shizuku.api)
+    implementation(libs.shizuku.provider)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)

@@ -65,6 +65,7 @@ import app.freesail.tv.install.InstallState
 import app.freesail.tv.install.InstalledApps
 import app.freesail.tv.install.PackageChanges
 import app.freesail.tv.install.PendingInstalls
+import app.freesail.tv.install.ShizukuInstalls
 import app.freesail.tv.install.installFailureText
 import app.freesail.tv.install.installState
 import app.freesail.tv.install.pendingInstallsStore
@@ -148,6 +149,8 @@ object Services {
     lateinit var ratePrompts: RatePrompts
     /** App installs and their results, for the whole process. */
     lateinit var installs: InstallCoordinator
+    /** Installing without Android's question, if turned on in Settings. */
+    lateinit var shizuku: ShizukuInstalls
     /** The two sounds. */
     lateinit var bells: Bells
     private lateinit var app: Application
@@ -208,6 +211,7 @@ class FreeSailApplication : Application() {
         val apkFiles = ApkFiles(File(cacheDir, "apks")).also { it.sweepAll() }
         Services.updates = SelfUpdater(this, Services.api.http, pending, apkFiles)
         val milesScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        Services.shizuku = ShizukuInstalls(this)
         Services.installs = InstallCoordinator(
             pending = pending,
             recorder = { appId, versionId ->
@@ -219,7 +223,7 @@ class FreeSailApplication : Application() {
             sessionExists = { id -> packageManager.packageInstaller.getSessionInfo(id) != null },
             failureText = ::installFailureText,
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
-            newInstaller = { ApkInstaller(this, Services.api.http, pending, apkFiles) },
+            newInstaller = { ApkInstaller(this, Services.api.http, pending, apkFiles, Services.shizuku) },
             reportChanged = { versionId -> Services.api.reportSourceChanged(versionId) },
         )
         Services.bells = Bells(PrefsLockStore(this, "bells")) { sound -> bellScope.launch { Bells.play(this@FreeSailApplication, sound) } }
