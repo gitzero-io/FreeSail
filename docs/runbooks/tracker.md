@@ -42,4 +42,7 @@ A bad version: `select private.withdraw_version('<version id>', '<reason>');` ([
 
 ## Not followed
 Ente Auth and Thunderbird (their projects publish two apps in one place), and apps whose link names a version on the
-developer's own site, such as Kodi, VLC, Firefox and RetroArch. Newly posted apps aren't followed until a source is added.
+developer's own site, such as Kodi, VLC, Firefox and RetroArch.
+
+Apps somebody posts from GitHub or F-Droid are followed from the day they go live. To stop that for one, set
+`enabled = false` on its row in `app_sources`. Apps FreeSail adds still need a source in their migration.
