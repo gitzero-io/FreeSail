@@ -65,6 +65,10 @@ export const MESSAGES: Record<string, string> = {
   review_name_too_long: "Names can be at most 30 characters.",
   review_locked: "A moderator hid this review, so it can't be changed.",
   // Verified Developer (decision 0029)
+  claim_sign_in: "Sign in with GitHub to claim an app.",
+  claim_taken: "This app already has an owner on FreeSail.",
+  claim_no_proof_possible: "We can't check this app by itself: it comes from a shared site.",
+  claim_too_many: "That's enough new claims for today. Try again tomorrow.",
   developer_sign_in: "Sign in with GitHub to ask for the Verified Developer badge.",
   developer_not_your_app: "That isn't one of your live apps.",
   developer_no_proof_possible: "We can't check this app by itself: its file is on a shared site. Post it from your own repository or website.",

@@ -50,7 +50,7 @@ create function pg_temp.saw(k text, who text, ok boolean, facts jsonb default '{
 grant execute on function pg_temp.st(text) to anon, authenticated;
 select pg_temp.list('org',  'dev', 'https://github.com/bigorg/app', 'https://github.com/BigOrg/app/releases/download/v1/a.apk');
 select pg_temp.list('site', 'dev', 'https://app.example.org/',      'https://App.example.org/dl/a.apk');
-select pg_temp.list('host', 'dev', 'https://gitlab.com/realdev/a',  'https://gitlab.com/realdev/a/a.apk');
+select pg_temp.list('host', 'dev', 'https://gitlab.com/realdev/a',  'https://gitlab.com/realdev/a/uploads/0a/a.apk'); -- anyone can attach files there
 
 -- Which apps are noticed by themselves.
 select is((select array_agg(k order by k) from unnest(array['own','other','swap','trick','copy','tv','seed','draft','modded','org','site','host']) k

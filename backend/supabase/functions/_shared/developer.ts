@@ -1,10 +1,10 @@
-// Has the poster proved that they control where the app comes from? (decision 0029)
+// Has somebody proved that they control where an app comes from? (decisions 0029 and 0041)
 
 import { publicUrl } from "./project.ts";
 
 export interface Claim {
-  method: "github_owner" | "repo_file" | "website";
-  origin: string; // owner/repo, or the website's name; from the listed file, never typed in
+  method: "github_owner" | "repo_file" | "gitlab_file" | "website";
+  origin: string; // owner/repo, group/project on GitLab, or the website's name; from the listed file, never typed in
   token: string;
   github_id: string | null; // the poster's GitHub account number: names can change hands
 }
@@ -15,11 +15,15 @@ export interface ProofResult {
 }
 
 const REPO = /^[A-Za-z0-9-]+\/(?!\.{1,2}$)[A-Za-z0-9._-]+$/;
+const GITLAB = /^[A-Za-z0-9_][A-Za-z0-9_.-]*(\/[A-Za-z0-9_][A-Za-z0-9_.-]*){1,5}$/;
+const gitlabProject = (origin: string) => `https://gitlab.com/api/v4/projects/${encodeURIComponent(origin)}`;
 const MAX_BYTES = 4096;
 
 /** Where the file with the code belongs. */
 export function proofUrl(c: Pick<Claim, "method" | "origin">): string | null {
   if (c.method === "website") return publicUrl(`https://${c.origin}/.well-known/freesail.txt`);
+  // HEAD: the project's own main branch, whatever it is called.
+  if (c.method === "gitlab_file") return GITLAB.test(c.origin) ? `${gitlabProject(c.origin)}/repository/files/freesail.txt/raw?ref=HEAD` : null;
   return REPO.test(c.origin) ? `https://api.github.com/repos/${c.origin}/contents/freesail.txt` : null;
 }
 
@@ -55,7 +59,15 @@ export async function checkProof(c: Claim, githubToken?: string, fetchImpl: type
     const url = proofUrl(c);
     if (!url) return { proved: false, facts, reason: "developer_check_failed" };
 
-    if (c.method !== "website") {
+    if (c.method === "gitlab_file") {
+      const res = await fetchImpl(gitlabProject(c.origin), {
+        headers: { "user-agent": "FreeSail-ingest" }, redirect: "manual", signal: AbortSignal.timeout(10_000),
+      });
+      if (res.status !== 200) { await res.body?.cancel(); return { proved: false, facts, reason: "developer_check_failed" }; }
+      const r = await res.json();
+      Object.assign(facts, { fork: r.forked_from_project != null, fork_of: r.forked_from_project?.path_with_namespace ?? null,
+        repo_created: r.created_at ?? null, stars: r.star_count ?? null });
+    } else if (c.method !== "website") {
       const res = await fetchImpl(`https://api.github.com/repos/${c.origin}`, {
         headers: github("application/vnd.github+json"), signal: AbortSignal.timeout(10_000),
       });
@@ -70,7 +82,8 @@ export async function checkProof(c: Claim, githubToken?: string, fetchImpl: type
 
     // A redirect could lead to a page someone else controls, so it isn't followed.
     const res = await fetchImpl(url, {
-      headers: c.method === "website" ? { "user-agent": "FreeSail-ingest" } : github("application/vnd.github.raw+json"),
+      // Our GitHub token goes to GitHub only.
+      headers: c.method === "website" || c.method === "gitlab_file" ? { "user-agent": "FreeSail-ingest" } : github("application/vnd.github.raw+json"),
       redirect: "manual", signal: AbortSignal.timeout(10_000),
     });
     if (res.status !== 200) { await res.body?.cancel(); return { proved: false, facts, reason: "developer_code_not_found" }; }
