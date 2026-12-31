@@ -59,12 +59,14 @@ async function liveApps() {
 }
 
 const GROUPS = { video: "Video", music: "Music", games: "Game", live_tv: "Live TV", browsers: "Browser", network: "VPN & network", launchers: "Launcher", tools: "Tool", kids: "Kids" };
+const BROWSERS = ["chrome", "firefox", "edge", "safari"];   // extensions (decision 0034)
 const NAMES = { windows: "Windows", macos: "Mac", linux: "Linux", ios: "iPhone and iPad", web: "the web" };
 /** What someone does with it: null for apps with a code for the TV. */
 function action(a) {
   const on = a.platforms || ["android"];
   if (on.includes("android")) return a.tv_ready !== false ? null : on.includes("ios") ? "For your phone" : "For your Android phone";
   if (on.includes("web")) return a.category === "games" ? "Play in your browser" : "Open in your browser";
+  if (on.every((s) => BROWSERS.includes(s))) return "Add it to your browser";
   const names = on.map((s) => NAMES[s]).filter(Boolean);
   return names.length > 2 ? "For your computer" : "For " + names.join(" and ");
 }
