@@ -306,6 +306,17 @@
     .apphero > .copy { max-width:none; } .apphero > .appicon { --size:200px; top:0; right:-40px; transform:translateY(-22%) rotate(-9deg); }
     .apphero h1 { margin-top:26px; }
   }
+  /* ---- Arcade (decision 0030): a browser game fills the page, under a bar with the way back. */
+  .how { position:absolute; left:10px; bottom:10px; z-index:1; display:inline-flex; align-items:center; gap:6px; padding:5px 12px; border-radius:var(--r-full); background:rgba(11,13,17,.86); color:var(--fs-text); font-size:13px; font-weight:600; }
+  .how .ic { color:var(--fs-primary); --m3e-icon-size:18px; }
+  .player { position:fixed; inset:0; z-index:30; display:flex; flex-direction:column; background:#000; }
+  .player .corners { display:grid; place-items:center; }
+  .arcade .section + .sub { margin:-8px 0 18px; }
+  .player .pbar { display:flex; align-items:center; gap:10px; padding:8px 14px; background:var(--fs-surface-1); }
+  .player .who { flex:1; min-width:0; } .player .who > * { display:block; margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .player h1 { font-size:16px; line-height:1.3; letter-spacing:0; } .player .who span { font-size:13px; color:var(--fs-text-2); }
+  .player iframe { flex:1; width:100%; min-height:0; border:0; background:#000; }
+  body.playing { overflow:hidden; } body.playing .top, body.playing .tvnote, body.playing footer { display:none; }
   /* ---- Phone: larger touch targets, nothing squeezed. */
   @media (max-width: 560px) {
     .wrap { padding:0 16px; }
@@ -313,6 +324,7 @@
     h1 { font-size:32px; } .section { margin-top:36px; }
     .brand { font-size:19px; } .brand img { width:34px; height:34px; }
     .top nav { justify-self:stretch; } .top nav a { flex:1; justify-content:center; padding:0 10px; font-size:14px; }
+    .player .pbar { padding:6px 8px; gap:4px; } .player .long { display:none; } .player m3e-button { --m3e-button-small-leading-space:10px; --m3e-button-small-trailing-space:6px; --m3e-button-small-icon-label-space:0px; }
     .right .post-btn { --m3e-button-small-leading-space:12px; --m3e-button-small-trailing-space:12px; } .right .post-btn span { display:none; }
     .tvnote p { width:auto; flex-wrap:wrap; gap:2px 8px; } .tvnote .ic { display:none; }
     .grid { grid-template-columns:repeat(2, minmax(0,1fr)); gap:20px 12px; } .card .banner-art { border-radius:18px; } .card b { font-size:14.5px; } .card .line { font-size:13px; }
@@ -340,6 +352,7 @@
       <span class="ind" aria-hidden="true"></span>
       <a class="ink" href="#/" data-r="home">Home</a>
       <a class="ink" href="#/browse" data-r="browse">Apps</a>
+      <a class="ink" href="#/arcade" data-r="arcade">Arcade</a>
       <a class="ink" href="#/top/week" data-r="top">Charts</a>
       <a class="ink" href="#/mine" data-r="mine">My posts</a>
     </nav>
@@ -422,8 +435,15 @@ var SECTIONS = [
   ["tv", "TV", "TV", "tv", forTv],
   ["phone", "Phone & tablet", "Android phones and tablets", "android", function (a) { return onAndroid(a) && (a.tv_ready === false || (a.tags || []).indexOf("mobile") >= 0); }]
 ].concat(["windows", "macos", "linux", "ios", "web"].map(function (s) {
-  return [s, SYSTEMS[s][0], s === "web" ? "the web" : SYSTEMS[s][0], s, function (a) { return (a.platforms || []).indexOf(s) >= 0; }];
+  // Browser games are in Arcade instead.
+  return [s, SYSTEMS[s][0], s === "web" ? "the web" : SYSTEMS[s][0], s, function (a) { return (a.platforms || []).indexOf(s) >= 0 && !(s === "web" && isGame(a)); }];
 }));
+// Every game is in Arcade (decision 0030): the ones for the browser under "Play now", the rest under "Install".
+function isGame(a) { return a.category === "games" && !a.is_adult; }
+function inBrowser(a) { return isGame(a) && (a.platforms || []).indexOf("web") >= 0; }
+// The games that open inside FreeSail, by short code, with the exact address. Add one only when its site allows
+// frames, the owner said yes, and it was tried in the player. Any other browser game opens in a new tab.
+var PLAYS = { "69230": "https://rapid-tide.vercel.app/" };
 function sectionBy(key) { return SECTIONS.filter(function (s) { return s[0] === key; })[0]; }
 var here = sectionBy("tv"), refocus = false;
 try { here = sectionBy(localStorage.getItem("fs-section")) || here; } catch (e) {}   // storage can be blocked
@@ -436,13 +456,21 @@ function chooseSection(key, q) {
   if (/^#\/browse/.test(location.hash) && location.hash !== to) location.replace(to); else route();
 }
 // The row to choose a section with. One without apps stays away, unless you're in it.
-function sectionBar(q) {
-  var bar = h("div", { class: "sections", role: "group", "aria-label": "Show software for" });
+// With pick, only the games count, and choosing one calls it.
+function sectionBar(q, pick) {
+  var bar = h("div", { class: "sections", role: "group", "aria-label": pick ? "Show games for" : "Show software for" }), at = seq;
   loadAll().then(function (apps) {
-    var list = SECTIONS.filter(function (s) { return s === here || apps.some(s[4]); });
+    // The Web section closes while everything in it is a game. Someone who was in it goes on in Arcade, or on TV.
+    if (!pick && here[0] === "web" && !apps.some(here[4])) {
+      if (at !== seq) return;
+      here = sectionBy("tv"); try { localStorage.removeItem("fs-section"); } catch (e) {}
+      if (/^#\/browse/.test(location.hash)) location.replace("#/arcade" + (q && q() ? "?" + new URLSearchParams({ q: q() }) : "")); else route();
+      return;
+    }
+    var list = SECTIONS.filter(function (s) { return s === here || apps.some(function (a) { return s[4](a) && (!pick || isGame(a)); }); });
     if (list.length < 2) { bar.hidden = true; return; }
     list.forEach(function (s) {
-      bar.appendChild(h("button", { type: "button", "aria-pressed": String(s === here), onclick: function () { if (s !== here) chooseSection(s[0], q && q()); } }, ic(s[3]), s[1]));
+      bar.appendChild(h("button", { type: "button", "aria-pressed": String(s === here), onclick: function () { if (s !== here) (pick || chooseSection)(s[0], q && q()); } }, ic(s[3]), s[1]));
     });
     setTimeout(function () {
       var on = bar.querySelector("[aria-pressed=true]");
@@ -691,12 +719,15 @@ function sorted(list, sort) {
 var ratings = FS.reviews({ api: API, key: KEY, h: h, btn: btn, ic: ic, ago: ago, many: many, rest: rest, changed: function () { allApps = null; } });
 
 // ---- Shared pieces
-function tile(a) {
+// how: in Arcade, whether a browser game opens here. If it does, its card goes straight to the game.
+function tile(a, how) {
   // 18+ (decision 0020): tagged, and the icon instead of the banner, which could show more than a public list should.
   var b = bannerArt(a.is_adult ? Object.assign({}, a, { cover_url: null }) : a);
   if (a.is_adult) b.appendChild(h("span", { class: "adult", text: "18+" }));
+  var plays = how === true && PLAYS[a.short_code];
+  if (how === true) b.appendChild(h("span", { class: "how" }, ic(plays ? "play" : "open"), plays ? "Play" : "New tab"));
   b.appendChild(h("m3e-state-layer")); b.appendChild(h("m3e-ripple"));
-  return h("a", { class: "card", href: "#/app/" + a.short_code }, b,
+  return h("a", { class: "card", href: (plays ? "#/play/" : "#/app/") + a.short_code }, b,
     h("div", { class: "text" }, h("b", { text: a.name }),
       h("div", { class: "line" }, h("span", { class: "dev", text: a.developer_name || "" }), rating(a)), systems(a)));
 }
@@ -706,7 +737,7 @@ function systems(a) {
   if (!list.length || (list.length === 1 && list[0] === "android")) return null;
   return h("div", { class: "sys", role: "img", "aria-label": "For " + list.map(function (s) { return SYSTEMS[s] ? SYSTEMS[s][0] : s; }).join(", ") }, list.map(function (s) { return ICON[s] ? ic(s) : null; }));
 }
-function grid(list) { return h("div", { class: "grid" }, list.map(tile)); }
+function grid(list, how) { return h("div", { class: "grid" }, list.map(function (a) { return tile(a, how); })); }
 function section(icon, title, href, more) {
   return h("div", { class: "section" }, h("h2", null, ic(icon), title), href ? btn("text", more, { href: href, trailing: "forward" }) : null);
 }
@@ -843,7 +874,7 @@ function home(n) {
       picks.length >= 3 ? [section("verified", "Community picks"), grid(picks)] : null,
       section("category", "Categories"),
       h("div", { class: "cats" }, cats.map(function (c) {
-        return ink(h("a", { class: "cat", href: "#/browse?" + new URLSearchParams({ cat: c[0][1] }) }, h("span", { class: "round" }, ic(c[0][2])),
+        return ink(h("a", { class: "cat", href: c[0][1] === "games" ? "#/arcade" : "#/browse?" + new URLSearchParams({ cat: c[0][1] }) }, h("span", { class: "round" }, ic(c[0][2])),
           h("div", null, h("b", { text: c[0][0] }), h("span", { class: "n", text: c[1] === 1 ? "1 app" : c[1] + " apps" })))); })),
       section("clock", "Just added", "#/browse?sort=new", all.length === 1 ? "1 app" : "All " + all.length + " apps"),
       grid(fresh)));
@@ -904,6 +935,7 @@ function browse(n, params) {
   // A link can name its section. That counts for this visit, but isn't remembered as your choice.
   here = sectionBy(params.get("os") === "android" ? "tv" : params.get("os")) || here;
   if (cat && cat !== ADULT) { var g0 = groupOf(cat); cat = !g0 ? "" : g0[0] === cat ? g0[1] : cat; }
+  if (cat === "games") { location.replace("#/arcade" + (q ? "?" + new URLSearchParams({ q: q }) : "")); return; }   // one page for games
   var facts = (params.get("is") || "").split(",").filter(function (f) { return FACTS.some(function (x) { return x[0] === f; }); });
   if (!SORTS.some(function (s) { return s[0] === sort; })) sort = "";
   // Unless chosen: the best match for a search, otherwise the most popular.
@@ -942,9 +974,11 @@ function browse(n, params) {
   function showElsewhere(hits) {
     elsewhere.textContent = "";
     var others = !q ? [] : SECTIONS.filter(function (s) { return s !== here; }).map(function (s) { return [s, hits.filter(function (a) { return s[4](a) && !inSection(a); }).length]; }).filter(function (x) { return x[1]; });
-    elsewhere.hidden = !others.length;
-    if (others.length) elsewhere.appendChild(h("span", { text: "Also found:" }));
+    var arcade = q ? hits.filter(inBrowser).length : 0;
+    elsewhere.hidden = !others.length && !arcade;
+    if (!elsewhere.hidden) elsewhere.appendChild(h("span", { text: "Also found:" }));
     others.forEach(function (x) { elsewhere.appendChild(h("button", { type: "button", class: "fact", text: x[1] + " for " + x[0][2], onclick: function () { chooseSection(x[0][0], q); } })); });
+    if (arcade) elsewhere.appendChild(h("button", { type: "button", class: "fact", text: arcade + " to play in Arcade", onclick: function () { location.hash = "#/arcade?" + new URLSearchParams({ q: q }); } }));
   }
   var results = h("div", { class: "results" }, skGrid(8));
   var counter = h("p", { class: "count", "aria-live": "polite" });
@@ -988,6 +1022,67 @@ function browse(n, params) {
   if (!matchMedia("(pointer:coarse)").matches) input.focus();
 }
 
+function arcade(n, params) {
+  var q = params.get("q") || "", turn = 0, timer;
+  here = sectionBy(params.get("os")) || here;
+  var input = h("input", { slot: "input", type: "search", placeholder: "Search games", value: q, "aria-label": "Search games", autocomplete: "off" });
+  var bar = h("m3e-search-bar", { clearable: "" }, ic("search", "leading"), input);
+  bar.addEventListener("clear", function () { input.value = ""; input.oninput(); });
+  input.oninput = function () { clearTimeout(timer); timer = setTimeout(function () { q = input.value.trim(); history.replaceState(null, "", "#/arcade" + (q ? "?" + new URLSearchParams({ q: q }) : "")); draw(); }, 200); };
+  var body = h("div", null, skGrid(8));
+  function draw() {
+    var mine = ++turn;
+    loadAll().then(function (apps) { return search(apps, q).then(function (hits) { return [apps, hits.filter(isGame)]; }); }).then(function (r) {
+      if (mine !== turn || n !== seq) return;
+      if (here[0] === "web" || !r[0].some(function (a) { return isGame(a) && inSection(a); })) here = sectionBy("tv");
+      var web = r[1].filter(inBrowser), install = r[1].filter(inSection);
+      // The ones that open right here go first.
+      web = web.filter(function (a) { return PLAYS[a.short_code]; }).concat(web.filter(function (a) { return !PLAYS[a.short_code]; }));
+      if (!q) install.sort(function (a, b) { return b.like_count - a.like_count || a.name.localeCompare(b.name); });
+      body.textContent = "";
+      if (web.length) [section("play", "Play now"), h("p", { class: "sub", text: "In your browser, nothing to install." }), grid(web, true)].forEach(function (e) { body.appendChild(e); });
+      body.appendChild(section("download", "Install"));
+      body.appendChild(sectionBar(null, function (key) {
+        here = sectionBy(key); refocus = true;
+        try { localStorage.setItem("fs-section", key); } catch (e) {}
+        draw();
+      }));
+      body.appendChild(install.length ? grid(install) : state("⌕", "No games match", "Nothing" + (q ? " for “" + q + "”" : "") + " to install on " + here[2] + "."));
+    }).catch(function () { if (mine !== turn) return; body.textContent = ""; body.appendChild(failed(draw)); });
+  }
+  put(n, h("div", { class: "arcade" }, h("h1", { class: "page" }, ic("game"), "Arcade"), h("p", { class: "sub", text: "Every game on FreeSail: play in the browser, or install." }),
+    h("div", { class: "search" }, bar), body));
+  draw();
+}
+// The game runs from its maker's own site, in a frame that can't reach FreeSail, move this page elsewhere, or use the camera or microphone.
+function play(n, code) {
+  loadAll().then(function (apps) {
+    var a = apps.filter(function (x) { return x.short_code === code; })[0], url = PLAYS[code];
+    if (n !== seq) return;
+    if (!a || !url || !inBrowser(a)) { location.replace("#/app/" + code); return; }
+    document.title = a.name + " · FreeSail Arcade";
+    notMine(a.id).then(function (yes) { if (yes) countView(a.id); });
+    var frame = h("iframe", { src: url, title: a.name, sandbox: "allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-pointer-lock allow-orientation-lock",
+      allow: "fullscreen; autoplay; gamepad; accelerometer; gyroscope", referrerpolicy: "origin" });
+    frame.addEventListener("load", function () { frame.focus(); });   // so the keyboard plays the game
+    // iPhones can't show a page full screen: no button there. Its icon isn't in the vendored set, so it's drawn here.
+    var full = null;
+    if (frame.requestFullscreen) {
+      full = btn("text", h("span", { class: "long", text: "Full screen" }), { label: "Full screen", onclick: function () { frame.requestFullscreen().then(function () { frame.focus(); }).catch(function () {}); } });
+      var corners = h("span", { slot: "icon", class: "corners", "aria-hidden": "true" });
+      corners.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M5 5h5V3H3v7h2V5zm9-2v2h5v5h2V3h-7zM5 14H3v7h7v-2H5v-5zm14 5h-5v2h7v-7h-2v5z"/></svg>';
+      full.prepend(corners);
+    }
+    document.body.classList.add("playing");
+    put(n, h("div", { class: "player" }, h("div", { class: "pbar" },
+      btn("tonal", h("span", { class: "long", text: "Arcade" }), { href: "#/arcade", icon: "back", label: "Back to Arcade" }),
+      h("div", { class: "who" }, h("h1", { text: a.name }), h("span", { text: (a.developer_name && a.developer_name !== hostOf(url) ? "By " + a.developer_name + " · " : "") + hostOf(url) })),
+      btn("text", h("span", { class: "long", text: "About" }), { href: "#/app/" + code, icon: "info", label: "About " + a.name }),
+      away("text", h("span", { class: "long", text: "New tab" }), url, "open", "Open " + a.name + " in a new tab"),
+      full), frame));
+  }).catch(function () { put(n, failed(route)); });
+}
+
 function countView(id) {
   fetch(API + "/rest/v1/rpc/record_app_event", { method: "POST", keepalive: true, headers: { "apikey": KEY, "authorization": "Bearer " + KEY, "content-type": "application/json" },
     body: JSON.stringify({ p_app_id: id, p_kind: "view" }) }).catch(function () {});
@@ -1010,10 +1105,11 @@ function appPage(n, code) {
     if (r === "asked") return;
     if (!r || !r[0]) { put(n, missing()); return; }
     if (!inSection(r[0])) here = SECTIONS.filter(function (s) { return s[4](r[0]); })[0] || here;   // "All apps" leads to its own section
-    document.body.dataset.section = here[0];
+    document.body.dataset.section = inBrowser(r[0]) ? "arcade" : here[0];
     var a = r[0], v = a.latest || {}, reviews = r[1], files = a.downloads || [];
     // The code installs it on a TV: only for Android apps that aren't made for phones.
     var onTv = !!a.latest && a.tv_ready !== false;
+    var game = inBrowser(a) ? files.filter(function (d) { return d.platform === "web"; })[0] : null;
     var forMe = files.filter(function (d) { return d.platform === MINE; }), own = forMe[0], list = files.length || (a.latest && !onTv) ? downloads(a) : null;
     document.title = a.name + " · FreeSail";
     // A page view for the poster's numbers (decision 0016). No id is sent or kept here; your own app isn't counted.
@@ -1027,7 +1123,7 @@ function appPage(n, code) {
     put(n, h("div", null,
       h("div", { class: "apphero" }, appIcon(a.icon_url, a.name, true),
         h("div", { class: "copy" },
-          btn("tonal", "All apps", { href: "#/browse", icon: "back" }),
+          isGame(a) ? btn("tonal", "Arcade", { href: "#/arcade", icon: "back" }) : btn("tonal", "All apps", { href: "#/browse", icon: "back" }),
           (a.tags || []).length ? h("div", { class: "tags" }, a.tags.map(function (t, i) { return [i ? h("span", { "aria-hidden": "true", text: "·" }) : null, h("a", { href: "#/browse?tag=" + encodeURIComponent(t), text: t })]; }).reduce(function (x, y) { return x.concat(y); }, [])) : null,
           a.is_adult ? h("span", { class: "adult", style: "width:fit-content", text: "18+" }) : null,
           h("h1", { text: a.name }), a.developer_name ? h("div", { class: "by", text: "By " + a.developer_name }) : null,
@@ -1038,6 +1134,7 @@ function appPage(n, code) {
           files.length ? h("div", { class: "sys" }, a.platforms.map(function (s) { return SYSTEMS[s] ? h("span", null, ic(s), SYSTEMS[s][0]) : null; })) : null,
           h("p", { class: "lead", text: a.description || "" }),
           h("div", { class: "acts" },
+            !game ? null : PLAYS[code] ? btn("filled", "Play", { href: "#/play/" + code, icon: "play", size: "medium" }) : away("filled", "Play in a new tab", game.url, "open", null, "medium"),
             // A browser doesn't say which processor it runs on: with several files, the visitor picks.
             forMe.length > 1 ? btn("filled", "Download for " + SYSTEMS[MINE][0], { icon: "download", size: "medium", onclick: function () { list.scrollIntoView({ behavior: "smooth" }); } }) : own ? getButton(own, "filled", "medium") : null,
             !onTv && a.latest && (MINE === "android" || !files.length) ? apkButton(v, "filled", "medium") : null,
@@ -1062,7 +1159,7 @@ function appPage(n, code) {
             v.min_sdk ? [h("dt", { text: "Requires" }), h("dd", { text: "Android " + (ANDROID[v.min_sdk] || "API " + v.min_sdk) + " or newer" })] : null,
             v.file_size ? [h("dt", { text: "Size" }), h("dd", { text: mb(v.file_size) })] : null,
             newest.created_at ? [h("dt", { text: "Updated" }), h("dd", { text: ago(newest.created_at) })] : null,
-            a.category ? [h("dt", { text: "Category" }), h("dd", null, h("a", { href: "#/browse?" + new URLSearchParams({ cat: a.category }), text: catName(a.category) }))] : null,
+            a.category ? [h("dt", { text: "Category" }), h("dd", null, h("a", { href: isGame(a) ? "#/arcade" : "#/browse?" + new URLSearchParams({ cat: a.category }), text: catName(a.category) }))] : null,
             PRICES[a.price] ? [h("dt", { text: "Price" }), h("dd", { text: PRICES[a.price] })] : null,
             a.open_source ? [h("dt", { text: "Code" }), h("dd", { text: "Open source" })] : null,
             a.needs_account != null ? [h("dt", { text: "Account" }), h("dd", { text: a.needs_account ? "Needs an account or your own server" : "Not needed" })] : null,
@@ -1372,7 +1469,7 @@ function mine(n) {
   }).catch(function () { put(n, h("div", null, head, failed(route))); });
 }
 
-// ---- Router: #/  #/top/<period>  #/browse?q=&tag=&cat=&os=&is=&sort=  #/app/<code>  #/mine
+// ---- Router: #/  #/arcade?q=&os=  #/play/<code>  #/top/<period>  #/browse?q=&tag=&cat=&os=&is=&sort=  #/app/<code>  #/mine
 function route() {
   var n = ++seq;
   var hash = location.hash.replace(/^#\/?/, "");
@@ -1384,14 +1481,18 @@ function route() {
     var on = a.dataset.r === r; a.classList.toggle("on", on);
     if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
+  // Back from a game: the bar was hidden, and has to show again before it's measured.
+  if (document.body.classList.contains("playing")) { document.body.classList.remove("playing"); placed = false; }
   moveIndicator();
   view.textContent = ""; view.setAttribute("aria-busy", "true"); view.appendChild(skeleton(r));
   if (r === "top") leaderboard(n, path[1]);
   else if (r === "browse") browse(n, params);
+  else if (r === "arcade") arcade(n, params);
+  else if (r === "play") play(n, path[1] || "");
   else if (r === "app") appPage(n, path[1] || "");
   else if (r === "mine") mine(n);
   else home(n);
-  document.body.dataset.section = here[0];   // the note about the TV app only belongs to TV
+  document.body.dataset.section = r === "arcade" || r === "play" ? "arcade" : here[0];   // the note about the TV app only belongs to TV
   window.scrollTo(0, 0);
 }
 // The nav indicator glides to the current page (and fades out on pages outside the nav).
