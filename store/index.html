@@ -454,7 +454,17 @@ function isGame(a) { return a.category === "games" && !a.is_adult; }
 function inBrowser(a) { return isGame(a) && (a.platforms || []).indexOf("web") >= 0; }
 // The games that open inside FreeSail, by short code, with the exact address. Add one only when its site allows
 // frames, the owner said yes, and it was tried in the player. Any other browser game opens in a new tab.
-var PLAYS = { "69230": "https://rapid-tide.vercel.app/" };
+var PLAYS = {
+  "69230": "https://rapid-tide.vercel.app/",
+  "24806": "https://capybara-vibejam26.leocoout.dev/",
+  "31752": "https://tinyskies.vercel.app/",
+  "40291": "https://messenger.abeto.co/",
+  "52837": "https://haldane4.denisbondare.com/",
+  "60418": "https://playeyrie.com/",
+  "71563": "https://great-taxi-assignment.netlify.app/",
+  "83907": "https://fullsend.game/",
+  "92640": "https://adarkroom.doublespeakgames.com/"
+};
 function sectionBy(key) { return SECTIONS.filter(function (s) { return s[0] === key; })[0]; }
 var here = sectionBy("tv"), refocus = false;
 try { here = sectionBy(localStorage.getItem("fs-section")) || here; } catch (e) {}   // storage can be blocked
