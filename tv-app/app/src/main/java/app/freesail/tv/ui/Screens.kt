@@ -42,6 +42,7 @@ import androidx.compose.material.icons.rounded.Dialpad
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Leaderboard
+import androidx.compose.material.icons.rounded.Sailing
 import androidx.compose.material.icons.rounded.LiveTv
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.MusicNote
@@ -225,6 +226,7 @@ enum class MyAppsTab(val label: Int, val icon: ImageVector) {
     Installed(R.string.installed, Icons.Rounded.Apps),
     Favorites(R.string.favorites, Icons.Rounded.Favorite),
     Posted(R.string.posted, Icons.Rounded.Leaderboard),
+    Miles(R.string.miles, Icons.Rounded.Sailing),
 }
 
 @Composable
@@ -261,6 +263,7 @@ fun MyAppsScreen(
             Box(Modifier.upExit(tabs)) {
                 if (selected == MyAppsTab.Installed) MyApps(vm, s.value, onOpenApp, onPopular, onEnterCode, onBrowseApps)
                 else if (selected == MyAppsTab.Posted) PostedApps(onOpenApp, onPost)
+                else if (selected == MyAppsTab.Miles) Miles(onOpenApp, onBrowseApps)
                 else Loaded(
                     loader = vm.likes,
                     skeleton = { FsLoadingGrid(columns = 4, count = 8) },

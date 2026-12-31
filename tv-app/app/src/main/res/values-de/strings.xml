@@ -409,4 +409,27 @@
     <string name="tv_sent_title">An diesen Fernseher gesendet</string>
     <string name="tv_sent_adult">Eine App ab 18</string>
     <string name="tv_sent_from">Von %1$s</string>
+    <!-- Nautical Miles (decision 0031) -->
+    <string name="miles">Meilen</string>
+    <string name="miles_full">Seemeilen</string>
+    <string name="miles_about">Du bekommst Meilen, wenn du anderen hilfst, gute Apps zu finden.</string>
+    <string name="miles_how">So bekommst du sie</string>
+    <string name="miles_first_how">Als Erste an Bord: 50 Meilen, wenn eine App beliebt wird, die du früh favorisiert hast. Pro Woche zählen deine ersten fünf Favoriten.</string>
+    <string name="miles_post_how">Guter Fund: 100 Meilen, wenn eine von dir gepostete App auf 10 Geräten ist.</string>
+    <string name="miles_report_how">Ausguck: 100 Meilen, wenn sich deine Meldung als richtig erweist.</string>
+    <string name="miles_first">Als Erste an Bord</string>
+    <string name="miles_post">Guter Fund</string>
+    <string name="miles_report">Ausguck</string>
+    <string name="rank_deckhand">Deckshelfer</string>
+    <string name="rank_sailor">Matrose</string>
+    <string name="rank_navigator">Navigator</string>
+    <string name="rank_captain">Kapitän</string>
+    <string name="miles_to">%1$s Meilen bis %2$s</string>
+    <string name="miles_top">Der höchste Rang</string>
+    <string name="miles_plus">+%1$s Meilen</string>
+    <string name="miles_news">+%1$s Meilen · %2$s: %3$s</string>
+    <string name="miles_many">+%1$s Seemeilen. Siehe Meine Apps, Meilen.</string>
+    <string name="miles_empty">Noch nichts. Favorisiere eine neue App, die dir gefällt: Wird sie beliebt, warst du früh an Bord.</string>
+    <string name="miles_find">Neue Apps finden</string>
+    <string name="miles_gone">Eine App, die es hier nicht mehr gibt</string>
 </resources>

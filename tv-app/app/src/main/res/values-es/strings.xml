@@ -409,4 +409,27 @@
     <string name="tv_sent_title">Enviada a esta TV</string>
     <string name="tv_sent_adult">Una app para mayores de 18</string>
     <string name="tv_sent_from">Desde %1$s</string>
+    <!-- Nautical Miles (decision 0031) -->
+    <string name="miles">Millas</string>
+    <string name="miles_full">Millas náuticas</string>
+    <string name="miles_about">Ganas millas ayudando a otros a encontrar buenas apps.</string>
+    <string name="miles_how">Cómo ganarlas</string>
+    <string name="miles_first_how">Primero a bordo: 50 millas cuando triunfa una app que marcaste pronto como favorita. Cuentan tus cinco primeras favoritas de cada semana.</string>
+    <string name="miles_post_how">Buen hallazgo: 100 millas cuando una app que publicaste llega a 10 dispositivos.</string>
+    <string name="miles_report_how">Vigía: 100 millas cuando se confirma algo que denunciaste.</string>
+    <string name="miles_first">Primero a bordo</string>
+    <string name="miles_post">Buen hallazgo</string>
+    <string name="miles_report">Vigía</string>
+    <string name="rank_deckhand">Grumete</string>
+    <string name="rank_sailor">Marinero</string>
+    <string name="rank_navigator">Navegante</string>
+    <string name="rank_captain">Capitán</string>
+    <string name="miles_to">%1$s millas para %2$s</string>
+    <string name="miles_top">El rango más alto</string>
+    <string name="miles_plus">+%1$s millas</string>
+    <string name="miles_news">+%1$s millas · %2$s: %3$s</string>
+    <string name="miles_many">+%1$s millas náuticas. Míralas en Mis apps, Millas.</string>
+    <string name="miles_empty">Nada todavía. Marca como favorita una app nueva que te guste: si triunfa, habrás sido de los primeros a bordo.</string>
+    <string name="miles_find">Buscar apps nuevas</string>
+    <string name="miles_gone">Una app que ya no está aquí</string>
 </resources>

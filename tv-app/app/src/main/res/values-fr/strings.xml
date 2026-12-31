@@ -409,4 +409,27 @@
     <string name="tv_sent_title">Envoyée à cette TV</string>
     <string name="tv_sent_adult">Une appli 18+</string>
     <string name="tv_sent_from">Depuis %1$s</string>
+    <!-- Nautical Miles (decision 0031) -->
+    <string name="miles">Milles</string>
+    <string name="miles_full">Milles nautiques</string>
+    <string name="miles_about">Vous gagnez des milles en aidant les autres à trouver de bonnes applis.</string>
+    <string name="miles_how">Comment en gagner</string>
+    <string name="miles_first_how">Premier à bord : 50 milles quand une appli que vous avez mise tôt en favori a du succès. Vos cinq premiers favoris de la semaine comptent.</string>
+    <string name="miles_post_how">Belle trouvaille : 100 milles quand une appli que vous avez publiée atteint 10 appareils.</string>
+    <string name="miles_report_how">Vigie : 100 milles quand un de vos signalements se confirme.</string>
+    <string name="miles_first">Premier à bord</string>
+    <string name="miles_post">Belle trouvaille</string>
+    <string name="miles_report">Vigie</string>
+    <string name="rank_deckhand">Mousse</string>
+    <string name="rank_sailor">Matelot</string>
+    <string name="rank_navigator">Navigateur</string>
+    <string name="rank_captain">Capitaine</string>
+    <string name="miles_to">%1$s milles avant %2$s</string>
+    <string name="miles_top">Le plus haut rang</string>
+    <string name="miles_plus">+%1$s milles</string>
+    <string name="miles_news">+%1$s milles · %2$s : %3$s</string>
+    <string name="miles_many">+%1$s milles nautiques. Voir Mes applis, Milles.</string>
+    <string name="miles_empty">Rien pour le moment. Mettez en favori une nouvelle appli qui vous plaît : si elle a du succès, vous étiez à bord parmi les premiers.</string>
+    <string name="miles_find">Trouver de nouvelles applis</string>
+    <string name="miles_gone">Une appli qui n\'est plus ici</string>
 </resources>

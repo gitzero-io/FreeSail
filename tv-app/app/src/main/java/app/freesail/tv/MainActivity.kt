@@ -106,6 +106,7 @@ import app.freesail.tv.ui.launchScreenKeys
 import app.freesail.tv.ui.px
 import app.freesail.tv.update.SelfUpdater
 import app.freesail.tv.ui.requestWhenReady
+import app.freesail.tv.ui.milesNews
 import app.freesail.tv.util.AdultLock
 import app.freesail.tv.util.BackAction
 import app.freesail.tv.util.backAction
@@ -342,6 +343,13 @@ class MainActivity : ComponentActivity() {
             if (inAdult) return@LaunchedEffect
             Services.adult.lock()
             if (nav.top?.route == Route.Settings) returnFocus.value = ADULT_OPEN // back on the button that opened it
+        }
+
+        // Earned miles since last time: say so once, with the reason.
+        LaunchedEffect(launching) {
+            if (launching) return@LaunchedEffect
+            val miles = try { Services.api.myMiles() } catch (e: CancellationException) { throw e } catch (_: Exception) { return@LaunchedEffect }
+            milesNews(miles, PrefsLockStore(this@MainActivity, "miles"))?.let(Services::notify)
         }
 
         // Two bells when something new can be updated: FreeSail itself, or an app from the catalog on this TV.

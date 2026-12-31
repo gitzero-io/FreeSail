@@ -158,6 +158,14 @@ data class ShareResult(val path: String, val refCode: String)
 @Serializable
 data class Pairing(val token: String, val code: String, val expiresAt: String)
 
+/** What this TV's account earned for helping others (decision 0031). [nextRank] and [nextAt] are null at the highest rank. */
+@Serializable
+data class MyMiles(val total: Long, val rank: String, val nextRank: String? = null, val nextAt: Long? = null, val latest: List<MilesEntry> = emptyList())
+
+/** One thing miles were earned for, newest first. The app is null when it's no longer on FreeSail. */
+@Serializable
+data class MilesEntry(val id: Long, val kind: String, val miles: Int, val earnedAt: String, val appId: String? = null, val app: String? = null)
+
 /** "Send to my TV" (decision 0022): the code a phone or computer types to be linked to this TV. */
 @Serializable
 data class TvLinkCode(val code: String, val expiresAt: String)
