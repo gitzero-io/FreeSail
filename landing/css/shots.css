@@ -16,8 +16,11 @@
 .shots-btn.prev { left:8px; top:calc(50% - 24px); }
 .shots-btn.next { right:8px; top:calc(50% - 24px); }
 
+/* The enlarged picture is always on black, so what's around it keeps the dark look's colours. */
+.shots-view { --fs-text:#E8EAED; --fs-text-2:#9AA3AE; --fs-primary:#3D9BFF; --fs-primary-container:#0F3561; --fs-outline-strong:#475366; --fs-focus:#8CC4FF; }
+
 /* Over the small pictures, which are mostly dark: light arrows. */
-.shots-box > .shots-btn { background:var(--fs-text); color:var(--fs-bg); }
+.shots-box > .shots-btn { background:#E8EAED; color:#0B0D11; }
 .shots-box > .shots-btn:hover { background:#fff; }
 
 .shots-view { width:100vw; height:100vh; height:100dvh; max-width:none; max-height:none; margin:0; padding:0; border:0; overflow:hidden; background:rgba(5,7,10,.94); color:var(--fs-text); }

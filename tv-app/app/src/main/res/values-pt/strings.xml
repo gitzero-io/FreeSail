@@ -4,6 +4,10 @@
     <string name="filter_all">Todos</string>
     <string name="language">Idioma</string>
     <string name="language_system">Igual à TV</string>
+    <string name="look">Aparência</string>
+    <string name="look_dark">Escuro</string>
+    <string name="look_light">Claro</string>
+    <string name="look_system">Igual a este aparelho</string>
     <string name="offline">Sem ligação ao FreeSail. Verifica a internet.</string>
     <string name="offline_installed_subtitle">A mostrar apps instaladas nesta TV</string>
     <string name="install">Instalar</string>

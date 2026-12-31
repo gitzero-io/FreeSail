@@ -7,6 +7,10 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import app.freesail.tv.util.Look
+import androidx.core.view.WindowCompat
+import androidx.compose.ui.graphics.toArgb
+import android.graphics.drawable.ColorDrawable
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
@@ -170,6 +174,7 @@ class FreeSailApplication : Application() {
         // First, before any screen is built: sizes come from the real screen (ui/Theme.kt, Sizing).
         Sizing.update(resources.configuration)
         Lang.init(this)
+        Look.init(this)
         Services.init(this)
         Services.api = FreeSailApi(this)
         Services.catalog = CatalogRepository(Services.api)
@@ -266,10 +271,18 @@ class MainActivity : ComponentActivity() {
         // A new screen size or density recreates the activity, so this keeps the scale current.
         Sizing.update(resources.configuration)
         Lang.refresh() // the TV's language may have changed
+        Look.refresh(this)
         // Once a day at most (and only if turned on in Settings): is there a newer FreeSail?
         lifecycleScope.launch { Services.updates.checkIfDue() }
         setContent {
             FreeSailTheme {
+                // What shows behind the app, and the clock and battery on a phone: dark ones on a light screen.
+                val background = FsColors.Background.toArgb()
+                val light = Look.light
+                LaunchedEffect(background) {
+                    window.setBackgroundDrawable(ColorDrawable(background))
+                    WindowCompat.getInsetsController(window, window.decorView).run { isAppearanceLightStatusBars = light; isAppearanceLightNavigationBars = light }
+                }
                 var showLaunch by rememberSaveable { mutableStateOf(!hasPlayedLaunchReveal) }
                 var homeReady by remember { mutableStateOf(false) }
                 val dismissLaunch = {

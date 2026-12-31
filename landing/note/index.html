@@ -6,7 +6,8 @@
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
 <title>Add a note · FreeSail</title>
-<link rel="stylesheet" href="../css/fs.css?v=2">
+<script src="../js/look.js?v=1"></script>
+<link rel="stylesheet" href="../css/fs.css?v=3">
 <style>
   /* Page layout. Tokens, buttons, fields, chips, states and motion: ../css/fs.css */
   main { max-width:480px; margin:0 auto; padding:14px 20px calc(28px + env(safe-area-inset-bottom)); }
@@ -26,7 +27,7 @@
   .stars { border:0; margin:0; padding:0; display:flex; justify-content:space-between; max-width:320px; }
   .stars legend { font-size:13px; font-weight:600; margin-bottom:4px; padding:0; }
   .stars label { position:relative; display:grid; place-items:center; width:56px; height:56px; font-size:42px; line-height:1; color:var(--fs-text-3); cursor:pointer; border-radius:var(--r-lg); }
-  .stars label.on { color:#FFC857; }
+  .stars label.on { color:var(--fs-star); }
   .stars input { position:absolute; inset:0; opacity:0; margin:0; cursor:pointer; }
   .stars label:focus-within { outline:2px solid var(--fs-focus); }
   .code-input { text-align:center; font:700 28px/1 var(--font-display); letter-spacing:.35em; height:64px; margin-top:22px; font-variant-numeric:tabular-nums; }

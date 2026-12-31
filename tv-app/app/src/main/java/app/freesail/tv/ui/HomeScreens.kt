@@ -109,6 +109,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.tv.material3.Border
 import androidx.tv.material3.Carousel
 import androidx.tv.material3.CarouselDefaults
+import androidx.compose.ui.unit.dp
 import androidx.tv.material3.CarouselState
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
@@ -618,6 +619,10 @@ internal fun HomeContent(
                                 CarouselDefaults.IndicatorRow(
                                     itemCount = featured.size,
                                     activeItemIndex = carouselState.activeItemIndex,
+                                    // The library's own dots are white, which a light screen hides.
+                                    indicator = { active ->
+                                        Box(Modifier.size(8.dp).background(if (active) FsColors.TextStrong else FsColors.TextStrong.copy(alpha = 0.3f), CircleShape))
+                                    },
                                 )
                             }
                         }

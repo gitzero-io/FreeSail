@@ -11,30 +11,37 @@
 <meta property="og:image" content="https://gitzero-io.github.io/FreeSail/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../sails.png?v=2">
-<link rel="stylesheet" href="../css/fs.css?v=2">
-<link rel="stylesheet" href="../css/reviews.css?v=1">
-<link rel="stylesheet" href="../css/shots.css?v=1">
+<script src="../js/look.js?v=1"></script>
+<link rel="stylesheet" href="../css/fs.css?v=3">
+<link rel="stylesheet" href="../css/reviews.css?v=2">
+<link rel="stylesheet" href="../css/shots.css?v=2">
 <script type="module" src="../vendor/m3e.js?v=2"></script>
 <style>
   /* Store layout. Tokens, states and motion: ../css/fs.css. Controls are M3E components
      (../vendor/m3e.js, built from web/m3e), themed below with the TV app's colours. */
   m3e-theme { display:contents; font-family:var(--font-body);
-    --md-sys-color-background:#0B0D11; --md-sys-color-on-background:#E8EAED;
-    --md-sys-color-surface:#0B0D11; --md-sys-color-surface-dim:#0B0D11; --md-sys-color-surface-bright:#323E54; --md-sys-color-surface-variant:#1D2533;
-    --md-sys-color-surface-container-lowest:#07090C; --md-sys-color-surface-container-low:#141A24; --md-sys-color-surface-container:#1D2533;
-    --md-sys-color-surface-container-high:#273143; --md-sys-color-surface-container-highest:#323E54;
-    --md-sys-color-on-surface:#E8EAED; --md-sys-color-on-surface-variant:#C4CAD4; --md-sys-color-outline:#475366; --md-sys-color-outline-variant:#232B38;
-    --md-sys-color-primary:#3D9BFF; --md-sys-color-on-primary:#04172E; --md-sys-color-primary-container:#0F3561; --md-sys-color-on-primary-container:#C7E2FF;
+    --md-sys-color-background:var(--fs-bg); --md-sys-color-on-background:var(--fs-text);
+    --md-sys-color-surface:var(--fs-bg); --md-sys-color-surface-dim:var(--fs-bg); --md-sys-color-surface-bright:var(--fs-surface-4); --md-sys-color-surface-variant:var(--fs-surface-2);
+    --md-sys-color-surface-container-lowest:#07090C; --md-sys-color-surface-container-low:var(--fs-surface-1); --md-sys-color-surface-container:var(--fs-surface-2);
+    --md-sys-color-surface-container-high:var(--fs-surface-3); --md-sys-color-surface-container-highest:var(--fs-surface-4);
+    --md-sys-color-on-surface:var(--fs-text); --md-sys-color-on-surface-variant:var(--fs-text-nav); --md-sys-color-outline:var(--fs-outline-strong); --md-sys-color-outline-variant:var(--fs-outline);
+    --md-sys-color-primary:var(--fs-primary); --md-sys-color-on-primary:var(--fs-on-primary); --md-sys-color-primary-container:var(--fs-primary-container); --md-sys-color-on-primary-container:var(--fs-on-primary-container);
     --md-sys-color-secondary:#9EC5FE; --md-sys-color-on-secondary:#092442; --md-sys-color-secondary-container:#1E2B3D; --md-sys-color-on-secondary-container:#D7E6FA;
     --md-sys-color-tertiary:#7DD3FC; --md-sys-color-on-tertiary:#062433; --md-sys-color-tertiary-container:#12364A; --md-sys-color-on-tertiary-container:#C9EEFF;
     --md-sys-color-error:#F28B82; --md-sys-color-on-error:#3E1A1D; --md-sys-color-error-container:#3E1A1D; --md-sys-color-on-error-container:#FFDAD6;
-    --md-sys-color-inverse-surface:#E8EAED; --md-sys-color-inverse-on-surface:#0B0D11; --md-sys-color-inverse-primary:#0F62B8;
+    --md-sys-color-inverse-surface:var(--fs-text); --md-sys-color-inverse-on-surface:var(--fs-bg); --md-sys-color-inverse-primary:#0F62B8;
     --md-sys-color-scrim:#000; --md-sys-color-shadow:#000;
     --m3e-button-small-container-height:46px; --m3e-button-small-label-text-font-size:15px; --m3e-button-small-leading-space:22px; --m3e-button-small-trailing-space:22px;
     --m3e-button-medium-label-text-font-size:17px;
     --m3e-icon-size:20px; }
-  /* The theme gives the page M3's "body large" text; the store keeps the TV app's. */
-  html body { font:15px/1.55 var(--font-body); letter-spacing:normal; }
+  :root[data-look=light] m3e-theme { --md-sys-color-surface-container-lowest:#FFF;
+    --md-sys-color-secondary:#3B6391; --md-sys-color-on-secondary:#FFF; --md-sys-color-secondary-container:#DCE7F5; --md-sys-color-on-secondary-container:#14304F;
+    --md-sys-color-tertiary:#00658A; --md-sys-color-on-tertiary:#FFF; --md-sys-color-tertiary-container:#C6E9FF; --md-sys-color-on-tertiary-container:#00344A;
+    --md-sys-color-error:#B3261E; --md-sys-color-on-error:#FFF; --md-sys-color-error-container:#FFDAD6; --md-sys-color-on-error-container:#5C1512; --md-sys-color-inverse-primary:#9EC5FE; }
+  :root[data-look=light] .slide::before { -webkit-mask-image:linear-gradient(transparent, #000 170px); mask-image:linear-gradient(transparent, #000 170px); }
+  :root[data-look=light] .apphero { background:linear-gradient(90deg, #FFF, #EAF0F9); } :root[data-look=light] .sort select { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23485260'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E"); }
+  /* The theme gives the page M3's own background and "body large" text; the store keeps the TV app's. */
+  html body { background:var(--fs-bg); color:var(--fs-text); font:15px/1.55 var(--font-body); letter-spacing:normal; }
   m3e-icon.ic { --m3e-icon-size:1.2em; flex:none; }
   m3e-button:not(:defined), m3e-icon:not(:defined), m3e-filter-chip:not(:defined), m3e-segmented-button:not(:defined) { visibility:hidden; }
   /* Pressed and hovered states on our own links (cards, rows, categories, navigation). */
@@ -45,7 +52,7 @@
 
   /* ---- Top bar: clear over the banner's glow, solid once the page scrolls under it. */
   .top { position:sticky; top:0; z-index:10; transition:background-color var(--d-2) var(--ease), box-shadow var(--d-2) var(--ease); }
-  .top.scrolled { background:rgba(11,13,17,.94); box-shadow:var(--e-2); }
+  .top.scrolled { background:rgba(var(--fs-bg-rgb),.94); box-shadow:var(--e-2); }
   .top .wrap { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:20px; height:88px; }
   .brand { display:flex; align-items:center; gap:12px; justify-self:start; text-decoration:none; font:600 21px/1 var(--font-body); letter-spacing:-.01em; border-radius:var(--r-sm); }
   .brand img { width:38px; height:38px; border-radius:11px; background:#000; }
@@ -56,10 +63,15 @@
                color:var(--fs-text-nav); text-decoration:none; font-size:15px; font-weight:500; white-space:nowrap; transition:color var(--d-2) var(--ease), background-color var(--d-2) var(--ease); }
   .top nav a:hover { color:var(--fs-text); background:var(--fs-surface-2); }
   .top nav a:focus-visible, .tabs a:focus-visible { outline-offset:-2px; }   /* inside: the strip scrolls, and would crop it */
-  .top nav a.on { color:#0B0D11; font-weight:600; }
+  .top nav a.on { color:var(--fs-bg); font-weight:600; }
   .top nav a.on:hover { background:transparent; }
   .top nav .ind { position:absolute; left:0; top:5px; height:40px; width:0; border-radius:var(--r-full); background:var(--fs-text);
              opacity:0; pointer-events:none; transition:transform var(--d-3) var(--ease), width var(--d-3) var(--ease), opacity var(--d-2) var(--ease); }
+  .look { position:relative; } .look summary { list-style:none; display:grid; place-items:center; width:46px; height:46px; border-radius:var(--r-full); color:var(--fs-text-nav); cursor:pointer; }
+  .look summary::-webkit-details-marker { display:none; } .look summary:hover { background:var(--fs-surface-2); } .look svg { width:22px; height:22px; fill:currentColor; }
+  .look > div { position:absolute; right:0; top:calc(100% + 6px); z-index:20; display:grid; min-width:180px; padding:6px; border-radius:var(--r-md); background:var(--fs-surface-2); box-shadow:var(--e-3); }
+  .look button { height:44px; padding:0 14px; border:0; border-radius:var(--r-sm); background:none; font-weight:600; text-align:left; } .look button:hover { background:var(--fs-surface-3); }
+  .look button[aria-pressed=true] { background:var(--fs-primary-container); color:var(--fs-on-primary-container); }
   .right { display:flex; gap:10px; align-items:center; justify-self:end; }
   .pill { height:44px; padding:0 20px; font-size:15px; }
   .pill img { width:22px; height:22px; border-radius:50%; margin-left:-6px; }
@@ -92,7 +104,7 @@
   .slide.on { opacity:1; visibility:visible; transition:opacity var(--d-4) var(--ease); }
   .slide::before { content:""; position:absolute; z-index:-1; left:50%; width:100vw; margin-left:-50vw; top:-190px; bottom:-40px; pointer-events:none;
     background:linear-gradient(0deg, var(--fs-bg), transparent 34%),
-      linear-gradient(90deg, rgba(11,13,17,.82) 45%, transparent 72%),
+      linear-gradient(90deg, rgba(var(--fs-bg-rgb),.82) 45%, transparent 72%),
       radial-gradient(62vw 90% at 74% 50%, rgba(var(--amb),.40), rgba(var(--amb),.14) 55%, transparent); }
   .eyebrow { display:flex; align-items:center; gap:7px; margin:0; color:var(--fs-primary); font-size:14px; font-weight:600; letter-spacing:.06em; }
   .slide h2.name { display:block; font:700 clamp(38px, 5vw, 64px)/1.02 var(--font-display); letter-spacing:-.02em; margin:14px 0 16px; overflow-wrap:anywhere; }
@@ -108,7 +120,7 @@
   .dots { position:absolute; left:50%; bottom:8px; transform:translateX(-50%); display:flex; align-items:center; padding:4px 8px; border-radius:var(--r-full); background:var(--fs-surface-1); }
   .dots button { display:grid; place-items:center; width:26px; height:28px; padding:0; border:0; background:none; border-radius:var(--r-full); color:var(--fs-text-2); }
   .dots i { width:10px; height:10px; border-radius:50%; background:var(--fs-outline-strong); transition:background-color var(--d-2) var(--ease); }
-  .dots button:hover i { background:var(--fs-text-2); } .dots [aria-current=true] i { background:#fff; }
+  .dots button:hover i { background:var(--fs-text-2); } .dots [aria-current=true] i { background:var(--fs-strong); }
   .dots m3e-icon-button { --m3e-icon-size:18px; margin-left:2px; }
 
   /* ---- App artwork: a 16:9 banner, or the icon on a tint when an app has none. */
@@ -135,7 +147,7 @@
   .likes { display:inline-flex; align-items:center; gap:5px; color:var(--fs-primary); font-weight:600; font-variant-numeric:tabular-nums; }
   .good { color:var(--fs-success); } .bad { color:var(--fs-error); } .quiet { color:var(--fs-text-3); font-weight:400; }
   .rate { display:inline-flex; align-items:center; gap:5px; font-size:14px; color:var(--fs-text-3); white-space:nowrap; font-variant-numeric:tabular-nums; } .rate b { color:var(--fs-text); font-weight:700; }
-  .rate m3e-icon, .stars { color:#FFC857; } .stars { letter-spacing:2px; }
+  .rate m3e-icon, .stars { color:var(--fs-star); } .stars { letter-spacing:2px; }
   .slide .rate, .apphero .rate { margin-top:12px; font-size:16px; }
   .notes { max-height:15em; overflow:hidden; } .notes.open { max-height:none; } .box dd a { color:var(--fs-primary); }
   .cats { display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:16px 22px; }
@@ -155,7 +167,7 @@
   .rows { display:flex; flex-direction:column; gap:8px; margin-top:24px; } .charts .rows { margin-top:0; }
   .rowl { display:grid; grid-template-columns:52px 50px minmax(0,1fr) auto 84px; gap:16px; align-items:center; padding:15px 22px; border-radius:var(--r-lg); background:var(--fs-surface-1); text-decoration:none; }
   .rowl .appicon, .post .appicon { --size:50px; }
-  .rowl .rank { font:700 36px/1 var(--font-display); color:#68717F; font-variant-numeric:tabular-nums; transition:color var(--d-2) var(--ease); }
+  .rowl .rank { font:700 36px/1 var(--font-display); color:var(--fs-rank); font-variant-numeric:tabular-nums; transition:color var(--d-2) var(--ease); }
   .rowl.sel { background:var(--fs-surface-2); } .rowl.sel .rank, .rowl:hover .rank { color:var(--fs-text); }
   .rowl .dev { font-size:14px; }
   .rowl .num { display:flex; align-items:center; justify-content:flex-end; gap:6px; font:700 22px/1 var(--font-display); font-variant-numeric:tabular-nums; }
@@ -185,7 +197,7 @@
   .sort { display:flex; align-items:center; gap:8px; color:var(--fs-text-2); font-size:14px; }
   .sort select { font:600 14px/1 var(--font-body, inherit); height:44px; width:auto; min-height:0; padding:0 34px 0 16px; border:0; border-radius:var(--r-full); color:var(--fs-text); cursor:pointer; appearance:none; -webkit-appearance:none;
     background:var(--fs-surface-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23A9B1BC'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E") no-repeat right 10px center/20px; }
-  .sort select:focus-visible { outline:3px solid var(--fs-primary); outline-offset:2px; } .sort option { background:#1E2430; color:#E9EBEF; }
+  .sort select:focus-visible { outline:3px solid var(--fs-primary); outline-offset:2px; } .sort option { background:var(--fs-surface-2); color:var(--fs-text); }
 
   /* ---- App page */
   .apphero { position:relative; overflow:hidden; isolation:isolate; padding:32px 44px 44px; border-radius:var(--r-2xl); background:linear-gradient(90deg, #161D28, #171F2C); }
@@ -307,7 +319,7 @@
     .apphero h1 { margin-top:26px; }
   }
   /* ---- Maiden Voyage, Message in a Bottle, Lighthouse (decision 0033) */
-  .maiden { position:absolute; top:10px; left:10px; z-index:1; padding:4px 11px; border-radius:var(--r-full); background:rgba(11,13,17,.86); color:var(--fs-primary); font-size:12.5px; font-weight:600; }
+  .maiden { position:absolute; top:10px; left:10px; z-index:1; padding:4px 11px; border-radius:var(--r-full); background:rgba(var(--fs-bg-rgb),.86); color:var(--fs-primary); font-size:12.5px; font-weight:600; }
   .rowsub { margin:-10px 0 18px; }
   .bottle { align-items:flex-start; } .bottle .t { flex:1; } .bottle textarea { display:block; width:100%; box-sizing:border-box; margin:10px 0 6px; padding:12px 14px; border:1px solid var(--fs-outline-strong); border-radius:14px; background:var(--fs-bg); color:var(--fs-text); font:inherit; resize:vertical; }
   .beam { margin:22px 0; } .beams { display:flex; flex-wrap:wrap; gap:18px 44px; } .beams > div { display:flex; flex-direction:column; gap:6px; }
@@ -318,7 +330,7 @@
   .mlist { list-style:none; margin:14px 0 0; padding:0; } .mlist li { display:flex; align-items:center; gap:12px; padding:9px 0; border-top:1px solid var(--fs-outline); } .mlist .ic { color:var(--fs-primary); } .mlist .plus { margin-left:auto; color:var(--fs-primary); } .mlist a { color:inherit; }
   .miles details { margin-top:12px; } .miles summary { cursor:pointer; color:var(--fs-primary); font-weight:600; } .miles details li { margin:6px 0; }
   /* ---- Arcade (decision 0030): a browser game fills the page, under a bar with the way back. */
-  .how { position:absolute; left:10px; bottom:10px; z-index:1; display:inline-flex; align-items:center; gap:6px; padding:5px 12px; border-radius:var(--r-full); background:rgba(11,13,17,.86); color:var(--fs-text); font-size:13px; font-weight:600; }
+  .how { position:absolute; left:10px; bottom:10px; z-index:1; display:inline-flex; align-items:center; gap:6px; padding:5px 12px; border-radius:var(--r-full); background:rgba(var(--fs-bg-rgb),.86); color:var(--fs-text); font-size:13px; font-weight:600; }
   .how .ic { color:var(--fs-primary); --m3e-icon-size:18px; }
   .player { position:fixed; inset:0; z-index:30; display:flex; flex-direction:column; background:#000; }
   .player .corners { display:grid; place-items:center; }
@@ -356,6 +368,7 @@
 <body>
 <script src="../js/intro.js?v=2"></script>
 <m3e-theme scheme="dark" color="#3D9BFF" motion="expressive">
+<script>FSLook.apply();</script>
 <header class="top">
   <div class="wrap">
     <a class="brand" href="#/"><img src="../sails.png?v=2" alt=""><span>Free<i>Sail</i></span></a>
@@ -368,6 +381,8 @@
       <a class="ink" href="#/mine" data-r="mine">My posts</a>
     </nav>
     <div class="right">
+      <details class="look" id="look"><summary aria-label="Appearance" title="Appearance"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Zm0-2V4a8 8 0 0 1 0 16Z"/></svg></summary>
+        <div role="group" aria-label="Appearance"><button type="button" data-look="dark">Dark</button><button type="button" data-look="light">Light</button><button type="button" data-look="system">Same as device</button></div></details>
       <m3e-button class="post-btn" variant="filled" href="../post/index.html" aria-label="Post an app"><m3e-icon slot="icon" name="add" variant="rounded" filled></m3e-icon><span>Post</span></m3e-button>
       <m3e-button id="signin" variant="tonal" hidden>Sign in</m3e-button>
       <m3e-button id="me" variant="tonal" hidden title="Sign out"></m3e-button>
@@ -1669,6 +1684,17 @@ function route() {
   window.scrollTo(0, 0);
 }
 // The nav indicator glides to the current page (and fades out on pages outside the nav).
+// ---- Dark, light or the device's own (js/look.js).
+(function () {
+  var box = document.getElementById("look"), all = [].slice.call(box.querySelectorAll("button"));
+  function mark() { all.forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.look === FSLook.get())); }); }
+  function close(back) { if (!box.open) return; box.open = false; if (back) box.firstElementChild.focus(); }
+  all.forEach(function (b) { b.onclick = function () { FSLook.set(b.dataset.look); mark(); close(true); }; });
+  box.addEventListener("toggle", mark);
+  document.addEventListener("click", function (e) { if (!box.contains(e.target)) close(); });
+  box.addEventListener("keydown", function (e) { if (e.key === "Escape") close(true); });
+  mark();
+})();
 var nav = document.getElementById("nav"), ind = nav.querySelector(".ind"), placed = false;
 function moveIndicator() {
   var on = nav.querySelector("a.on");

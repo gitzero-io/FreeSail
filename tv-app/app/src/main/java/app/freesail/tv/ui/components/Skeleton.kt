@@ -23,14 +23,15 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import app.freesail.tv.ui.px
+import app.freesail.tv.ui.FsColors
 import app.freesail.tv.ui.theme.LocalFsMotion
 
 /** One crossing of the screen by the wave, including the pause before the next. */
 private const val SHIMMER_MS = 1800
 /** The wave's width, as a share of the screen. */
 const val SHIMMER_BAND = 0.35f
-private val BlockFill = Color.White.copy(alpha = 0.05f)
-private val WaveColors = listOf(Color.Transparent, Color.White.copy(alpha = 0.08f), Color.Transparent)
+private val BlockFill get() = FsColors.Veil.copy(alpha = 0.05f)
+private val WaveColors get() = listOf(Color.Transparent, FsColors.Veil.copy(alpha = 0.08f), Color.Transparent)
 
 /**
  * Left edge of the wave at [progress] (0..1), as a share of the screen. It starts

@@ -45,6 +45,7 @@ import androidx.tv.material3.Typography
 import androidx.tv.material3.darkColorScheme
 import app.freesail.tv.R
 import app.freesail.tv.ui.theme.SystemMotion
+import app.freesail.tv.util.Look
 
 /*
  * Sizes are written in design px: the designs in docs/designs are drawn on a
@@ -88,45 +89,49 @@ val Hairline: Dp get() = (Sizing.scale / Sizing.STANDARD).dp
 val FocusBorder: Dp get() = (2 * Sizing.scale / Sizing.STANDARD).dp
 
 /**
- * Material 3 Expressive dark tonal surface & semantic color tokens for FreeSail TV.
+ * Material 3 Expressive tonal surface & semantic color tokens for FreeSail TV, dark and light (decision 0036).
  *
  * Hierarchy relies on opaque tonal surface containers rather than resting grey outlines.
  * [Working] and [Broken] remain strictly reserved for app working/broken status (SPEC §7).
  */
 object FsColors {
-    val Background = Color(0xFF0B0D11)
-    val SurfaceContainerLowest = Color(0xFF07090C)
-    val SurfaceContainerLow = Color(0xFF141A24)
-    val SurfaceContainer = Color(0xFF1D2533)
-    val SurfaceContainerHigh = Color(0xFF273143)
-    val SurfaceContainerHighest = Color(0xFF323E54)
+    /** The dark value, or the light one if that look is on. Read [Look.light] each time: it's Compose state. */
+    private fun pick(dark: Long, light: Long) = Color(if (Look.light) light else dark)
 
-    val Accent = Color(0xFF3D9BFF)
-    val OnAccent = Color(0xFF04172E)
-    val PrimaryContainer = Color(0xFF0F3561)
-    val OnPrimaryContainer = Color(0xFFC7E2FF)
-    val FocusRingOnAccent = Color.White
+    val Background get() = pick(0xFF0B0D11, 0xFFF5F7FB)
+    val SurfaceContainerLowest get() = pick(0xFF07090C, 0xFFFFFFFF)
+    val SurfaceContainerLow get() = pick(0xFF141A24, 0xFFFFFFFF)
+    val SurfaceContainer get() = pick(0xFF1D2533, 0xFFE8EDF5)
+    val SurfaceContainerHigh get() = pick(0xFF273143, 0xFFDAE2EE)
+    val SurfaceContainerHighest get() = pick(0xFF323E54, 0xFFC8D3E2)
 
-    val Secondary = Color(0xFF9EC5FE)
-    val OnSecondary = Color(0xFF092442)
-    val SecondaryContainer = Color(0xFF1E2B3D)
-    val OnSecondaryContainer = Color(0xFFD7E6FA)
+    val Accent get() = pick(0xFF3D9BFF, 0xFF0B5FBF)
+    val OnAccent get() = pick(0xFF04172E, 0xFFFFFFFF)
+    val PrimaryContainer get() = pick(0xFF0F3561, 0xFFD3E5FF)
+    val OnPrimaryContainer get() = pick(0xFFC7E2FF, 0xFF0A3566)
+    /** Around something filled with [Accent]. */
+    val FocusRingOnAccent get() = pick(0xFFFFFFFF, 0xFF12171F)
 
-    val Tertiary = Color(0xFF7DD3FC)
-    val OnTertiary = Color(0xFF062433)
-    val TertiaryContainer = Color(0xFF12364A)
-    val OnTertiaryContainer = Color(0xFFC9EEFF)
+    val Secondary get() = pick(0xFF9EC5FE, 0xFF3B6391)
+    val OnSecondary get() = pick(0xFF092442, 0xFFFFFFFF)
+    val SecondaryContainer get() = pick(0xFF1E2B3D, 0xFFDCE7F5)
+    val OnSecondaryContainer get() = pick(0xFFD7E6FA, 0xFF14304F)
+
+    val Tertiary get() = pick(0xFF7DD3FC, 0xFF00658A)
+    val OnTertiary get() = pick(0xFF062433, 0xFFFFFFFF)
+    val TertiaryContainer get() = pick(0xFF12364A, 0xFFC6E9FF)
+    val OnTertiaryContainer get() = pick(0xFFC9EEFF, 0xFF00344A)
 
     // Report status only (SPEC §7)
-    val Working = Color(0xFF2BD67B)
-    val WorkingContainer = Color(0xFF103322)
-    val Broken = Color(0xFFF2555A)
-    val BrokenContainer = Color(0xFF3C1619)
+    val Working get() = pick(0xFF2BD67B, 0xFF0B6E3B)
+    val WorkingContainer get() = pick(0xFF103322, 0xFFD3F3E0)
+    val Broken get() = pick(0xFFF2555A, 0xFFBA1F28)
+    val BrokenContainer get() = pick(0xFF3C1619, 0xFFFFE0E0)
 
     // Trust check status (isolated from report green/red and the destructive red, SPEC §7)
-    val TrustClean = Color(0xFF7DD3FC)
-    val TrustWarn = Color(0xFFF5A623)
-    val TrustFlagged = Color(0xFFFF9447)
+    val TrustClean get() = pick(0xFF7DD3FC, 0xFF005F82)
+    val TrustWarn get() = pick(0xFFF5A623, 0xFF7E4B00)
+    val TrustFlagged get() = pick(0xFFFF9447, 0xFF9A3D00)
 
     // Fallback app tile and hero ambient swatches (cool & neutral only; excludes red/green hues, SPEC §7)
     val TilePalette: List<Pair<Color, Color>> = listOf(
@@ -140,37 +145,41 @@ object FsColors {
     )
 
     // System feedback (non-report warnings & destructive actions)
-    val Warning = Color(0xFFF5A623)
+    val Warning get() = pick(0xFFF5A623, 0xFF7E4B00)
     /** Rating stars, and nothing else. */
-    val Star = Color(0xFFFFC857)
-    val Destructive = Color(0xFFF28B82)
-    val DestructiveContainer = Color(0xFF3E1A1D)
-    val OnDestructiveContainer = Color(0xFFFFDAD6)
+    val Star get() = pick(0xFFFFC857, 0xFF9A6700)
+    val Destructive get() = pick(0xFFF28B82, 0xFFB3261E)
+    val DestructiveContainer get() = pick(0xFF3E1A1D, 0xFFFFDAD6)
+    val OnDestructiveContainer get() = pick(0xFFFFDAD6, 0xFF5C1512)
 
     // Text hierarchy
-    val Text = Color(0xFFE8EAED)
-    val TextNav = Color(0xFFC4CAD4)
-    val TextDim = Color(0xFF9AA3AE)
-    val TextFaint = Color(0xFF8F99A8)
-    val RankDim = Color(0xFF68717F)
+    /** The focused card's name: the strongest text there is. */
+    val TextStrong get() = pick(0xFFFFFFFF, 0xFF000000)
+    /** Laid over a surface, nearly see-through, to set something apart from it (placeholders, progress tracks). */
+    val Veil get() = pick(0xFFFFFFFF, 0xFF0B1B30)
+    val Text get() = pick(0xFFE8EAED, 0xFF12171F)
+    val TextNav get() = pick(0xFFC4CAD4, 0xFF333C49)
+    val TextDim get() = pick(0xFF9AA3AE, 0xFF485260)
+    val TextFaint get() = pick(0xFF8F99A8, 0xFF525C6B)
+    val RankDim get() = pick(0xFF68717F, 0xFF6B7585)
 
     // Outlines & overlays
-    val Outline = Color(0xFF475366)
-    val OutlineVariant = Color(0xFF232B38)
-    val Track = SurfaceContainerHighest
-    val Chip = Color(0xEB1D2533)
-    val Scrim = Color(0xCC000000)
-    val SkeletonBase = SurfaceContainerLow
-    val SkeletonHighlight = SurfaceContainerHigh
+    val Outline get() = pick(0xFF475366, 0xFF8591A3)
+    val OutlineVariant get() = pick(0xFF232B38, 0xFFD0D8E3)
+    val Track get() = SurfaceContainerHighest
+    val Chip get() = pick(0xEB1D2533, 0xF5FFFFFF)
+    val Scrim get() = pick(0xCC000000, 0x99000000)
+    val SkeletonBase get() = SurfaceContainerLow
+    val SkeletonHighlight get() = SurfaceContainerHigh
 
     // Compatibility aliases mapping upstream glass/control tokens to M3E tonal surfaces.
-    val Glass = SurfaceContainerLow
-    val GlassFocused = SurfaceContainerHigh
-    val GlassBorder = OutlineVariant
-    val GlassHero = SurfaceContainer
-    val HeroBorder = OutlineVariant
-    val Control = SurfaceContainer
-    val ControlBorder = OutlineVariant
+    val Glass get() = SurfaceContainerLow
+    val GlassFocused get() = SurfaceContainerHigh
+    val GlassBorder get() = OutlineVariant
+    val GlassHero get() = SurfaceContainer
+    val HeroBorder get() = OutlineVariant
+    val Control get() = SurfaceContainer
+    val ControlBorder get() = OutlineVariant
 }
 
 @Immutable
@@ -432,7 +441,7 @@ internal fun m3Shapes(): M3Shapes = M3Shapes(
     extraLarge = FsShapes.Hero,
 )
 
-internal fun m3ColorScheme(): M3ColorScheme = m3DarkColorScheme(
+internal fun m3ColorScheme(): M3ColorScheme = m3DarkColorScheme( // every role is set, so this is the light one too
     primary = FsColors.Accent,
     onPrimary = FsColors.OnAccent,
     primaryContainer = FsColors.PrimaryContainer,

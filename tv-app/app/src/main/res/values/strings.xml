@@ -5,6 +5,10 @@
     <string name="lang_tag">en</string>
     <string name="language">Language</string>
     <string name="language_system">Same as TV</string>
+    <string name="look">Appearance</string>
+    <string name="look_dark">Dark</string>
+    <string name="look_light">Light</string>
+    <string name="look_system">Same as this device</string>
     <string name="offline">Can\'t reach FreeSail. Check your connection.</string>
     <string name="offline_installed_subtitle">Showing apps installed on this TV</string>
     <string name="install">Install</string>

@@ -550,7 +550,7 @@ private fun AnimatedInfoIcon(size: Dp, isFocused: Boolean, isPressed: Boolean, c
     }
 }
 
-/** Reusable transparent FreeSail vector sails mark + two-tone wordmark ("Free" white, "Sail" #3D9BFF). */
+/** Reusable transparent FreeSail vector sails mark + two-tone wordmark ("Free" white, black in the light look, "Sail" #3D9BFF). */
 @Composable
 fun FreeSailBrandMark(
     modifier: Modifier = Modifier,
@@ -570,9 +570,9 @@ fun FreeSailBrandMark(
                 scale(scaleX = scale, scaleY = scale, pivot = Offset.Zero)
                 translate(left = -FreeSailPaths.VIEW_X, top = -FreeSailPaths.VIEW_Y)
             }) {
-                drawPath(path = mainSail, color = Color.White)
+                drawPath(path = mainSail, color = FsColors.TextStrong)
                 drawPath(path = accentSail, color = FsColors.Accent)
-                drawPath(path = jibSail, color = Color.White)
+                drawPath(path = jibSail, color = FsColors.TextStrong)
             }
         }
         Row {
@@ -750,7 +750,7 @@ fun AppBannerCard(
         Column(Modifier.padding(horizontal = 4.px), verticalArrangement = Arrangement.spacedBy(4.px)) {
             Text(
                 text = name,
-                style = FsType.CardTitle.copy(color = if (isFocused) Color.White else FsColors.Text),
+                style = FsType.CardTitle.copy(color = if (isFocused) FsColors.TextStrong else FsColors.Text),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
