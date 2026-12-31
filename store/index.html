@@ -268,6 +268,7 @@
 
   /* How your apps are doing: a card per app, with new devices per day. */
   .devs .row { display:grid; grid-template-columns:50px minmax(0,1fr) auto; gap:16px; align-items:center; margin-top:12px; padding:16px 22px; border-radius:var(--r-lg); background:var(--fs-surface-1); }
+  .claim { max-width:720px; margin-top:20px; } .claim p { margin:0 0 16px; overflow-wrap:anywhere; } .claim p:last-child { margin:16px 0 0; } .claim code { user-select:all; color:var(--fs-text); } .claim a { color:var(--fs-primary); }
   .devs .t > b { display:block; } .devs .row p { margin:4px 0 0; color:var(--fs-text-2); font-size:14px; overflow-wrap:anywhere; } .devs .row code { user-select:all; color:var(--fs-text); }
   @media (max-width:600px) { .devs .row { grid-template-columns:50px minmax(0,1fr); } .devs .row > :last-child:not(.t) { grid-column:2; justify-self:start; } }
   .mystat { margin-top:16px; padding:22px; border-radius:var(--r-lg); background:var(--fs-surface-1); }
@@ -1193,6 +1194,8 @@ function appPage(n, code) {
     // A page view for the poster's numbers (decision 0016). No id is sent or kept here; your own app isn't counted.
     if (!a.is_adult) notMine(a.id).then(function (yes) { if (yes) countView(a.id); });
     var shots = (a.preview_urls || []).map(img).filter(Boolean);
+    var claim = h("p", { hidden: "" }, "Did you make this app? ", h("a", { href: "#/claim/" + code, text: "Claim it" }));
+    rest("/rest/v1/rpc/app_claim", { p_app_id: a.id }).then(function (c) { claim.hidden = !c || c.state !== "open"; }).catch(function () {});   // until the database knows claims
     var newest = a.latest ? v : files.filter(function (d) { return d.kind === "file"; })[0] || {};
     var release = githubRelease(v.apk_url || newest.url), news = h("div", { class: "box wide", hidden: "" });
     whatsNew(news, { apk_url: v.apk_url || newest.url, version_name: newest.version_name });
@@ -1247,7 +1250,7 @@ function appPage(n, code) {
             a.package_name ? [h("dt", { text: "Package" }), h("dd", { text: a.package_name })] : null,
             v.cert_sha256 ? [h("dt", { text: "Signature" }), h("dd", { text: v.cert_sha256.slice(0, 16).toUpperCase().match(/.{4}/g).join(" ") + "…" })] : null),
           SCAN[v.scan_status] ? h("p", null, h("span", { class: SCAN[v.scan_status][1], text: SCAN[v.scan_status][0] }), ". ", reportLink(v, "See the VirusTotal report"), report(v) ? ". " : null, permissionSummary(v.permissions)) : null,
-          report(v) ? h("p", { class: "quiet", }, "Every Android app is checked with VirusTotal before it's listed. ", h("a", { href: "#/lighthouse", text: "How FreeSail checks apps" })) : null)),
+          report(v) ? h("p", { class: "quiet", }, "Every Android app is checked with VirusTotal before it's listed. ", h("a", { href: "#/lighthouse", text: "How FreeSail checks apps" })) : null, claim)),
       news,
       long ? h("div", { class: "box wide" }, h("h2", null, ic("apps"), "About"), h("p", { class: "desc", text: a.description })) : null,
       shots.length ? h("div", { class: "box wide" }, h("h2", null, ic("photos"), "Screenshots"), FS.shots(shots, a.name)) : null));
@@ -1477,6 +1480,20 @@ function myStats() {
   return box;
 }
 
+// ---- Proving that an app is yours (decisions 0029 and 0041): the file to add, and where.
+function proofText(a) {
+  var site = a.method === "website";
+  return ["To show it's yours, put a file named ", h("b", { text: "freesail.txt" }), " in the ", site ? h("b", { text: ".well-known" }) : "top folder", " of ",
+    h("b", { text: (site ? "" : a.method === "gitlab_file" ? "gitlab.com/" : "github.com/") + a.origin }), ", with only this line in it: ", h("code", { text: a.token })];
+}
+// Asks the server to look now. The answer says where things stand.
+function askProof(path, id) {
+  return FS.token().then(function (jwt) {
+    return fetch(API + "/functions/v1/ingest/" + path, { method: "POST", body: JSON.stringify({ app_id: id }),
+      headers: { "apikey": KEY, "authorization": "Bearer " + jwt, "content-type": "application/json" } });
+  }).then(function (r) { return r.json(); });
+}
+
 // ---- The Verified Developer badge for your own apps (decision 0029): where each stands, and how to prove it.
 function developerRow(a) {
   var row = h("div", { class: "row" });
@@ -1488,9 +1505,7 @@ function developerRow(a) {
     else {
       action = btn("tonal", a.state === "none" ? "I made this app" : "Check again", { onclick: function () { ask(action); } });
       text = a.state === "none" ? ["Get the Verified Developer badge if you made this app."]
-        : owns ? [] : ["To show it's yours, put a file named ", h("b", { text: "freesail.txt" }), " in the "]
-          .concat(a.method === "website" ? [h("b", { text: ".well-known" }), " folder of ", h("b", { text: a.origin })] : ["top folder of ", h("b", { text: "github.com/" + a.origin })],
-            [", with only this line in it: ", h("code", { text: a.token })]);
+        : owns ? [] : proofText(a);
     }
     row.textContent = "";
     [appIcon(a.icon_url, a.name), h("div", { class: "t" }, h("b", { text: a.name }), text.length ? h("p", null, text) : null, note ? h("p", { class: "bad", role: "status", text: note }) : null), action]
@@ -1499,10 +1514,7 @@ function developerRow(a) {
   function ask(b) {
     b.loading = true;
     var first = a.state === "none";
-    FS.token().then(function (jwt) {
-      return fetch(API + "/functions/v1/ingest/developer", { method: "POST", body: JSON.stringify({ app_id: a.app_id }),
-        headers: { "apikey": KEY, "authorization": "Bearer " + jwt, "content-type": "application/json" } });
-    }).then(function (r) { return r.json(); }).then(function (r) {
+    askProof("developer", a.app_id).then(function (r) {
       if (r.errors) { draw(r.errors[0].message); return; }
       a.state = r.state; a.method = r.method; a.origin = r.origin; a.token = r.token;
       // The first time there can't be a code yet: show what to do, not an error.
@@ -1627,6 +1639,54 @@ function lighthouse(n) {
     beam.hidden = false;
   }).catch(function () {});   // the page is just as true without the numbers
 }
+// ---- Claim an app FreeSail added itself (decision 0041): #/claim/<code>. Its page asks "Did you make this app?".
+function claimPage(n, code) {
+  if (!/^\d{5,7}$/.test(code)) {
+    put(n, state("⛵", "Claim your app", "Find your app on FreeSail, then choose “Claim it” on its page, under Information.", [btn("filled", "Browse apps", { href: "#/browse", icon: "search" })]));
+    return;
+  }
+  var app;
+  loadAll().then(function (apps) {
+    app = apps.filter(function (x) { return x.short_code === code; })[0];
+    return app && rest("/rest/v1/rpc/app_claim", { p_app_id: app.id }, !!FS.user());
+  }).then(function (c) {
+    if (!c) { put(n, missing()); return; }
+    document.title = "Claim " + app.name + " · FreeSail";
+    var box = h("div", { class: "box claim" });
+    // An 18+ app's icon stays behind its question.
+    put(n, h("div", null, h("div", { class: "head" }, h("div", null, h("h1", { class: "page", text: "Claim " + app.name }),
+      h("p", { class: "sub", text: "FreeSail added this app itself. If you made it, it can be yours here: you get its numbers, you can post its updates, and an Android app gets the Verified Developer badge." }))), box));
+    draw(c);
+    function draw(c, note) {
+      var text, act = null, code = c.token && c.method !== "github_owner";
+      if (c.state === "yours") text = ["It's yours. You find it under ", h("a", { href: "#/mine", text: "My posts" }), "."];
+      else if (c.state === "taken") text = ["This app already has an owner on FreeSail."];
+      else if (c.state === "impossible") text = ["This app comes from a shared site, so FreeSail can't check by itself who made it. ",
+        h("a", { href: "https://github.com/gitzero-io/FreeSail/issues", target: "_blank", rel: "noopener", text: "Write to us on GitHub" }), " instead."];
+      else if (c.state === "waiting" || c.state === "approved") text = ["Thanks, that worked. A person looks at it next. Come back here to see how it stands."];
+      else if (c.state === "refused") text = ["We couldn't confirm that this app is yours."];
+      else if (!FS.user()) {
+        text = ["Sign in with GitHub first. " + (c.method === "website" ? "Then you add a small file to " + c.origin + "." : c.method === "gitlab_file"
+          ? "Then you add a small file to gitlab.com/" + c.origin + "." : "If github.com/" + c.origin + " is yours, that's all. Otherwise you add a small file to it.")];
+        act = btn("filled", "Sign in with GitHub", { onclick: function () { act.loading = true; FS.signIn(); } });
+      } else {
+        text = code ? proofText(c) : c.state === "open" ? ["You're signed in as ", h("b", { text: FS.user().name }), "."] : [];
+        act = btn("filled", c.state === "open" ? "I made this app" : code ? "I added it, check now" : "Check again", { onclick: function () { ask(c); } });
+      }
+      function ask(before) {
+        act.loading = true;
+        askProof("claim", app.id).then(function (r) {
+          if (r.errors) { draw(before, r.errors[0].message); return; }
+          // The first time there can't be a code yet: show what to do, not an error.
+          draw(r, before.state === "open" && r.reason === "developer_code_not_found" ? "" : r.message);
+        }).catch(function () { draw(before, "That didn't work. Try again."); });
+      }
+      box.textContent = "";
+      [h("p", null, text), note ? h("p", { class: "bad", role: "status", text: note }) : null, act].forEach(function (x) { if (x) box.appendChild(x); });
+      if (act) box.appendChild(h("p", { class: "quiet", text: "A person approves every claim." + (code ? " You can delete the file after that." : "") }));
+    }
+  }).catch(function () { put(n, failed(route)); });
+}
 function mine(n) {
   if (!FS.user()) {
     var signBtn = btn("filled", "Sign in with GitHub", { onclick: function () { signBtn.loading = true; FS.signIn(); } });
@@ -1652,11 +1712,11 @@ function mine(n) {
         h("span", { class: "status s-" + st, text: STATUS[st] || st })];
       return st === "live" && a.short_code ? ink(h("a", { class: "post", href: "#/app/" + a.short_code }, inner)) : h("div", { class: "post" }, inner);
     })) : state("⛵", "Nothing posted yet", "You haven't posted anything from the web yet.", [btn("filled", "Post an app", { href: "../post/index.html" })]);
-    put(n, h("div", null, head, myMiles(), rows.length ? myStats() : null, rows.length ? myBadges() : null, rows.length ? myBottles() : null, rows.length ? h("div", { class: "section" }, h("h2", { text: "Posts" })) : null, body));
+    put(n, h("div", null, head, myMiles(), myStats(), myBadges(), myBottles(), rows.length ? h("div", { class: "section" }, h("h2", { text: "Posts" })) : null, body));
   }).catch(function () { put(n, h("div", null, head, failed(route))); });
 }
 
-// ---- Router: #/  #/arcade?q=&os=  #/play/<code>  #/top/<period>  #/browse?q=&tag=&cat=&os=&is=&sort=  #/app/<code>  #/mine  #/lighthouse
+// ---- Router: #/  #/arcade?q=&os=  #/play/<code>  #/top/<period>  #/browse?q=&tag=&cat=&os=&is=&sort=  #/app/<code>  #/mine  #/claim/<code>  #/lighthouse
 function route() {
   var n = ++seq;
   var hash = location.hash.replace(/^#\/?/, "");
@@ -1678,6 +1738,7 @@ function route() {
   else if (r === "play") play(n, path[1] || "");
   else if (r === "app") appPage(n, path[1] || "");
   else if (r === "mine") mine(n);
+  else if (r === "claim") claimPage(n, path[1] || "");
   else if (r === "lighthouse") lighthouse(n);
   else home(n);
   document.body.dataset.section = r === "arcade" || r === "play" ? "arcade" : here[0];   // the note about the TV app only belongs to TV
