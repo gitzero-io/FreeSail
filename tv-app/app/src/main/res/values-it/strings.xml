@@ -433,7 +433,6 @@
     <string name="miles_gone">Un\'app che non è più qui</string>
     <!-- Crew picks, Maiden Voyage, bottle, lighthouse, log (decision 0033) -->
     <string name="crew_picks">Scelte dell\'equipaggio</string>
-    <string name="crew_picks_text">Prima le preferite di navigatori e capitani</string>
     <string name="maiden">Viaggio inaugurale</string>
     <string name="first_aboard_button">Sali a bordo per primo</string>
     <string name="bottle">Messaggio in bottiglia</string>

@@ -896,7 +896,7 @@ function home(n) {
       featured.length ? carousel(featured, timed) : null,
       rated.length ? [section("star", "Top rated"), grid(rated)] : null,
       top.length ? [section("trend", timed ? "Top favorites this week" : "Top favorites", "#/top/" + (timed ? "week" : "all"), "Charts"), grid(top)] : null,
-      picks.length >= 3 ? [section("verified", "Crew picks"), h("p", { class: "sub rowsub", text: "What Navigators and Captains like comes first, then everyone's favorites." }), grid(picks)] : null,
+      picks.length >= 3 ? [section("verified", "Crew picks"), grid(picks)] : null,
       section("category", "Categories"),
       h("div", { class: "cats" }, cats.map(function (c) {
         return ink(h("a", { class: "cat", href: c[0][1] === "games" ? "#/arcade" : "#/browse?" + new URLSearchParams({ cat: c[0][1] }) }, h("span", { class: "round" }, ic(c[0][2])),

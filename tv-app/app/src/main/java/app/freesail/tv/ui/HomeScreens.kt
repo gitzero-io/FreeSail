@@ -843,7 +843,6 @@ internal fun HomeContent(
                         ) {
                             Icon(Icons.Rounded.Groups, contentDescription = null, tint = FsColors.Accent, modifier = Modifier.size(22.px))
                             Text(t(R.string.crew_picks), style = FsType.Heading)
-                            Text(t(R.string.crew_picks_text), style = FsType.Small, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         CompositionLocalProvider(LocalBringIntoViewSpec provides defaultSpec) {
                             LazyRow(
