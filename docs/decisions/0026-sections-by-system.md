@@ -18,6 +18,7 @@ The owner doesn't want software for one system to show up for people looking for
   launcher icon, doesn't require a TV and runs on 64-bit phones, and it is a phone app too by its developer's description
   or its nature (checked 2026-12-30, `20261230002000_tv_apps_on_phones.sql`). 32-bit files stay TV only.
 - **Charts** outside Android go by ratings: favorites are only given on TVs.
+- **Games in the browser** moved to Arcade (0030); the Web section is for everything else.
 - A section without apps isn't shown. "Made for TV" is no longer a filter on the website, since TV is a section.
 
 ## On TVs
