@@ -22,3 +22,7 @@ The owner wants browser games to be played inside FreeSail, and not a games cate
 - The TV app keeps its Games category until browser games were tried with a remote.
 - What a game saves inside the player can be separate from what it saves on its own site: browsers keep the two apart.
 - Rapid Tide is the first. Its site allows frames; its maker hasn't been asked yet. Too Close waits for Spawnite's answer.
+- 2026-12-31: twelve more, picked from Vibe Jam 2025 and 2026 and well-known games. Eight open in the player: their sites
+  allow frames and no terms were found on their start pages; their makers haven't been asked. WenWare's terms forbid frames; VibeSail and
+  2048 refuse them; fly.pieter.com checks that you're human first. Those four open in a new tab. Left out: sites that run
+  copies of commercial games, and Fanto's Mega-Mart, which moved to another site.
