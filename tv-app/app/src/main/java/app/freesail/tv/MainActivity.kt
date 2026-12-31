@@ -300,6 +300,7 @@ class MainActivity : ComponentActivity() {
         var category by rememberSaveable { mutableStateOf<String?>(null) }
         var myAppsTab by rememberSaveable { mutableStateOf(MyAppsTab.Installed) }
         var focusAppsGrid by rememberSaveable { mutableStateOf(false) }
+        var appsNewest by rememberSaveable { mutableStateOf(false) }
         // App pages get their own view models, released when they leave the stack (RouteStack).
         val nav: RouteStack<Route> = viewModel { RouteStack { it is Route.App || it == Route.Adult } }
         val returnFocus = remember { mutableStateOf<String?>(null) }
@@ -454,7 +455,7 @@ class MainActivity : ComponentActivity() {
                                             onOpenAdult = askAdult,
                                             onCategory = { cat: Category ->
                                                 category = cat.name
-                                                focusAppsGrid = true
+                                                appsNewest = false; focusAppsGrid = true
                                                 homeScrolled = false
                                                 nav.clear()
                                                 tab = Tab.Apps
@@ -473,7 +474,7 @@ class MainActivity : ComponentActivity() {
                                         )
                                         Route.Code -> EnterCodeScreen(open)
                                         Route.Setup -> SetupGuideScreen(onDone = { nav.pop() })
-                                        Route.Post -> PostScreen()
+                                        Route.Post -> PostScreen(onBack = back)
                                         Route.Settings -> SettingsScreen(onAdult = {
                                             // A PIN still being checked when the section was left may have opened it since.
                                             Services.adult.lock()
@@ -491,7 +492,7 @@ class MainActivity : ComponentActivity() {
                                         onOpenApp = open,
                                         onInstall = install,
                                         onSeeAll = { homeScrolled = false; tab = Tab.Charts },
-                                        onChooseCategory = { category = it; focusAppsGrid = true; homeScrolled = false; tab = Tab.Apps },
+                                        onChooseCategory = { category = it; appsNewest = false; focusAppsGrid = true; homeScrolled = false; tab = Tab.Apps },
                                         onScrolledChanged = { homeScrolled = it },
                                         topBarHeight = topBarHeight,
                                         onReady = onHomeReady,
@@ -504,6 +505,7 @@ class MainActivity : ComponentActivity() {
                                         },
                                         onEnterCode = { homeScrolled = false; nav.clear(); nav.push(Route.Code) },
                                         onBrowseApps = { category = null; homeScrolled = false; tab = Tab.Apps },
+                                        onSeeNewest = { category = null; appsNewest = true; focusAppsGrid = true; homeScrolled = false; tab = Tab.Apps },
                                     )
                                     Tab.Apps -> AppsScreen(
                                         onOpenApp = open,
@@ -511,6 +513,7 @@ class MainActivity : ComponentActivity() {
                                         chosen = category,
                                         onChoose = { category = it },
                                         focusFirstCard = focusAppsGrid,
+                                        newest = appsNewest,
                                         onFocusedFirstCard = { focusAppsGrid = false },
                                         onMyApps = { tab = Tab.MyApps },
                                         onEnterCode = { nav.clear(); nav.push(Route.Code) },

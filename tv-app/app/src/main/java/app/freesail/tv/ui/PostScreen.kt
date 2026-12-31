@@ -1,5 +1,6 @@
 package app.freesail.tv.ui
 
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.focusable
 import android.app.Application
@@ -34,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -97,10 +99,17 @@ class PostVm(app: Application) : AndroidViewModel(app) {
 }
 
 @Composable
-fun PostScreen() {
+fun PostScreen(onBack: () -> Unit) {
     val vm: PostVm = viewModel()
+    PostContent(vm.pairing, vm.status, vm.error, vm::restart, onBack)
+}
+
+@Composable
+internal fun PostContent(pairing: Pairing?, status: PairingStatus?, error: String?, onRestart: () -> Unit, onBack: () -> Unit) {
+    val back = remember { FocusRequester() }
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(FsSpacing.Xxl), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(26.px)) {
+            FsButton(t(R.string.back_link), onBack, Modifier.focusRequester(back).testTag("post-back"), icon = Icons.AutoMirrored.Rounded.ArrowBack, compact = true)
             Column(verticalArrangement = Arrangement.spacedBy(FsSpacing.Sm)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.px)) {
                     Icon(Icons.Rounded.QrCode2, contentDescription = null, tint = FsColors.Accent, modifier = Modifier.size(24.px))
@@ -120,7 +129,7 @@ fun PostScreen() {
             }
         }
 
-        PostCard(vm.pairing, vm.status, vm.error, vm::restart)
+        PostCard(pairing, status, error, back, onRestart)
     }
 }
 
@@ -142,7 +151,7 @@ internal data class PostCardState(val pairing: Pairing?, val status: PairingStat
  * in the card: while a new code loads the card itself has it, then the new button.
  */
 @Composable
-internal fun PostCard(pairing: Pairing?, status: PairingStatus?, error: String?, onRestart: () -> Unit) {
+internal fun PostCard(pairing: Pairing?, status: PairingStatus?, error: String?, back: FocusRequester? = null, onRestart: () -> Unit) {
     val focus = remember { FocusRequester() }
     val card = PostCardState(pairing, status, error)
 
@@ -164,7 +173,12 @@ internal fun PostCard(pairing: Pairing?, status: PairingStatus?, error: String?,
             val phase = shown.phase
             val p = shown.pairing
             val s = shown.status
-            val actionFocus = if (phase == card.phase) Modifier.focusRequester(focus) else Modifier
+            val actionFocus = if (phase == card.phase) {
+                // Left goes to the Back button; without this the top bar is nearer.
+                Modifier.focusRequester(focus).then(if (back != null) Modifier.focusProperties { left = back } else Modifier)
+            } else {
+                Modifier
+            }
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(18.px),

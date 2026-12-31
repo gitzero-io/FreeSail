@@ -215,4 +215,10 @@ class BrowseTest {
         refresh.complete(page("z"))
         assertEquals(listOf("a", "b"), shown())
     }
+
+    @Test fun openedFromHomeStartsWithoutFiltersAndNewestFirstOnlyWhenAsked() {
+        val used = BrowseChoice(Category.Tools, BrowseSort.Name, Kind.Files, setOf(AppFilter.Open))
+        assertEquals(BrowseChoice(null, BrowseSort.New), used.openedOn(null, newest = true))
+        assertEquals(BrowseChoice(Category.Games, BrowseSort.Name), used.openedOn(Category.Games, newest = false))
+    }
 }

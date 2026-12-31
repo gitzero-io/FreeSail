@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.text.BasicText
@@ -40,6 +41,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import app.freesail.tv.ui.LocalTopBarHasFocus
 import app.freesail.tv.ui.PostCard
+import app.freesail.tv.ui.PostContent
 import app.freesail.tv.ui.ResetActions
 import app.freesail.tv.ui.ReturnFocusScope
 import app.freesail.tv.ui.RouteOwner
@@ -314,5 +316,28 @@ class RestoredFocusTest {
         rule.setContent { FreeSailTheme { LoadFailed("offline", {}, homeRecoveryInsets()) } }
         assertTrue(button(t(R.string.recovery_offline_title)).getBoundsInRoot().top >= FsSpacing.ScreenTop + 60.px)
         button(t(R.string.try_again)).assertIsDisplayed()
+    }
+
+    @Test fun leftFromThePostCardReachesBackUnderTheTopBar() {
+        var backs = 0
+        rule.setContent {
+            FreeSailTheme {
+                Column {
+                    FsButton("My apps", {}, Modifier.height(60.px).padding(start = 1040.px))
+                    PostContent(Pairing("t1", "123456", "2030-01-01T00:00:00Z"), null, null, {}, { backs++ })
+                }
+            }
+        }
+        val card = button(t(R.string.new_code))
+        card.requestFocus()
+        rule.waitForIdle()
+        card.performKeyInput { pressKey(Key.DirectionLeft) }
+        rule.waitForIdle()
+        rule.onNodeWithTag("post-back").assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
+        rule.waitForIdle()
+        assertEquals(1, backs)
+        rule.onNodeWithTag("post-back").performKeyInput { pressKey(Key.DirectionRight) }
+        rule.waitForIdle()
+        card.assertIsFocused()
     }
 }

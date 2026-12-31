@@ -108,6 +108,8 @@ fun AppsScreen(
     onSearch: () -> Unit = {},
     focusFirstCard: Boolean = false,
     onFocusedFirstCard: () -> Unit = {},
+    /** With [focusFirstCard]: opens with the newest apps first. */
+    newest: Boolean = false,
 ) {
     val vm: BrowseVm = viewModel()
     val catalog: CatalogVm = viewModel() // only for the numbers on the chips; Home has usually loaded it
@@ -116,9 +118,10 @@ fun AppsScreen(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { m.refreshIfStale() }
     val choice = m.choice
     // Picked on another page, whose number counts everything in it.
-    val fresh = focusFirstCard && (choice.kind != null || choice.only.isNotEmpty())
+    val fresh = focusFirstCard && choice != choice.openedOn(category, newest)
     LaunchedEffect(category, fresh) {
-        if (fresh || choice.category != category) vm.select(BrowseChoice(category, choice.sort, only = if (fresh) emptySet() else choice.only))
+        if (fresh) vm.select(choice.openedOn(category, newest))
+        else if (choice.category != category) vm.select(BrowseChoice(category, choice.sort, only = choice.only))
     }
     val counts = remember(catalog.apps.value, vm.adult.value) {
         val all = catalog.apps.value.orEmpty()
@@ -133,7 +136,8 @@ fun AppsScreen(
         counts = counts,
         grid = vm.grid,
         onCategory = { onChoose(it?.name) },
-        onChoice = vm::select,
+        // A choice made here counts, also while the page it was opened for is still loading.
+        onChoice = { onFocusedFirstCard(); vm.select(it) },
         onShowAll = { vm.select(BrowseChoice(sort = choice.sort)); onChoose(null) },
         onRetry = m::load,
         onEnd = m::loadMore,

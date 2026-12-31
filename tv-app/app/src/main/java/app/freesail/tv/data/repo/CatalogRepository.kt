@@ -12,6 +12,7 @@ import app.freesail.tv.data.Review
 import app.freesail.tv.data.SearchHit
 import app.freesail.tv.data.SourceInfo
 import app.freesail.tv.util.BrowseChoice
+import app.freesail.tv.util.BrowseSort
 import app.freesail.tv.util.SearchQuery
 import app.freesail.tv.util.ratingAfter
 
@@ -157,6 +158,9 @@ class CatalogRepository(
     /** A page of Browse: search_apps without a query, in one category or all. */
     suspend fun browse(choice: BrowseChoice, cursor: String? = null): SearchPage =
         searches.get(PageKey("", cursor, choice)) { toPage(api.search("", SEARCH_PAGE, cursor, choice.categoryKey, choice.sort.key, choice.filterKeys)) }
+    /** The newest apps, newest first: the same page as Browse in the order "New". */
+    suspend fun recentApps(): List<AppSummary> = browse(NEWEST).apps
+    fun cachedRecentApps(): List<AppSummary>? = cachedBrowse(NEWEST)?.apps
     fun cachedBrowse(choice: BrowseChoice): SearchPage? = searches.peek(PageKey("", null, choice))
 
     private fun toPage(rows: List<SearchHit>) =
@@ -177,5 +181,6 @@ class CatalogRepository(
         /** Results per page: five rows of six tiles. */
         const val SEARCH_PAGE = 30
         const val REVIEW_PAGE = 20
+        private val NEWEST = BrowseChoice(sort = BrowseSort.New)
     }
 }
