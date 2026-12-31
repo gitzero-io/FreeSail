@@ -15,7 +15,6 @@
     <string name="most_liked">Top-Favoriten</string>
     <string name="top_rated">Am besten bewertet</string>
     <string name="recently_added">Neu hinzugefügt</string>
-    <string name="community_picks">Empfehlungen der Community</string>
     <string name="see_all">Alle ansehen</string>
     <string name="period_week">Diese Woche</string>
     <string name="period_month">Dieser Monat</string>
@@ -432,4 +431,23 @@
     <string name="miles_empty">Noch nichts. Favorisiere eine neue App, die dir gefällt: Wird sie beliebt, warst du früh an Bord.</string>
     <string name="miles_find">Neue Apps finden</string>
     <string name="miles_gone">Eine App, die es hier nicht mehr gibt</string>
+    <!-- Crew picks, Maiden Voyage, bottle, lighthouse, log (decision 0033) -->
+    <string name="crew_picks">Tipps der Crew</string>
+    <string name="crew_picks_text">Zuerst die Favoriten von Navigatoren und Kapitänen</string>
+    <string name="maiden">Jungfernfahrt</string>
+    <string name="first_aboard_button">Früh an Bord gehen</string>
+    <string name="bottle">Flaschenpost</string>
+    <string name="bottle_news">Eine Flaschenpost vom Entwickler von %1$s. Sie steht auf der Seite der App.</string>
+    <string name="lighthouse">Leuchtturm</string>
+    <string name="lighthouse_text">Bevor eine Android-App aufgenommen wird, prüft VirusTotal die Datei mit Dutzenden Virenscannern. Beim Installieren stellt dieser Fernseher sicher, dass er genau diese Datei bekommen hat.</string>
+    <string name="lighthouse_limits">Ein sauberer Scan ist kein Versprechen, dass eine App sicher ist. Wenn etwas nicht stimmt, wähle auf der Seite der App „Melden“.</string>
+    <string name="log">Logbuch</string>
+    <string name="log_title">Logbuch des Kapitäns</string>
+    <string name="log_news">Dein Logbuch für %1$s ist fertig. Siehe Meine Apps, Logbuch.</string>
+    <string name="log_installed">Installierte Apps</string>
+    <string name="log_found">Neue Favoriten</string>
+    <string name="log_miles">Verdiente Meilen</string>
+    <string name="log_devices">Geräte mit einer von dir geposteten App</string>
+    <string name="log_note">Auf diesem Fernseher zusammengestellt. Es zählen nur Apps, die noch installiert oder noch Favoriten sind.</string>
+    <string name="log_empty">Ein ruhiger Monat auf See. Installiere oder favorisiere eine App, dann steht sie hier.</string>
 </resources>

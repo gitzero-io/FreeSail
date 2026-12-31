@@ -45,7 +45,7 @@ fun isLikeLimit(message: String?): Boolean =
 class UnauthorizedException(message: String) : ApiException(message)
 
 /** The columns of an [AppSummary]. */
-private const val SUMMARY = "id,short_code,name,description,developer_name,icon_url,cover_url,like_count,rating_avg,rating_count,package_name,cert_sha256,tags,category,tv_ready,latest:versions!apps_latest_version_fk(version_code)"
+private const val SUMMARY = "id,short_code,name,description,developer_name,icon_url,cover_url,like_count,rating_avg,rating_count,package_name,cert_sha256,tags,category,tv_ready,listed_at,latest:versions!apps_latest_version_fk(version_code)"
 
 /** Whether a stored session can be used: not about to expire by this TV's clock, and not just [refused] by the server. */
 internal fun sessionUsable(access: String, expiresAt: Long, now: Long, refused: String? = null): Boolean =
@@ -173,6 +173,13 @@ class FreeSailApi(context: Context) : app.freesail.tv.data.repo.CatalogSource, a
 
     /** This account's Nautical Miles (decision 0031). */
     suspend fun myMiles(): MyMiles = json.decodeFromString(call("/rest/v1/rpc/my_miles", "POST", "{}", signedIn = true))
+
+    /** This account's favorites with when they were given, newest first. For the Captain's Log. */
+    suspend fun myFavorites(): List<LikedApp> =
+        json.decodeFromString(call("/rest/v1/likes?select=app_id,created_at&user_id=eq.${session().userId}&order=created_at.desc", signedIn = true))
+
+    /** Every developer's note of the last 30 days. Which of the apps are on this TV is decided here and never sent. */
+    suspend fun bottles(): List<Bottle> = rpcGet("bottles")
 
     // ---------------------------------------------------------------- auth
 

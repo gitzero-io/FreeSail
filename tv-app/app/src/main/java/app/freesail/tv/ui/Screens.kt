@@ -29,6 +29,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.Backspace
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
@@ -227,6 +228,7 @@ enum class MyAppsTab(val label: Int, val icon: ImageVector) {
     Favorites(R.string.favorites, Icons.Rounded.Favorite),
     Posted(R.string.posted, Icons.Rounded.Leaderboard),
     Miles(R.string.miles, Icons.Rounded.Sailing),
+    Log(R.string.log, Icons.AutoMirrored.Rounded.MenuBook),
 }
 
 @Composable
@@ -235,6 +237,7 @@ fun MyAppsScreen(
     onPopular: () -> Unit = {},
     onEnterCode: () -> Unit = {},
     onBrowseApps: () -> Unit = {},
+    onFindNew: () -> Unit = {},
     selected: MyAppsTab = MyAppsTab.Installed,
     onSelect: (MyAppsTab) -> Unit = {},
     onPost: () -> Unit = {},
@@ -263,7 +266,8 @@ fun MyAppsScreen(
             Box(Modifier.upExit(tabs)) {
                 if (selected == MyAppsTab.Installed) MyApps(vm, s.value, onOpenApp, onPopular, onEnterCode, onBrowseApps)
                 else if (selected == MyAppsTab.Posted) PostedApps(onOpenApp, onPost)
-                else if (selected == MyAppsTab.Miles) Miles(onOpenApp, onBrowseApps)
+                else if (selected == MyAppsTab.Miles) Miles(onOpenApp, onFindNew)
+                else if (selected == MyAppsTab.Log) CaptainsLog(onOpenApp, onFindNew)
                 else Loaded(
                     loader = vm.likes,
                     skeleton = { FsLoadingGrid(columns = 4, count = 8) },

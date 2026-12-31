@@ -89,13 +89,13 @@ internal fun milesNews(m: MyMiles, store: LockStore, text: (Int, Array<Any>) -> 
 
 /** My apps, Miles (decision 0031): the total and rank, how to earn them, and what this TV earned them for. */
 @Composable
-internal fun Miles(onOpenApp: (String) -> Unit, onBrowseApps: () -> Unit) {
+internal fun Miles(onOpenApp: (String) -> Unit, onFindNew: () -> Unit) {
     val vm: MilesVm = viewModel(key = "miles")
-    Loaded(loader = vm.miles, skeleton = { FsLoadingList(4, 84.px) }, upToTopBar = false, autoFocusPrimary = false) { MilesPage(it, onOpenApp, onBrowseApps) }
+    Loaded(loader = vm.miles, skeleton = { FsLoadingList(4, 84.px) }, upToTopBar = false, autoFocusPrimary = false) { MilesPage(it, onOpenApp, onFindNew) }
 }
 
 @Composable
-internal fun MilesPage(m: MyMiles, onOpenApp: (String) -> Unit, onBrowseApps: () -> Unit) {
+internal fun MilesPage(m: MyMiles, onOpenApp: (String) -> Unit, onFindNew: () -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FsSpacing.Xl)) {
         Column(
             Modifier.width(470.px).tonalCard(FsShapes.Card, FsColors.SurfaceContainer).padding(24.px),
@@ -123,7 +123,7 @@ internal fun MilesPage(m: MyMiles, onOpenApp: (String) -> Unit, onBrowseApps: ()
         ) {
             if (m.latest.isEmpty()) item { Text(t(R.string.miles_empty), style = FsType.Body) }
             items(m.latest, key = { it.id }) { MilesRow(it, onOpenApp) }
-            item { FsButton(t(R.string.miles_find), onBrowseApps, Modifier.testTag("miles-find"), icon = Icons.Rounded.Apps) }
+            item { FsButton(t(R.string.miles_find), onFindNew, Modifier.testTag("miles-find"), icon = Icons.Rounded.Apps) }
         }
     }
 }

@@ -374,6 +374,7 @@ private fun AppsGrid(s: BrowseState.Loaded, grid: LazyGridState, firstCard: Focu
                 rating = a.ratingAvg,
                 reviews = a.ratingCount,
                 adult = a.isAdult,
+                maiden = rememberMaiden(a.id),
                 modifier = Modifier
                     .then(if (index == 0) Modifier.focusRequester(firstCard) else Modifier)
                     .returnFocusTarget(a.id)

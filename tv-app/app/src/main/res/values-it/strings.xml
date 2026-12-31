@@ -15,7 +15,6 @@
     <string name="most_liked">Le più preferite</string>
     <string name="top_rated">Le più votate</string>
     <string name="recently_added">Aggiunte di recente</string>
-    <string name="community_picks">Consigliate dalla community</string>
     <string name="see_all">Vedi tutte</string>
     <string name="period_week">Settimana</string>
     <string name="period_month">Mese</string>
@@ -432,4 +431,23 @@
     <string name="miles_empty">Ancora niente. Metti tra le preferite una nuova app che ti piace: se ha successo, eri tra i primi a bordo.</string>
     <string name="miles_find">Trova nuove app</string>
     <string name="miles_gone">Un\'app che non è più qui</string>
+    <!-- Crew picks, Maiden Voyage, bottle, lighthouse, log (decision 0033) -->
+    <string name="crew_picks">Scelte dell\'equipaggio</string>
+    <string name="crew_picks_text">Prima le preferite di navigatori e capitani</string>
+    <string name="maiden">Viaggio inaugurale</string>
+    <string name="first_aboard_button">Sali a bordo per primo</string>
+    <string name="bottle">Messaggio in bottiglia</string>
+    <string name="bottle_news">Un messaggio in bottiglia dallo sviluppatore di %1$s. È nella pagina dell\'app.</string>
+    <string name="lighthouse">Faro</string>
+    <string name="lighthouse_text">Prima di pubblicare un\'app Android, VirusTotal controlla il file con decine di antivirus. Quando la installi, questa TV verifica di aver ricevuto proprio quel file.</string>
+    <string name="lighthouse_limits">Una scansione pulita non garantisce che un\'app sia sicura. Se qualcosa non va, scegli Segnala nella pagina dell\'app.</string>
+    <string name="log">Diario</string>
+    <string name="log_title">Diario di bordo</string>
+    <string name="log_news">Il tuo diario di bordo di %1$s è pronto. Vedi Le mie app, Diario.</string>
+    <string name="log_installed">App installate</string>
+    <string name="log_found">Nuove preferite</string>
+    <string name="log_miles">Miglia guadagnate</string>
+    <string name="log_devices">Dispositivi con un\'app che hai pubblicato</string>
+    <string name="log_note">Preparato su questa TV. Contano solo le app ancora installate o ancora tra le preferite.</string>
+    <string name="log_empty">Un mese tranquillo in mare. Installa un\'app o mettila tra le preferite e apparirà qui.</string>
 </resources>

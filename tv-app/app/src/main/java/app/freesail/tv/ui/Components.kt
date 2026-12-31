@@ -680,6 +680,8 @@ fun AppBannerCard(
     reviews: Int = 0,
     /** An 18+ app: tagged, and its icon instead of its banner, which could show more than a public list should. */
     adult: Boolean = false,
+    /** In its first week (decision 0033). */
+    maiden: Boolean = false,
     onClick: () -> Unit,
 ) {
     var isFocused by remember { mutableStateOf(false) }
@@ -742,6 +744,7 @@ fun AppBannerCard(
                     )
                 }
                 if (adult) FsStatusBadge("18+", FsColors.Destructive, FsColors.DestructiveContainer, Modifier.align(Alignment.TopStart).padding(10.px))
+                else if (maiden) FsStatusBadge(t(R.string.maiden), FsColors.PrimaryContainer, FsColors.OnPrimaryContainer, Modifier.align(Alignment.TopStart).padding(10.px))
             }
         }
         Column(Modifier.padding(horizontal = 4.px), verticalArrangement = Arrangement.spacedBy(4.px)) {

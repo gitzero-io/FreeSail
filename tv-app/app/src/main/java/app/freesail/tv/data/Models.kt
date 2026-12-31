@@ -30,6 +30,8 @@ data class AppSummary(
     val category: String? = null,
     /** False: checked, and only for phones. Null: not known. */
     val tvReady: Boolean? = null,
+    /** When it went live; not known in search results. */
+    val listedAt: String? = null,
 )
 
 /** Without apps that are only for phones (decision 0026). The server does this for every other list. */
@@ -103,6 +105,7 @@ data class AppDetail(
     /** free, extras (paid extras) or paid. */
     val price: String? = null,
     val needsAccount: Boolean? = null,
+    val listedAt: String? = null,
 )
 
 /** app_badge: what FreeSail knows about who posted an app (decision 0018). */
@@ -179,7 +182,11 @@ data class TvLink(val id: String, val browser: String, val createdAt: String = "
 data class SentApp(val id: String, val appId: String, val name: String? = null, val iconUrl: String? = null, val isAdult: Boolean = false, val browser: String = "")
 
 @Serializable
-data class LikedApp(val appId: String)
+data class LikedApp(val appId: String, val createdAt: String? = null)
+
+/** Message in a Bottle (decision 0033): a Verified Developer's note to the people who have the app. */
+@Serializable
+data class Bottle(val id: Long, val appId: String, val packageName: String, val app: String, val body: String, val sentAt: String)
 
 /** One row of search_apps (roadmap 0.10 item 16): an app summary plus its paging cursor. */
 @Serializable

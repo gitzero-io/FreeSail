@@ -15,7 +15,6 @@
     <string name="most_liked">Las más favoritas</string>
     <string name="top_rated">Mejor valoradas</string>
     <string name="recently_added">Añadidas recientemente</string>
-    <string name="community_picks">Recomendadas por la comunidad</string>
     <string name="see_all">Ver todo</string>
     <string name="period_week">Esta semana</string>
     <string name="period_month">Este mes</string>
@@ -432,4 +431,23 @@
     <string name="miles_empty">Nada todavía. Marca como favorita una app nueva que te guste: si triunfa, habrás sido de los primeros a bordo.</string>
     <string name="miles_find">Buscar apps nuevas</string>
     <string name="miles_gone">Una app que ya no está aquí</string>
+    <!-- Crew picks, Maiden Voyage, bottle, lighthouse, log (decision 0033) -->
+    <string name="crew_picks">Selección de la tripulación</string>
+    <string name="crew_picks_text">Primero, las favoritas de navegantes y capitanes</string>
+    <string name="maiden">Viaje inaugural</string>
+    <string name="first_aboard_button">Sube a bordo primero</string>
+    <string name="bottle">Mensaje en una botella</string>
+    <string name="bottle_news">Un mensaje en una botella del desarrollador de %1$s. Está en la página de la app.</string>
+    <string name="lighthouse">Faro</string>
+    <string name="lighthouse_text">Antes de publicar una app de Android, VirusTotal revisa el archivo con decenas de antivirus. Al instalarla, esta TV comprueba que ha recibido exactamente ese archivo.</string>
+    <string name="lighthouse_limits">Un análisis limpio no garantiza que una app sea segura. Si algo no va bien, elige Denunciar en la página de la app.</string>
+    <string name="log">Bitácora</string>
+    <string name="log_title">Cuaderno de bitácora</string>
+    <string name="log_news">Tu bitácora de %1$s está lista. Mírala en Mis apps, Bitácora.</string>
+    <string name="log_installed">Apps instaladas</string>
+    <string name="log_found">Nuevas favoritas</string>
+    <string name="log_miles">Millas ganadas</string>
+    <string name="log_devices">Dispositivos con una app que publicaste</string>
+    <string name="log_note">Se prepara en esta TV. Solo cuentan las apps que siguen instaladas o siguen siendo favoritas.</string>
+    <string name="log_empty">Un mes tranquilo en el mar. Instala una app o márcala como favorita y aparecerá aquí.</string>
 </resources>
