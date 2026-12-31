@@ -406,4 +406,27 @@
     <string name="tv_sent_title">Inviata a questa TV</string>
     <string name="tv_sent_adult">Un\'app 18+</string>
     <string name="tv_sent_from">Da %1$s</string>
+    <!-- Nautical Miles (decision 0031) -->
+    <string name="miles">Miglia</string>
+    <string name="miles_full">Miglia nautiche</string>
+    <string name="miles_about">Guadagni miglia aiutando gli altri a trovare buone app.</string>
+    <string name="miles_how">Come guadagnarle</string>
+    <string name="miles_first_how">Primo a bordo: 50 miglia quando ha successo un\'app che hai messo presto tra le preferite. Contano le tue prime cinque preferite della settimana.</string>
+    <string name="miles_post_how">Bella scoperta: 100 miglia quando un\'app che hai pubblicato arriva su 10 dispositivi.</string>
+    <string name="miles_report_how">Vedetta: 100 miglia quando una tua segnalazione si rivela giusta.</string>
+    <string name="miles_first">Primo a bordo</string>
+    <string name="miles_post">Bella scoperta</string>
+    <string name="miles_report">Vedetta</string>
+    <string name="rank_deckhand">Mozzo</string>
+    <string name="rank_sailor">Marinaio</string>
+    <string name="rank_navigator">Navigatore</string>
+    <string name="rank_captain">Capitano</string>
+    <string name="miles_to">%1$s miglia a %2$s</string>
+    <string name="miles_top">Il grado più alto</string>
+    <string name="miles_plus">+%1$s miglia</string>
+    <string name="miles_news">+%1$s miglia · %2$s: %3$s</string>
+    <string name="miles_many">+%1$s miglia nautiche. Vedi Le mie app, Miglia.</string>
+    <string name="miles_empty">Ancora niente. Metti tra le preferite una nuova app che ti piace: se ha successo, eri tra i primi a bordo.</string>
+    <string name="miles_find">Trova nuove app</string>
+    <string name="miles_gone">Un\'app che non è più qui</string>
 </resources>

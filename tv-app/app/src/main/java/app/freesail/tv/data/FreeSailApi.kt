@@ -171,6 +171,9 @@ class FreeSailApi(context: Context) : app.freesail.tv.data.repo.CatalogSource, a
         json.decodeFromString(call("/rest/v1/rpc/my_app_stats", "POST",
             buildJsonObject { put("p_days", days) }.toString(), signedIn = true))
 
+    /** This account's Nautical Miles (decision 0031). */
+    suspend fun myMiles(): MyMiles = json.decodeFromString(call("/rest/v1/rpc/my_miles", "POST", "{}", signedIn = true))
+
     // ---------------------------------------------------------------- auth
 
     private data class Session(val access: String, val refresh: String, val expiresAt: Long, val userId: String)

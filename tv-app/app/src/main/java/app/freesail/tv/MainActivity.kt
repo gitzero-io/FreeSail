@@ -104,6 +104,7 @@ import app.freesail.tv.ui.launchScreenKeys
 import app.freesail.tv.ui.px
 import app.freesail.tv.update.SelfUpdater
 import app.freesail.tv.ui.requestWhenReady
+import app.freesail.tv.ui.milesNews
 import app.freesail.tv.util.AdultLock
 import app.freesail.tv.util.BackAction
 import app.freesail.tv.util.backAction
@@ -111,6 +112,7 @@ import app.freesail.tv.util.Category
 import app.freesail.tv.util.RateCandidate
 import app.freesail.tv.util.RatePrompts
 import app.freesail.tv.util.Lang
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -324,6 +326,13 @@ class MainActivity : ComponentActivity() {
             if (inAdult) return@LaunchedEffect
             Services.adult.lock()
             if (nav.top?.route == Route.Settings) returnFocus.value = ADULT_OPEN // back on the button that opened it
+        }
+
+        // Earned miles since last time: say so once, with the reason.
+        LaunchedEffect(launching) {
+            if (launching) return@LaunchedEffect
+            val miles = try { Services.api.myMiles() } catch (e: CancellationException) { throw e } catch (_: Exception) { return@LaunchedEffect }
+            milesNews(miles, PrefsLockStore(this@MainActivity, "miles"))?.let(Services::notify)
         }
 
         // Apps sent from a linked phone or computer. Asked for only while FreeSail is on screen.

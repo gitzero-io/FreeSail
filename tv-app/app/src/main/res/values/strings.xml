@@ -408,4 +408,27 @@
     <string name="tv_sent_title">Sent to this TV</string>
     <string name="tv_sent_adult">An 18+ app</string>
     <string name="tv_sent_from">From %1$s</string>
+    <!-- Nautical Miles (decision 0031) -->
+    <string name="miles">Miles</string>
+    <string name="miles_full">Nautical Miles</string>
+    <string name="miles_about">You earn miles by helping others find good apps.</string>
+    <string name="miles_how">How to earn them</string>
+    <string name="miles_first_how">First aboard: 50 miles when an app you favorited early catches on. Your first five favorites each week count.</string>
+    <string name="miles_post_how">Good find: 100 miles when an app you posted reaches 10 devices.</string>
+    <string name="miles_report_how">Lookout: 100 miles when something you reported turns out to be bad.</string>
+    <string name="miles_first">First aboard</string>
+    <string name="miles_post">Good find</string>
+    <string name="miles_report">Lookout</string>
+    <string name="rank_deckhand">Deckhand</string>
+    <string name="rank_sailor">Sailor</string>
+    <string name="rank_navigator">Navigator</string>
+    <string name="rank_captain">Captain</string>
+    <string name="miles_to">%1$s miles to %2$s</string>
+    <string name="miles_top">The highest rank</string>
+    <string name="miles_plus">+%1$s miles</string>
+    <string name="miles_news">+%1$s miles · %2$s: %3$s</string>
+    <string name="miles_many">+%1$s Nautical Miles. See My apps, Miles.</string>
+    <string name="miles_empty">Nothing yet. Favorite a new app you like: if it catches on, you were first aboard.</string>
+    <string name="miles_find">Find new apps</string>
+    <string name="miles_gone">An app that\'s no longer here</string>
 </resources>

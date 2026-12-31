@@ -306,6 +306,12 @@
     .apphero > .copy { max-width:none; } .apphero > .appicon { --size:200px; top:0; right:-40px; transform:translateY(-22%) rotate(-9deg); }
     .apphero h1 { margin-top:26px; }
   }
+  /* ---- Nautical Miles (decision 0031) */
+  .miles { margin:0 0 22px; } .mrow { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-top:10px; }
+  .sails { width:28px; height:28px; border-radius:8px; background:#000; }
+  .mtotal { font:700 44px/1 "Space Grotesk", sans-serif; } .mbar { height:10px; margin:14px 0 4px; border-radius:var(--r-full); background:var(--fs-surface-2); overflow:hidden; } .mbar i { display:block; height:100%; border-radius:var(--r-full); background:var(--fs-primary); }
+  .mlist { list-style:none; margin:14px 0 0; padding:0; } .mlist li { display:flex; align-items:center; gap:12px; padding:9px 0; border-top:1px solid var(--fs-outline); } .mlist .ic { color:var(--fs-primary); } .mlist .plus { margin-left:auto; color:var(--fs-primary); } .mlist a { color:inherit; }
+  .miles details { margin-top:12px; } .miles summary { cursor:pointer; color:var(--fs-primary); font-weight:600; } .miles details li { margin:6px 0; }
   /* ---- Arcade (decision 0030): a browser game fills the page, under a bar with the way back. */
   .how { position:absolute; left:10px; bottom:10px; z-index:1; display:inline-flex; align-items:center; gap:6px; padding:5px 12px; border-radius:var(--r-full); background:rgba(11,13,17,.86); color:var(--fs-text); font-size:13px; font-weight:600; }
   .how .ic { color:var(--fs-primary); --m3e-icon-size:18px; }
@@ -1440,11 +1446,42 @@ function myBadges() {
   return box;
 }
 
+// ---- Nautical Miles (decision 0031): earned by helping others find good apps. Also for this browser's guest account.
+// A TV has its own account, so what was earned there shows there.
+var RANKS = { deckhand: ["Deckhand", 0], sailor: ["Sailor", 50], navigator: ["Navigator", 250], captain: ["Captain", 1000] };
+var EARNED = { first_aboard: ["First aboard", "trend"], good_post: ["Good find", "verified"], right_report: ["Lookout", "info"] };
+function myMiles() {
+  var box = h("div", { class: "box wide miles", hidden: "" });
+  FS.anyone(false).then(function (jwt) {
+    if (!jwt) return null;
+    return fetch(API + "/rest/v1/rpc/my_miles", { method: "POST", headers: { "apikey": KEY, "authorization": "Bearer " + jwt, "content-type": "application/json" }, body: "{}" })
+      .then(function (r) { return r.ok ? r.json() : null; });
+  }).then(function (m) {
+    if (!m) return;   // no account in this browser yet, or the database doesn't know miles
+    var rank = RANKS[m.rank] || RANKS.deckhand, next = RANKS[m.next_rank], part = next ? (m.total - rank[1]) / (m.next_at - rank[1]) : 1;
+    [h("h2", null, h("img", { class: "sails", src: "../sails.png?v=2", alt: "" }), "Nautical Miles"),
+      h("div", { class: "mrow" }, h("b", { class: "mtotal", text: count(m.total) }), h("span", { class: "vbadge dev", text: rank[0] }),
+        h("span", { class: "quiet", text: next ? count(m.next_at - m.total) + " miles to " + next[0] : "The highest rank" })),
+      h("div", { class: "mbar", role: "img", "aria-label": Math.round(part * 100) + "% of the way" }, h("i", { style: "width:" + Math.max(2, Math.round(part * 100)) + "%" })),
+      h("p", { text: "You earn miles by helping others find good apps." }),
+      m.latest.length ? h("ul", { class: "mlist" }, m.latest.slice(0, 5).map(function (e) {
+        var why = EARNED[e.kind] || ["Miles", "star"];
+        return h("li", null, ic(why[1]), h("span", null, h("b", { text: why[0] }), " · ", e.short_code ? h("a", { href: "#/app/" + e.short_code, text: e.app }) : "An app that's no longer here"), h("b", { class: "plus", text: "+" + e.miles }));
+      })) : null,
+      h("details", null, h("summary", { text: "How to earn them" }), h("ul", null,
+        h("li", null, h("b", { text: "First aboard, 50: " }), "an app you favorited early on your TV catches on. Your first five favorites each week count."),
+        h("li", null, h("b", { text: "Good find, 100: " }), "an app you posted reaches 10 devices."),
+        h("li", null, h("b", { text: "Lookout, 100: " }), "something you reported turns out to be bad.")),
+        h("p", { class: "quiet", text: "A TV keeps its own miles, under My apps." }))].forEach(function (x) { if (x) box.appendChild(x); });
+    box.hidden = false;
+  }).catch(function () {});
+  return box;
+}
 function mine(n) {
   if (!FS.user()) {
     var signBtn = btn("filled", "Sign in with GitHub", { onclick: function () { signBtn.loading = true; FS.signIn(); } });
     put(n, h("div", null, state("⛵", "My posts", "Sign in with GitHub to post apps from the web and see how your posts are doing.", [signBtn]),
-      h("p", { class: "quiet", style: "text-align:center;margin-top:-40px;font-size:13px", text: "Apps posted from a TV show up on that TV, under My apps." })));
+      h("p", { class: "quiet", style: "text-align:center;margin-top:-40px;font-size:13px", text: "Apps posted from a TV show up on that TV, under My apps." }), myMiles()));
     return;
   }
   var head = h("div", { class: "head" }, h("div", null, h("h1", { class: "page", text: "My posts" }), h("p", { class: "sub", text: "Apps you posted while signed in as " + FS.user().name + "." })),
@@ -1465,7 +1502,7 @@ function mine(n) {
         h("span", { class: "status s-" + st, text: STATUS[st] || st })];
       return st === "live" && a.short_code ? ink(h("a", { class: "post", href: "#/app/" + a.short_code }, inner)) : h("div", { class: "post" }, inner);
     })) : state("⛵", "Nothing posted yet", "You haven't posted anything from the web yet.", [btn("filled", "Post an app", { href: "../post/index.html" })]);
-    put(n, h("div", null, head, rows.length ? myStats() : null, rows.length ? myBadges() : null, rows.length ? h("div", { class: "section" }, h("h2", { text: "Posts" })) : null, body));
+    put(n, h("div", null, head, myMiles(), rows.length ? myStats() : null, rows.length ? myBadges() : null, rows.length ? h("div", { class: "section" }, h("h2", { text: "Posts" })) : null, body));
   }).catch(function () { put(n, h("div", null, head, failed(route))); });
 }
 
