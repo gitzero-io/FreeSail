@@ -29,5 +29,5 @@ The owner doesn't want software for one system to show up for people looking for
   filters those from the next release on.
 - An app's own code, a shared link and an installed app still open it.
 
-## Next
-- Browser extensions can't be listed yet. They get their own section when they can.
+## Browser extensions
+- They have their own section since 0034.

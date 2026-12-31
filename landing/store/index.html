@@ -223,7 +223,7 @@
   .dl details { grid-column:2 / -1; font-size:13px; color:var(--fs-text-2); } .dl summary { cursor:pointer; width:fit-content; } .dl code { overflow-wrap:anywhere; }
   .sys { display:inline-flex; gap:6px; color:var(--fs-text-2); } .sys .ic { --m3e-icon-size:16px; }
   .card .sys { margin-top:6px; } .apphero .sys { margin-top:14px; gap:8px 16px; flex-wrap:wrap; font-size:14px; } .apphero .sys span { display:inline-flex; align-items:center; gap:6px; }
-  .chips.subcats, .chips.facts { margin-top:0; }
+  .chips.subcats, .chips.facts { margin-top:0; } .chips.facts.which { margin-top:16px; }
   .fact { flex:none; font:500 14px/1 var(--font-body); height:36px; padding:0 14px; border-radius:var(--r-full); border:1px solid var(--fs-outline, #39414D); background:none; color:var(--fs-text-2); cursor:pointer; }
   .fact:hover { color:var(--fs-text); } .fact[aria-pressed=true] { background:var(--fs-primary-container); border-color:transparent; color:var(--fs-on-primary-container); } .fact[aria-pressed=true]::before { content:"✓  "; }
   .fact:focus-visible { outline:3px solid var(--fs-primary); outline-offset:2px; }
@@ -436,7 +436,11 @@ function inCat(a, key) {
 }
 var DOWNLOADER = "4644450";
 // Every system a project can be for (decision 0019), in the database's order: name, icon.
-var SYSTEMS = { android:["Android", "android"], windows:["Windows", "window"], macos:["Mac", "laptop_mac"], linux:["Linux", "terminal"], ios:["iPhone and iPad", "mobile"], web:["Web", "public"] };
+var SYSTEMS = { android:["Android", "android"], windows:["Windows", "window"], macos:["Mac", "laptop_mac"], linux:["Linux", "terminal"], ios:["iPhone and iPad", "mobile"], web:["Web", "public"],
+  chrome:["Chrome", "extension"], firefox:["Firefox", "extension"], edge:["Edge", "extension"], safari:["Safari", "extension"] };
+// Browser extensions (decision 0034): one section for all browsers, with a filter per browser.
+var BROWSERS = ["chrome", "firefox", "edge", "safari"];
+function browsersOf(a) { return (a.platforms || []).filter(function (s) { return BROWSERS.indexOf(s) >= 0; }); }
 // Software for one system is never mixed with another's (decision 0026): Home, Apps, Charts and search show one
 // section at a time. Key, name, how it reads after "for", icon, what belongs in it. A project for several systems
 // is in each of theirs. The store opens on TV and remembers the section someone chooses.
@@ -448,7 +452,7 @@ var SECTIONS = [
 ].concat(["windows", "macos", "linux", "ios", "web"].map(function (s) {
   // Browser games are in Arcade instead.
   return [s, SYSTEMS[s][0], s === "web" ? "the web" : SYSTEMS[s][0], s, function (a) { return (a.platforms || []).indexOf(s) >= 0 && !(s === "web" && isGame(a)); }];
-}));
+}), [["extensions", "Extensions", "your browser", "chrome", function (a) { return browsersOf(a).length > 0; }]]);
 // Every game is in Arcade (decision 0030): the ones for the browser under "Play now", the rest under "Install".
 function isGame(a) { return a.category === "games" && !a.is_adult; }
 function inBrowser(a) { return isGame(a) && (a.platforms || []).indexOf("web") >= 0; }
@@ -507,7 +511,13 @@ var MINE = (function () {
   return /Android/i.test(u) ? "android" : /iPhone|iPad|iPod/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1) ? "ios"
     : /Windows/.test(u) ? "windows" : /Macintosh/.test(u) ? "macos" : /Linux|X11/.test(u) && !/CrOS/.test(u) ? "linux" : "";
 })();
-function mineFirst(list, of) { return list.filter(function (x) { return of(x) === MINE; }).concat(list.filter(function (x) { return of(x) !== MINE; })); }
+// The visitor's browser, if it takes extensions from a store: on computers only. Brave, Vivaldi and Opera say they're Chrome, and use its store.
+var MYBROWSER = (function () {
+  var u = navigator.userAgent;
+  return MINE === "android" || MINE === "ios" ? "" : /Edg\//.test(u) ? "edge" : /Firefox\//.test(u) ? "firefox" : /Chrome\//.test(u) ? "chrome" : /Safari\//.test(u) && MINE === "macos" ? "safari" : "";
+})();
+function isMine(s) { return !!s && (s === MINE || s === MYBROWSER); }
+function mineFirst(list, of) { return list.filter(function (x) { return isMine(of(x)); }).concat(list.filter(function (x) { return !isMine(of(x)); })); }
 
 // ---- Small helpers. Everything from the database goes in as text, never HTML.
 function h(tag, attrs) {
@@ -703,7 +713,7 @@ function serverSearch(q) {
 function plainSearch(apps, q) {
   var words = q.toLowerCase().split(/\s+/).filter(Boolean);
   return apps.filter(function (a) {
-    var hay = (a.name + " " + (a.developer_name || "") + " " + (a.description || "") + " " + (a.tags || []).join(" ") + " " + (a.platforms || []).join(" ") + " " + a.short_code + (a.is_adult ? " " + ADULT : "")).toLowerCase();
+    var hay = (a.name + " " + (a.developer_name || "") + " " + (a.description || "") + " " + (a.tags || []).join(" ") + " " + (a.platforms || []).join(" ") + (browsersOf(a).length ? " browser extension" : "") + " " + a.short_code + (a.is_adult ? " " + ADULT : "")).toLowerCase();
     return words.every(function (w) { return hay.indexOf(w) >= 0; });
   });
 }
@@ -758,9 +768,12 @@ function tile(a, how) {
 }
 // A small icon per system. Android alone is what most apps are, so it isn't pointed out.
 function systems(a) {
-  var list = a.platforms || [];
+  var list = a.platforms || [], browsers = browsersOf(a);
+  // Browsers go by name: one icon for all of them says nothing.
+  if (here[0] === "extensions") return h("div", { class: "sys", text: browsers.map(function (s) { return SYSTEMS[s][0]; }).join(" · ") });
+  if (browsers.length) list = list.filter(function (s) { return browsers.indexOf(s) < 0; }).concat(browsers[0]);
   if (!list.length || (list.length === 1 && list[0] === "android")) return null;
-  return h("div", { class: "sys", role: "img", "aria-label": "For " + list.map(function (s) { return SYSTEMS[s] ? SYSTEMS[s][0] : s; }).join(", ") }, list.map(function (s) { return ICON[s] ? ic(s) : null; }));
+  return h("div", { class: "sys", role: "img", "aria-label": "For " + (a.platforms || []).map(function (s) { return SYSTEMS[s] ? SYSTEMS[s][0] : s; }).join(", ") }, list.map(function (s) { return ICON[s] ? ic(s) : null; }));
 }
 function grid(list, how) { return h("div", { class: "grid" }, list.map(function (a) { return tile(a, how); })); }
 function section(icon, title, href, more) {
@@ -961,12 +974,14 @@ function browse(n, params) {
   here = sectionBy(params.get("os") === "android" ? "tv" : params.get("os")) || here;
   if (cat && cat !== ADULT) { var g0 = groupOf(cat); cat = !g0 ? "" : g0[0] === cat ? g0[1] : cat; }
   if (cat === "games") { location.replace("#/arcade" + (q ? "?" + new URLSearchParams({ q: q }) : "")); return; }   // one page for games
+  var browser = here[0] === "extensions" && BROWSERS.indexOf(params.get("browser")) >= 0 ? params.get("browser") : "";
   var facts = (params.get("is") || "").split(",").filter(function (f) { return FACTS.some(function (x) { return x[0] === f; }); });
   if (!SORTS.some(function (s) { return s[0] === sort; })) sort = "";
   // Unless chosen: the best match for a search, otherwise the most popular.
   function order() { return sort && (sort !== "match" || q) ? sort : q ? "match" : "popular"; }
-  function link() { return "#/browse?" + new URLSearchParams(Object.assign(q ? { q: q } : {}, tag ? { tag: tag } : {}, cat ? { cat: cat } : {}, { os: here[0] }, facts.length ? { is: facts.join() } : {}, sort ? { sort: sort } : {})); }
-  var input = h("input", { slot: "input", type: "search", placeholder: "Search apps", value: q, "aria-label": "Search apps", autocomplete: "off" });
+  function link() { return "#/browse?" + new URLSearchParams(Object.assign(q ? { q: q } : {}, tag ? { tag: tag } : {}, cat ? { cat: cat } : {}, { os: here[0] }, browser ? { browser: browser } : {}, facts.length ? { is: facts.join() } : {}, sort ? { sort: sort } : {})); }
+  var things = here[0] === "extensions" ? "extensions" : "apps";
+  var input = h("input", { slot: "input", type: "search", placeholder: "Search " + things, value: q, "aria-label": "Search " + things, autocomplete: "off" });
   var bar = h("m3e-search-bar", { clearable: "" }, ic("search", "leading"), input);
   bar.addEventListener("clear", function () { input.value = ""; input.oninput(); });
   function isAll(a) { return facts.every(function (f) { return FACTS.filter(function (x) { return x[0] === f; })[0][2](a); }); }
@@ -992,6 +1007,13 @@ function browse(n, params) {
     var b = h("button", { class: "fact", type: "button", "aria-pressed": facts.indexOf(f[0]) >= 0 ? "true" : "false", text: f[1], onclick: function () {
       var i = facts.indexOf(f[0]); if (i >= 0) facts.splice(i, 1); else facts.push(f[0]);
       b.setAttribute("aria-pressed", i < 0 ? "true" : "false"); history.replaceState(null, "", link()); draw(); } });
+    return b;
+  }));
+  var which = here[0] !== "extensions" ? null : h("div", { class: "chips facts which", role: "group", "aria-label": "Browser" }, BROWSERS.map(function (s) {
+    var b = h("button", { class: "fact", type: "button", "aria-pressed": String(s === browser), text: SYSTEMS[s][0], onclick: function () {
+      browser = browser === s ? "" : s;
+      Array.prototype.forEach.call(which.children, function (c) { c.setAttribute("aria-pressed", String(c === b && !!browser)); });
+      history.replaceState(null, "", link()); draw(); } });
     return b;
   }));
   // What a search also finds in the other sections: one line with a way there, never mixed into the results.
@@ -1024,25 +1046,25 @@ function browse(n, params) {
       return sorted(hits.filter(function (a) {
         if (tag && (a.tags || []).map(tagKey).indexOf(tagKey(tag)) < 0) return false;
         // An app's own code finds it from any section.
-        return (!cat || inCat(a, cat)) && (inSection(a) || (isCode && (exact[a.id] || a.short_code === q))) && isAll(a);
+        return (!cat || inCat(a, cat)) && (inSection(a) || (isCode && (exact[a.id] || a.short_code === q))) && (!browser || browsersOf(a).indexOf(browser) >= 0) && isAll(a);
       }), order());
     }).then(function (list) {
       if (mine !== turn) return;   // something newer was typed or chosen meanwhile
       results.removeAttribute("aria-busy");
       results.textContent = "";
       showElsewhere(hits.filter(function (a) { return list.indexOf(a) < 0; }));
-      counter.textContent = !list.length ? "" : list.length === 1 ? "1 app" : list.length + " apps";
+      counter.textContent = !list.length ? "" : list.length === 1 ? "1 " + things.slice(0, -1) : list.length + " " + things;
       viaDownloader.forEach(function (x) { if (list.some(function (a) { return a.id === x.id; })) counter.textContent += " · " + q + " is the Downloader code for " + x.name; });
-      var filtered = q || tag || cat || facts.length;
+      var filtered = q || tag || cat || browser || facts.length;
       // On phones the filters are one scrolling row: bring the chosen one into it.
       var on = cat && chips.querySelector("[selected]");
       if (on) chips.scrollLeft += on.getBoundingClientRect().left - chips.getBoundingClientRect().left - 16;
-      results.appendChild(list.length ? grid(list) : state("⌕", "No apps match", (q ? "Nothing for “" + q + "”" : "Nothing") + (tag ? " tagged " + tag : "") + (cat ? " in " + (cat === ADULT ? cat : catName(cat)) : "") + " for " + here[2] + (facts.length ? " with these filters" : "") + "." + (isCode ? " If it's a Downloader code, FreeSail doesn't know that app yet. You can post it." : ""),
-        filtered ? [btn("tonal", "Show all apps", { href: "#/browse" })] : null));
+      results.appendChild(list.length ? grid(list) : state("⌕", "No " + things + " match", (q ? "Nothing for “" + q + "”" : "Nothing") + (tag ? " tagged " + tag : "") + (cat ? " in " + (cat === ADULT ? cat : catName(cat)) : "") + " for " + (browser ? SYSTEMS[browser][0] : here[2]) + (facts.length ? " with these filters" : "") + "." + (isCode ? " If it's a Downloader code, FreeSail doesn't know that app yet. You can post it." : ""),
+        filtered ? [btn("tonal", "Show all " + things, { href: "#/browse" })] : null));
     }).catch(function () { if (mine !== turn) return; results.removeAttribute("aria-busy"); results.textContent = ""; counter.textContent = ""; results.appendChild(failed(draw)); });
   }
-  put(n, h("div", null, sectionBar(function () { return q; }), h("h1", { class: "page" }, ic("apps"), "Apps"), h("p", { class: "sub", text: "For " + here[2] + ". Search by name" + (here[0] === "tv" ? ", developer, FreeSail code or Downloader code." : hasTvStats() ? ", developer or FreeSail code." : " or developer.") }),
-    h("div", { class: "search" }, bar), chips, sub, only, h("div", { class: "listhead" }, counter, h("label", { class: "sort" }, h("span", { "aria-hidden": "true", text: "Sort" }), picker)), elsewhere, results));
+  put(n, h("div", null, sectionBar(function () { return q; }), h("h1", { class: "page" }, ic(things === "apps" ? "apps" : "chrome"), things === "apps" ? "Apps" : "Extensions"), h("p", { class: "sub", text: "For " + here[2] + ". Search by name" + (here[0] === "tv" ? ", developer, FreeSail code or Downloader code." : hasTvStats() ? ", developer or FreeSail code." : " or developer.") }),
+    h("div", { class: "search" }, bar), which, chips, sub, only, h("div", { class: "listhead" }, counter, h("label", { class: "sort" }, h("span", { "aria-hidden": "true", text: "Sort" }), picker)), elsewhere, results));
   draw();
   if (!matchMedia("(pointer:coarse)").matches) input.focus();
 }
@@ -1136,7 +1158,9 @@ function appPage(n, code) {
     // The code installs it on a TV: only for Android apps that aren't made for phones.
     var onTv = !!a.latest && a.tv_ready !== false;
     var game = inBrowser(a) ? files.filter(function (d) { return d.platform === "web"; })[0] : null;
-    var forMe = files.filter(function (d) { return d.platform === MINE; }), own = forMe[0], list = files.length || (a.latest && !onTv) ? downloads(a) : null;
+    var forMe = files.filter(function (d) { return d.platform === (here[0] === "extensions" ? MYBROWSER : MINE); });
+    if (!forMe.length) forMe = files.filter(function (d) { return isMine(d.platform); });
+    var own = forMe[0], list = files.length || (a.latest && !onTv) ? downloads(a) : null;
     document.title = a.name + " · FreeSail";
     // A page view for the poster's numbers (decision 0016). No id is sent or kept here; your own app isn't counted.
     if (!a.is_adult) notMine(a.id).then(function (yes) { if (yes) countView(a.id); });
@@ -1291,12 +1315,13 @@ function away(kind, text, url, icon, label, size) {
 }
 function storeName(d) {
   var host = hostOf(d.url);
-  return host === "testflight.apple.com" ? "TestFlight" : host === "apps.apple.com" ? "App Store" : host === "apps.microsoft.com" ? "Microsoft Store" : host === "flathub.org" ? "Flathub" : host === "snapcraft.io" ? "Snap Store" : host;
+  return host === "testflight.apple.com" ? "TestFlight" : host === "apps.apple.com" ? "App Store" : host === "apps.microsoft.com" ? "Microsoft Store" : host === "flathub.org" ? "Flathub" : host === "snapcraft.io" ? "Snap Store"
+    : host === "chromewebstore.google.com" ? "Chrome Web Store" : host === "addons.mozilla.org" ? "Firefox Add-ons" : host === "microsoftedge.microsoft.com" ? "Edge Add-ons" : host;
 }
 function getButton(d, kind, size) {
   var name = SYSTEMS[d.platform][0];
   return d.kind === "web" ? away(kind, "Open website", d.url, "open", null, size)
-    : d.kind === "store" ? away(kind, storeName(d), d.url, "open", "Get it for " + name + " from " + storeName(d), size)
+    : d.kind === "store" ? away(kind, size && BROWSERS.indexOf(d.platform) >= 0 ? "Get it for " + name : storeName(d), d.url, "open", "Get it for " + name + " from " + storeName(d), size)
     : away(kind, size ? "Download for " + name : "Download", d.url, "download", "Download for " + name + ", " + (d.format || "").toUpperCase() + ", " + ARCH[d.arch], size);
 }
 function apkButton(v, kind, size) { return away(kind, size ? "Download APK" : "Download", v.apk_url, "download", "Download for Android, APK", size); }
@@ -1304,7 +1329,7 @@ function downloads(a) {
   function row(s, what, badge, button, hash, f) {
     var scan = f && SCAN[f.scan_status];
     return h("div", { class: "dl" }, ic(s),
-      h("div", null, h("b", { text: SYSTEMS[s][0] }), s === MINE ? h("span", { class: "vbadge yours", text: "Your system" }) : null,
+      h("div", null, h("b", { text: SYSTEMS[s][0] }), isMine(s) ? h("span", { class: "vbadge yours", text: s === MINE ? "Your system" : "Your browser" }) : null,
         h("div", { class: "what" }, what.filter(Boolean).join(" · "), badge ? [" ", badge] : null),
         scan ? h("div", { class: "what" }, h("span", { class: scan[1], text: scan[0] }), report(f) ? [" · ", reportLink(f, "Report")] : null) : null),
       button,
@@ -1323,7 +1348,8 @@ function downloads(a) {
   var unchecked = (a.downloads || []).some(function (d) { return d.kind === "file" && !d.signed_by; });
   return h("div", { class: "box wide downloads" }, h("h2", null, ic("download"), "Downloads"),
     mineFirst(rows, function (r) { return r[0]; }).map(function (r) { return r[1]; }),
-    unchecked ? h("p", null, "FreeSail doesn't check who signed files for computers. Your system may warn you when you open one. Only continue if you trust the developer.") : null);
+    unchecked ? h("p", null, "FreeSail doesn't check who signed files for computers. Your system may warn you when you open one. Only continue if you trust the developer.") : null,
+    browsersOf(a).length ? h("p", null, "The browser's store checks its extensions and updates them; FreeSail doesn't scan them. Before you add one, look at what it may read and change.") : null);
 }
 function missing() {
   return state("?", "Not available", "There's no live app with that code. It may have been removed, or it's still being reviewed.",

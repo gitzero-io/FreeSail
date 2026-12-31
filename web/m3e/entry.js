@@ -24,6 +24,7 @@ import "@m3e/icons/rounded/check_circle";
 import "@m3e/icons/rounded/devices";
 import "@m3e/icons/rounded/download";
 import "@m3e/icons/rounded/error";
+import "@m3e/icons/rounded/extension";
 import "@m3e/icons/rounded/favorite";
 import "@m3e/icons/rounded/home";
 import "@m3e/icons/rounded/info";
