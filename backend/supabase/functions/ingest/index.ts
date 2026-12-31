@@ -26,6 +26,7 @@
 //   POST /ingest/scan                 -> 200 {checked}
 //   POST /ingest/track                -> 200 {checked, outcomes} (cron)
 //   POST /ingest/track/inspect        -> 200 {inspected, decision?} (cron)
+//   POST /ingest/claim      {app_id}  -> 200 the same, for an app without an owner (decision 0041)
 //   POST /ingest/developer/pending    -> 200 {checked} (cron)
 //
 // Pipeline (SPEC M2): validate -> resolve source -> worker (download, hash,
@@ -596,24 +597,26 @@ async function inspectTracked(req: Request): Promise<Response> {
 }
 
 // Look whether the poster controls the app's repository or website, and save it (decision 0029).
-async function lookForProof(appId: string, user: string, c: Claim) {
+async function lookForProof(appId: string, user: string, c: Claim, record: string) {
   const p = await checkProof(c, GITHUB_TOKEN);
-  const saved = await db.rpc("record_developer_check", { p_app_id: appId, p_user_id: user, p_proved: p.proved, p_facts: p.facts });
+  const saved = await db.rpc(record, { p_app_id: appId, p_user_id: user, p_proved: p.proved, p_facts: p.facts });
   if (saved.error) throw dbFail(saved.error);
   return { state: (saved.data as string | null) ?? "proof", reason: p.reason };
 }
 
-async function askDeveloper(req: Request): Promise<Response> {
+// [claim]: an app nobody owns yet (decision 0041). Else the badge for your own app.
+async function askDeveloper(req: Request, claim = false): Promise<Response> {
   // Not from a TV's pairing: the badge needs a GitHub account.
   const jwt = req.headers.get("authorization")?.replace(/^Bearer /, "") ?? "";
   const { data: who, error: no } = await db.auth.getUser(jwt);
-  if (no || !who.user) throw new Fail(401, "developer_sign_in");
+  if (no || !who.user) throw new Fail(401, claim ? "claim_sign_in" : "developer_sign_in");
   const body = await req.json().catch(() => ({}));
-  if (!isUuid(body?.app_id)) throw new Fail(400, "developer_not_your_app", { field: "app_id" });
-  const { data, error } = await db.rpc("start_developer_claim", { p_user_id: who.user.id, p_app_id: body.app_id });
+  if (!isUuid(body?.app_id)) throw new Fail(400, claim ? "claim_taken" : "developer_not_your_app", { field: "app_id" });
+  const { data, error } = await db.rpc(claim ? "start_app_claim" : "start_developer_claim", { p_user_id: who.user.id, p_app_id: body.app_id });
   if (error) throw dbFail(error);
   const c = data as Claim & { state: string };
-  const now = c.state === "proof" ? await lookForProof(body.app_id, who.user.id, c) : { state: c.state, reason: undefined };
+  const now = c.state === "proof" ? await lookForProof(body.app_id, who.user.id, c, claim ? "record_app_claim" : "record_developer_check")
+    : { state: c.state, reason: undefined };
   return json(200, { state: now.state, method: c.method, origin: c.origin, token: c.token,
     ...(now.reason ? { reason: now.reason, message: message(now.reason) } : {}) });
 }
@@ -647,6 +650,7 @@ async function route(req: Request): Promise<Response> {
     if (path.endsWith("/ingest/discard")) return await discard(req);
     if (path.endsWith("/ingest/developer/pending")) return await pendingDevelopers(req);
     if (path.endsWith("/ingest/developer")) return await askDeveloper(req);
+    if (path.endsWith("/ingest/claim")) return await askDeveloper(req, true);
     if (path.endsWith("/ingest/scan")) return await scanPending(req);
     if (path.endsWith("/ingest/track/inspect")) return await inspectTracked(req);
     if (path.endsWith("/ingest/track")) return await trackSources(req);

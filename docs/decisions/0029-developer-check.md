@@ -13,7 +13,7 @@ Replaces the Verified Developer rule of [0018](0018-verified-badges.md); "Verifi
    | A website | `https://<site>/.well-known/freesail.txt`, holding the code |
 
    The place is taken from the listed file, never typed in. Redirects aren't followed. Files on shared
-   sites (GitLab, Dropbox, FreeSail's own uploads and so on) can't be proved this way yet.
+   sites (Dropbox, FreeSail's own uploads and so on) can't be proved this way yet.
 2. **Signs of a copy** are noted: a fork, the same package under another key, the same key from another
    poster, a name or icon like another app's.
 3. **A person confirms each app**, after a phone alert ("FreeSail: developer to confirm").
@@ -39,4 +39,5 @@ As the service role (see `../runbooks/reviews.md`):
 Edge Function `ingest`, then the migration, then `landing/store/index.html`. In between, nothing breaks:
 the job gets a 404 and the page hides the section. The TV app needs no update.
 
-**Not covered yet:** claiming an app FreeSail or someone else listed, and GitLab or Codeberg accounts.
+**Since [0041](0041-app-claims.md):** GitLab projects can hold the code too, and apps FreeSail added can be claimed.
+**Not covered yet:** claiming an app someone else posted, and Codeberg.

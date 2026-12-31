@@ -50,3 +50,18 @@ Deno.test("an organization's repository: the code in it", async () => {
   assertEquals((await at(() => new Response(token))).proved, true);
   assertEquals((await at(() => new Response("", { status: 404 }))).reason, "developer_code_not_found");
 });
+
+Deno.test("a GitLab project: the code on its main branch, and never our GitHub token", async () => {
+  const c = claim({ method: "gitlab_file", origin: "group/sub/app" }), at = "https://gitlab.com/api/v4/projects/group%2Fsub%2Fapp";
+  const file = `${at}/repository/files/freesail.txt/raw?ref=HEAD`;
+  assertEquals(proofUrl(c), file);
+  for (const origin of ["app", "../app", "a/..", "a/b?x=1", "a/b/../c", "a//b"]) assertEquals(proofUrl({ ...c, origin }), null);
+  const project = (o = {}) => () => Response.json({ created_at: "2026-01-01T00:00:00Z", star_count: 2, ...o });
+  seen.length = 0;
+  assertEquals(await checkProof(c, "secret", net({ [at]: project(), [file]: () => new Response(token + "\n") })),
+    { proved: true, facts: { fork: false, fork_of: null, repo_created: "2026-01-01T00:00:00Z", stars: 2 } });
+  assertEquals(seen.map((s) => [s.url, s.redirect, s.auth]), [[at, "manual", null], [file, "manual", null]]);
+  const f = await checkProof(c, undefined, net({ [at]: project({ forked_from_project: { path_with_namespace: "real/app" } }), [file]: () => new Response("", { status: 404 }) }));
+  assertEquals([f.reason, f.facts.fork, f.facts.fork_of], ["developer_code_not_found", true, "real/app"]);
+  assertEquals((await checkProof(c, undefined, net({ [at]: () => new Response("", { status: 404 }) }))).reason, "developer_check_failed");
+});
