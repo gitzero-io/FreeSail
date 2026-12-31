@@ -15,6 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Autorenew
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -25,6 +26,7 @@ import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.SendToMobile
@@ -198,50 +200,13 @@ fun SettingsScreen(onAdult: () -> Unit = {}, onLinkTv: () -> Unit = {}) {
                     onLater = up::later,
                 )
 
-                ListItem(
-                    selected = false,
-                    onClick = { up.changeAutoCheck(!up.autoCheck) },
-                    shape = ListItemDefaults.shape(FsShapes.Media),
-                    colors = ListItemDefaults.colors(
-                        containerColor = FsColors.SurfaceContainerHigh,
-                        contentColor = FsColors.Text,
-                        focusedContainerColor = FsColors.SurfaceContainerHighest,
-                        focusedContentColor = FsColors.Text,
-                    ),
-                    border = ListItemDefaults.border(
-                        border = Border.None,
-                        focusedBorder = Border(BorderStroke(FocusBorder, FsColors.Accent), shape = FsShapes.Media),
-                    ),
-                    scale = ListItemDefaults.scale(focusedScale = 1f),
-                    leadingContent = {
-                        Icon(Icons.Rounded.Autorenew, contentDescription = null, tint = FsColors.Accent, modifier = Modifier.size(22.px))
-                    },
-                    headlineContent = {
-                        Text(t(R.string.auto_check), style = inter(16, 600))
-                    },
-                    supportingContent = {
-                        Text(t(R.string.upd_note), style = FsType.Small)
-                    },
-                    trailingContent = {
-                        Switch(
-                            checked = up.autoCheck,
-                            onCheckedChange = null,
-                            thumbContent = if (up.autoCheck) {
-                                { Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(SwitchDefaults.IconSize)) }
-                            } else {
-                                null
-                            },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = FsColors.OnAccent,
-                                checkedTrackColor = FsColors.Accent,
-                                checkedIconColor = FsColors.Accent,
-                                uncheckedThumbColor = FsColors.TextDim,
-                                uncheckedTrackColor = FsColors.SurfaceContainerHighest,
-                                uncheckedBorderColor = FsColors.Outline,
-                            ),
-                        )
-                    },
-                )
+                SettingSwitch(Icons.Rounded.Autorenew, t(R.string.auto_check), t(R.string.upd_note), up.autoCheck, up::changeAutoCheck)
+            }
+
+            // ---- Sounds
+            Section(t(R.string.sounds), Icons.Rounded.NotificationsActive) {
+                val bells = Services.bells
+                SettingSwitch(Icons.AutoMirrored.Rounded.VolumeUp, t(R.string.sounds_bell), t(R.string.sounds_text), bells.on, bells::change, Modifier.testTag("sounds"))
             }
 
             // ---- Language (native M3 FilterChips)
@@ -312,6 +277,57 @@ fun SettingsScreen(onAdult: () -> Unit = {}, onLinkTv: () -> Unit = {}) {
             }
         }
     }
+}
+
+/** A setting that is on or off, with a line about what it does. */
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+internal fun SettingSwitch(icon: ImageVector, title: String, text: String, checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    ListItem(
+        selected = false,
+        onClick = { onChange(!checked) },
+        modifier = modifier,
+        shape = ListItemDefaults.shape(FsShapes.Media),
+        colors = ListItemDefaults.colors(
+            containerColor = FsColors.SurfaceContainerHigh,
+            contentColor = FsColors.Text,
+            focusedContainerColor = FsColors.SurfaceContainerHighest,
+            focusedContentColor = FsColors.Text,
+        ),
+        border = ListItemDefaults.border(
+            border = Border.None,
+            focusedBorder = Border(BorderStroke(FocusBorder, FsColors.Accent), shape = FsShapes.Media),
+        ),
+        scale = ListItemDefaults.scale(focusedScale = 1f),
+        leadingContent = {
+            Icon(icon, contentDescription = null, tint = FsColors.Accent, modifier = Modifier.size(22.px))
+        },
+        headlineContent = {
+            Text(title, style = inter(16, 600))
+        },
+        supportingContent = {
+            Text(text, style = FsType.Small)
+        },
+        trailingContent = {
+            Switch(
+                checked = checked,
+                onCheckedChange = null,
+                thumbContent = if (checked) {
+                    { Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(SwitchDefaults.IconSize)) }
+                } else {
+                    null
+                },
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = FsColors.OnAccent,
+                    checkedTrackColor = FsColors.Accent,
+                    checkedIconColor = FsColors.Accent,
+                    uncheckedThumbColor = FsColors.TextDim,
+                    uncheckedTrackColor = FsColors.SurfaceContainerHighest,
+                    uncheckedBorderColor = FsColors.Outline,
+                ),
+            )
+        },
+    )
 }
 
 /**

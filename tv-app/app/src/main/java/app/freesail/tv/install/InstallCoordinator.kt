@@ -54,6 +54,9 @@ class InstallCoordinator(
     /** Where a self-update failure goes (FreeSail's own updater, shown in Settings). */
     var onSelfFailure: (String) -> Unit = {}
 
+    /** An app's file has arrived and passed its checks; Android's install question comes next. */
+    var onDownloaded: () -> Unit = {}
+
     /** The install state of [packageName]; Compose state, so pages update by themselves. */
     fun progress(packageName: String): Progress = states[packageName] ?: Progress.Idle
 
@@ -76,6 +79,7 @@ class InstallCoordinator(
             try {
                 val apk = installer.download(Kind.APP, packageName, url, sha256, size) { states[packageName] = Progress.Downloading(it) }
                 appCheckMessage(installer.check(apk, packageName, versionCode, certSha256))?.let { throw UserException(t(it)) }
+                onDownloaded()
                 states[packageName] = Progress.Installing
                 installer.install(apk, packageName, Kind.APP, appId, versionId)
             } catch (e: HashMismatchException) {
