@@ -435,7 +435,7 @@
     <string name="miles_gone">An app that\'s no longer here</string>
     <!-- Crew picks, Maiden Voyage, bottle, lighthouse, log (decision 0033) -->
     <string name="crew_picks">Crew picks</string>
-    <string name="crew_picks_text">Navigators\' and Captains\' favorites first</string>
+    <string name="crew_picks_text">Chosen by the FreeSail crew</string>
     <string name="maiden">Maiden Voyage</string>
     <string name="first_aboard_button">Be first aboard</string>
     <string name="bottle">Message in a Bottle</string>

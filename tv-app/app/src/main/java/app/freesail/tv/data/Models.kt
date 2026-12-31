@@ -54,6 +54,8 @@ data class LeaderRow(
     val score: Double = 0.0,
     val ratingAvg: Double? = null,
     val ratingCount: Int = 0,
+    /** Only Crew picks can have 18+ apps. */
+    val isAdult: Boolean = false,
 )
 
 @Serializable

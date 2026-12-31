@@ -529,6 +529,7 @@ class MainActivity : ComponentActivity() {
                                 places.SaveableStateProvider(itemKey) { when (activeTab) {
                                     Tab.Home -> HomeScreen(
                                         onOpenApp = open,
+                                        onOpenAdult = askAdult,
                                         onInstall = install,
                                         onSeeAll = { homeScrolled = false; tab = Tab.Charts },
                                         onChooseCategory = { category = it; appsNewest = false; focusAppsGrid = true; homeScrolled = false; tab = Tab.Apps },

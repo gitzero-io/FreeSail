@@ -1,4 +1,4 @@
--- Crew picks, Message in a Bottle and the Lighthouse (migration 20261231003000, decision 0033).
+-- Message in a Bottle and the Lighthouse (migration 20261231003000, decision 0033).
 begin;
 -- The versions below are not about scanning (decision 0027).
 alter table public.versions disable trigger versions_need_scan_insert, disable trigger versions_need_scan_update;
@@ -63,21 +63,6 @@ update private.bottles set sent_at = now() - interval '31 days';
 set local role authenticated;
 select lives_ok($$ select public.send_bottle(md5('na-app-mine')::uuid, 'A month later there is news') $$, 'after 30 days the next one goes');
 reset role;
-
--- ---- Crew picks
-insert into public.likes (user_id, app_id) select md5('na-' || g)::uuid, md5('na-app-loved')::uuid from generate_series(3, 10) g;
-insert into public.likes (user_id, app_id) select md5('na-' || g)::uuid, md5('na-app-quiet')::uuid from generate_series(10, 11) g;
-insert into public.likes (user_id, app_id) select md5('na-' || g)::uuid, md5('na-app-plain')::uuid from generate_series(10, 11) g;
-insert into public.likes (user_id, app_id) select md5('na-11')::uuid, md5('na-app-second')::uuid;
-select is((select name from public.community_picks(1)), 'loved', 'without a crew, the most liked app leads');
-insert into private.miles (user_id, kind, app_id, miles) values (md5('na-11')::uuid, 'good_post', md5('na-app-mine')::uuid, 249);
-select is((select name from public.community_picks(1)), 'loved', '249 miles isn''t a Navigator');
-insert into private.miles (user_id, kind, app_id, miles) values (md5('na-11')::uuid, 'first_aboard', md5('na-app-mine')::uuid, 1);
-select results_eq($$ select name from public.community_picks() order by rank limit 3 $$, $$ select name from (
-  (select name, 1 as o from public.community_picks() where name in ('plain', 'quiet') order by rank) union all select 'loved', 2) x $$, 'a Navigator''s favorites come first, then the rest');
-select ok(not exists (select 1 from public.community_picks() where name = 'second'), 'one favorite is still too few, also from a Navigator');
-update public.apps set owner_id = md5('na-11')::uuid where name in ('plain', 'quiet');
-select is((select name from public.community_picks(1)), 'loved', 'a Navigator can''t put their own apps first');
 
 -- ---- the Lighthouse
 set local role anon;

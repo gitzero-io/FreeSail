@@ -175,7 +175,7 @@ data class HomeData(
     val weekly: Boolean,
     /** The best rated apps, best first; empty while there are too few for a row. */
     val topRated: List<AppSummary> = emptyList(),
-    /** Crew picks that aren't in the rows above. Empty when there are too few, or they couldn't be loaded. */
+    /** Crew picks, also those in the rows above. Empty when there are too few, or they couldn't be loaded. */
     val picks: List<LeaderRow> = emptyList(),
     /** The newest apps, newest first. Empty when there are too few, or they couldn't be loaded. */
     val recent: List<AppSummary> = emptyList(),
@@ -183,15 +183,11 @@ data class HomeData(
 
 internal fun homeTopRated(apps: List<AppSummary>): List<AppSummary> = topRated(apps.forTv(), HOME_TOP_RATED).takeIf { it.size >= HOME_ROW_MIN }.orEmpty()
 
-/** Apps can list 18+ apps, Home never does. */
+/** Apps can list 18+ apps; on Home only Crew picks does. */
 internal fun homeRecent(apps: List<AppSummary>): List<AppSummary> = apps.filter { !it.isAdult }.take(HOME_RECENT).takeIf { it.size >= HOME_ROW_MIN }.orEmpty()
 
-/** [picks] without the apps in the two rows above; nothing if that leaves too few for a row. */
-internal fun homePicks(picks: List<LeaderRow>, rows: List<LeaderRow>, topRated: List<AppSummary> = emptyList()): List<LeaderRow> {
-    val shown = rows.take(HOME_POPULAR).mapTo(HashSet()) { it.appId }
-    topRated.mapTo(shown) { it.id }
-    return picks.filter { it.appId !in shown }.take(HOME_PICKS).takeIf { it.size >= HOME_ROW_MIN }.orEmpty()
-}
+/** The owner chose them, so they show even if a row above has them too; nothing if there are too few for a row. */
+internal fun homePicks(picks: List<LeaderRow>): List<LeaderRow> = picks.take(HOME_PICKS).takeIf { it.size >= HOME_ROW_MIN }.orEmpty()
 
 /** The whole catalog, only for Home's Categories row (names and counts). It arrives on its own. */
 data class HomeCategories(
@@ -212,7 +208,7 @@ internal fun cachedHomeData(catalog: CatalogRepository): HomeData? {
         featured = featured,
         weekly = weekly,
         topRated = topRated,
-        picks = homePicks(catalog.cachedCommunityPicks().orEmpty(), rows, topRated),
+        picks = homePicks(catalog.cachedCommunityPicks().orEmpty()),
         recent = homeRecent(catalog.cachedRecentApps().orEmpty()),
     )
 }
@@ -264,7 +260,7 @@ internal class HomeController(
         }
         likedIds = liked
         val topRated = homeTopRated(rated.await())
-        HomeData(rows = rows, featured = details, weekly = weekly, topRated = topRated, picks = homePicks(picks.await(), rows, topRated),
+        HomeData(rows = rows, featured = details, weekly = weekly, topRated = topRated, picks = homePicks(picks.await()),
             recent = homeRecent(recent.await()))
     }
 
@@ -401,6 +397,8 @@ fun HomeScreen(
     onBrowseApps: () -> Unit = {},
     /** Opens Apps with the newest first. */
     onSeeNewest: () -> Unit = {},
+    /** Opens an 18+ app, after the question. */
+    onOpenAdult: (String) -> Unit = {},
 ) {
     val vm: HomeVm = viewModel()
     LaunchedEffect(vm.loader.state) {
@@ -452,6 +450,7 @@ fun HomeScreen(
             weekly = data.weekly,
             onToggleLike = vm::toggleLike,
             onOpenApp = onOpenApp,
+            onOpenAdult = onOpenAdult,
             onInstall = onInstall,
             onSeeAll = onSeeAll,
             onChooseCategory = onChooseCategory,
@@ -490,6 +489,7 @@ internal fun HomeContent(
     picks: List<LeaderRow> = emptyList(),
     recent: List<AppSummary> = emptyList(),
     onSeeNewest: () -> Unit = {},
+    onOpenAdult: (String) -> Unit = {},
     /** The question for a rating, under the banners. */
     ask: RateAsk? = null,
     onRate: (Int) -> Unit = {},
@@ -859,9 +859,10 @@ internal fun HomeContent(
                                         cover = r.coverUrl,
                                         rating = r.ratingAvg,
                                         reviews = r.ratingCount,
+                                        adult = r.isAdult,
                                         modifier = Modifier.width(236.px).returnFocusTarget(PICK_KEY + r.appId).testTag("pick-${r.appId}"),
                                         onClick = {
-                                            onOpenApp(r.appId)
+                                            if (r.isAdult) onOpenAdult(r.appId) else onOpenApp(r.appId)
                                             returnFocus.value = PICK_KEY + r.appId // the app can be in another row too
                                         },
                                     )

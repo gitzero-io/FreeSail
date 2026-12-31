@@ -12,6 +12,7 @@ insert into public.versions (app_id, version_code, version_name, apk_url, file_s
 select a.id, 1, '1', 'https://example.org/' || a.id || '.apk', md5(a.name) || md5('tl'), repeat('d', 64), 'live', 'clean' from public.apps a where a.name like 'Ztl %';
 select public.allocate_short_code('app', md5('tl-phone')::uuid);
 insert into private.downloader_codes (code, app_id) values ('9871234', md5('tl-phone')::uuid);
+insert into private.crew_picks (app_id, position) select md5('tl-' || k)::uuid, 1000 + p from (values ('telly', 1), ('unknown', 2), ('phone', 3)) v(k, p);
 create temp table c as select short_code::text as code from public.apps where id = md5('tl-phone')::uuid;
 grant select on c to anon;
 

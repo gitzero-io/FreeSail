@@ -19,7 +19,7 @@ import app.freesail.tv.util.ratingAfter
 /** The server's read API for the catalog (FreeSailApi; a fake in tests). */
 interface CatalogSource {
     suspend fun leaderboard(period: Period, limit: Int = 50): List<LeaderRow>
-    /** Ranked by likes, stars, reviews, reports and installs together (decision 0015). */
+    /** Crew picks: chosen by the owner, in order (decision 0035). Can have 18+ apps. */
     suspend fun communityPicks(limit: Int): List<LeaderRow> = emptyList()
     /** The apps with the most reviews. */
     suspend fun ratedApps(limit: Int): List<AppSummary> = emptyList()

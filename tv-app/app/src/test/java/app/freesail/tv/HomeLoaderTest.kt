@@ -110,14 +110,14 @@ class HomeLoaderTest {
         return ctrl to repo
     }
 
-    @Test fun communityPicksLeaveOutWhatMostLikedShows() {
+    @Test fun crewPicksShowAllThatWereChosen() {
         val api = FakeHomeCatalog().apply { picks = listOf("a1", "b", "c", "a2", "d").mapIndexed { i, id -> leaderRow(id, i + 1, 3) } }
         val (ctrl, _) = controller(api)
         ctrl.load()
-        assertEquals(listOf("b", "c", "d"), ctrl.loader.value!!.picks.map { it.appId })
+        assertEquals(listOf("a1", "b", "c", "a2", "d"), ctrl.loader.value!!.picks.map { it.appId })
         ctrl.applyLikeChange("c", currentlyLiked = false)
-        assertEquals(4, ctrl.loader.value!!.picks[1].likeCount)
-        assertTrue(homePicks(api.picks.take(3), api.weekRows).isEmpty()) // two cards don't make a row
+        assertEquals(4, ctrl.loader.value!!.picks[2].likeCount)
+        assertTrue(homePicks(api.picks.take(2)).isEmpty()) // two cards don't make a row
     }
 
     private fun ratedApp(id: String, avg: Double, reviews: Int) = AppSummary(id = id, name = id, ratingAvg = avg, ratingCount = reviews)
@@ -128,7 +128,7 @@ class HomeLoaderTest {
         assertEquals(listOf("many"), app.freesail.tv.util.topRated(apps, 1).map { it.id })
     }
 
-    @Test fun topRatedIsARowFromThreeAppsAndPicksLeaveItsAppsOut() {
+    @Test fun topRatedIsARowFromThreeAppsAndPicksKeepItsApps() {
         val api = FakeHomeCatalog().apply {
             rated = listOf(ratedApp("b", 5.0, 2), ratedApp("c", 4.0, 2), ratedApp("a1", 4.5, 2))
             picks = listOf("b", "d", "e", "f").mapIndexed { i, id -> leaderRow(id, i + 1, 3) }
@@ -136,7 +136,7 @@ class HomeLoaderTest {
         val (ctrl, _) = controller(api)
         ctrl.load()
         assertEquals(listOf("b", "a1", "c"), ctrl.loader.value!!.topRated.map { it.id })
-        assertEquals(listOf("d", "e", "f"), ctrl.loader.value!!.picks.map { it.appId })
+        assertEquals(listOf("b", "d", "e", "f"), ctrl.loader.value!!.picks.map { it.appId })
         assertTrue(app.freesail.tv.ui.homeTopRated(api.rated.take(2)).isEmpty())
     }
 

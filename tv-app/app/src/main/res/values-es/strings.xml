@@ -433,7 +433,7 @@
     <string name="miles_gone">Una app que ya no está aquí</string>
     <!-- Crew picks, Maiden Voyage, bottle, lighthouse, log (decision 0033) -->
     <string name="crew_picks">Selección de la tripulación</string>
-    <string name="crew_picks_text">Primero, las favoritas de navegantes y capitanes</string>
+    <string name="crew_picks_text">Elegidas por la tripulación de FreeSail</string>
     <string name="maiden">Viaje inaugural</string>
     <string name="first_aboard_button">Sube a bordo primero</string>
     <string name="bottle">Mensaje en una botella</string>

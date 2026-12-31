@@ -32,6 +32,8 @@ create temp table codes as select a.id, a.short_code::text as code from public.a
 grant select on codes to anon, authenticated;
 grant execute on all functions in schema pg_temp to anon, authenticated;
 
+insert into private.crew_picks (app_id, position) select pg_temp.app(k), 1000 + p from (values ('droid', 1), ('both', 2), ('desk', 3)) v(k, p);
+
 -- Android readers: exactly the apps with a package, for everyone.
 set local role anon;
 select results_eq($$ select name from public.apps where name like 'Pf %' order by 1 $$, array['Pf both', 'Pf droid'], 'the apps table has only Android apps');

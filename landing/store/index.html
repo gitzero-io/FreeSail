@@ -879,16 +879,15 @@ function home(n) {
     hasTvStats() ? rest("/rest/v1/rpc/leaderboard", { p_period: "week", p_limit: 100, p_every: true }) : [],
     hasTvStats() ? rest("/rest/v1/rpc/leaderboard", { p_period: "all", p_limit: 100, p_every: true }) : [],
     loadAll(),
-    hasTvStats() ? rest("/rest/v1/rpc/community_picks", { p_limit: 50, p_every: true }).catch(function () { return []; }) : [],
+    hasTvStats() ? rest("/rest/v1/rpc/community_picks", { p_limit: 50, p_every: true, p_adult: true }).catch(function () { return []; }) : [],
   ]).then(function (r) {
     var all = r[2].filter(inSection);
     var week = inThisSection(r[0].filter(function (x) { return x.period_likes > 0; }), r[2]);
     var timed = week.length >= 3, top = (timed ? week : inThisSection(r[1].filter(function (x) { return x.like_count > 0; }), r[2])).slice(0, 8);
     var newest = all.filter(function (a) { return !a.is_adult; }).sort(function (a, b) { return Date.parse(b.listed_at || 0) - Date.parse(a.listed_at || 0); }), fresh = newest.slice(0, 8);
     if (!all.length) { put(n, h("div", null, sectionBar(), state("⛵", "Nothing for " + here[2] + " yet", "Be the first to post something.", [btn("filled", "Post an app", { href: "../post/index.html" })]))); return; }
-    // The same rows as on the TV: picks leave out the apps already above, and a row needs three apps.
-    var rated = topRated(all), above = rated.concat(top).map(function (a) { return a.short_code; });
-    var picks = inThisSection(r[3], r[2]).filter(function (a) { return above.indexOf(a.short_code) < 0; }).slice(0, 8);
+    // The same rows as on the TV. Picks are chosen by hand, so all of them show; a row needs three apps.
+    var rated = topRated(all), picks = inThisSection(r[3], r[2]);
     // Without favorites to go by, the newest take the big spot.
     var featured = top.length ? top.slice(0, 5) : newest.slice(0, 5).map(function (a) { return Object.assign({ eyebrow: "New" }, a); });
     var cats = CATS.map(function (c) { return [c, all.filter(function (a) { return inCat(a, c[1]); }).length]; }).filter(function (c) { return c[1]; });
@@ -896,7 +895,7 @@ function home(n) {
       featured.length ? carousel(featured, timed) : null,
       rated.length ? [section("star", "Top rated"), grid(rated)] : null,
       top.length ? [section("trend", timed ? "Top favorites this week" : "Top favorites", "#/top/" + (timed ? "week" : "all"), "Charts"), grid(top)] : null,
-      picks.length >= 3 ? [section("verified", "Crew picks"), h("p", { class: "sub rowsub", text: "What Navigators and Captains like comes first, then everyone's favorites." }), grid(picks)] : null,
+      picks.length >= 3 ? [section("verified", "Crew picks"), h("p", { class: "sub rowsub", text: "Chosen by the FreeSail crew." }), grid(picks)] : null,
       section("category", "Categories"),
       h("div", { class: "cats" }, cats.map(function (c) {
         return ink(h("a", { class: "cat", href: c[0][1] === "games" ? "#/arcade" : "#/browse?" + new URLSearchParams({ cat: c[0][1] }) }, h("span", { class: "round" }, ic(c[0][2])),
