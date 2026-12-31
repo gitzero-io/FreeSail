@@ -46,32 +46,32 @@ object FsRadius {
  * palette). Green and red mean only "works" and "broken" (SPEC §7).
  */
 object FsRoles {
-    val primary: Color = FsColors.Accent
-    val onPrimary: Color = FsColors.OnAccent
-    val surface: Color = FsColors.Background
-    val onSurface: Color = FsColors.Text
+    val primary: Color get() = FsColors.Accent
+    val onPrimary: Color get() = FsColors.OnAccent
+    val surface: Color get() = FsColors.Background
+    val onSurface: Color get() = FsColors.Text
     /** Body copy. */
-    val onSurfaceVariant: Color = FsColors.TextDim
+    val onSurfaceVariant: Color get() = FsColors.TextDim
     /** Idle navigation and secondary text. */
-    val onSurfaceMuted: Color = FsColors.TextNav
+    val onSurfaceMuted: Color get() = FsColors.TextNav
     /** Captions, metadata, disabled text. */
-    val onSurfaceFaint: Color = FsColors.TextFaint
+    val onSurfaceFaint: Color get() = FsColors.TextFaint
     /** Glass levels: cards, controls, focused. */
-    val surfaceContainerLow: Color = FsColors.Glass
-    val surfaceContainer: Color = FsColors.Control
-    val surfaceContainerHigh: Color = FsColors.GlassFocused
+    val surfaceContainerLow: Color get() = FsColors.Glass
+    val surfaceContainer: Color get() = FsColors.Control
+    val surfaceContainerHigh: Color get() = FsColors.GlassFocused
     /** Card edges. */
-    val outline: Color = FsColors.GlassBorder
+    val outline: Color get() = FsColors.GlassBorder
     /** Control edges (buttons, pills): a little stronger than [outline]. */
-    val outlineControl: Color = FsColors.ControlBorder
-    /** The focus edge; on a [primary] fill it's white, since blue on blue can't be seen. */
-    val focus: Color = FsColors.Accent
-    val focusOnPrimary: Color = Color.White
-    val working: Color = FsColors.Working
-    val broken: Color = FsColors.Broken
-    val trustClean: Color = FsColors.TrustClean
-    val trustWarn: Color = FsColors.TrustWarn
-    val trustFlagged: Color = FsColors.TrustFlagged
+    val outlineControl: Color get() = FsColors.ControlBorder
+    /** The focus edge; on a [primary] fill it's white (black in the light look), since blue on blue can't be seen. */
+    val focus: Color get() = FsColors.Accent
+    val focusOnPrimary: Color get() = FsColors.FocusRingOnAccent
+    val working: Color get() = FsColors.Working
+    val broken: Color get() = FsColors.Broken
+    val trustClean: Color get() = FsColors.TrustClean
+    val trustWarn: Color get() = FsColors.TrustWarn
+    val trustFlagged: Color get() = FsColors.TrustFlagged
 }
 
 /**

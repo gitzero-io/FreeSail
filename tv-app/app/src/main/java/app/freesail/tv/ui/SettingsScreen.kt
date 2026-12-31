@@ -18,6 +18,7 @@ import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Autorenew
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Code
@@ -72,6 +73,7 @@ import app.freesail.tv.Services
 import app.freesail.tv.install.UnknownSources
 import app.freesail.tv.update.UpdateInfo
 import app.freesail.tv.util.Lang
+import app.freesail.tv.util.Look
 import app.freesail.tv.util.t
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -210,40 +212,21 @@ fun SettingsScreen(onAdult: () -> Unit = {}, onLinkTv: () -> Unit = {}) {
                 SettingSwitch(Icons.AutoMirrored.Rounded.VolumeUp, t(R.string.sounds_bell), t(R.string.sounds_text), bells.on, bells::change, Modifier.testTag("sounds"))
             }
 
-            // ---- Language (native M3 FilterChips)
+            // ---- Dark or light
+            Section(t(R.string.look), Icons.Rounded.Contrast) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.px), verticalArrangement = Arrangement.spacedBy(10.px)) {
+                    listOf(Look.Choice.Dark to R.string.look_dark, Look.Choice.Light to R.string.look_light, Look.Choice.System to R.string.look_system).forEach { (choice, name) ->
+                        ChoiceChip(t(name), Look.chosen == choice, Modifier.testTag("look-${choice.key}")) { Look.choose(choice) }
+                    }
+                }
+            }
+
+            // ---- Language
             Section(t(R.string.language), Icons.Rounded.Translate) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(10.px), verticalArrangement = Arrangement.spacedBy(10.px)) {
                     (listOf<Pair<String?, String>>(null to t(R.string.language_system)) + Lang.CHOICES).forEach { (tag, name) ->
                         val selected = Lang.chosen == tag
-                        FilterChip(
-                            selected = selected,
-                            onClick = { Lang.choose(tag) },
-                            leadingIcon = if (selected) {
-                                { Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(16.px)) }
-                            } else {
-                                null
-                            },
-                            shape = FilterChipDefaults.shape(FsShapes.Pill),
-                            colors = FilterChipDefaults.colors(
-                                containerColor = FsColors.SurfaceContainerHigh,
-                                contentColor = FsColors.TextNav,
-                                focusedContainerColor = FsColors.SurfaceContainerHighest,
-                                focusedContentColor = FsColors.Text,
-                                selectedContainerColor = FsColors.PrimaryContainer,
-                                selectedContentColor = FsColors.OnPrimaryContainer,
-                                focusedSelectedContainerColor = FsColors.Accent,
-                                focusedSelectedContentColor = FsColors.OnAccent,
-                            ),
-                            border = FilterChipDefaults.border(
-                                border = Border.None,
-                                selectedBorder = Border.None,
-                                focusedBorder = Border(BorderStroke(FocusBorder, FsColors.Accent), shape = FsShapes.Pill),
-                                focusedSelectedBorder = Border(BorderStroke(FocusBorder, FsColors.FocusRingOnAccent), shape = FsShapes.Pill),
-                            ),
-                            scale = FilterChipDefaults.scale(focusedScale = 1.04f),
-                        ) {
-                            Text(name, style = FsType.Button.copy(fontWeight = FontWeight(if (selected) 700 else 500), color = Color.Unspecified))
-                        }
+                        ChoiceChip(name, selected) { Lang.choose(tag) }
                     }
                 }
             }
@@ -454,5 +437,41 @@ internal fun InstallPermission(allowed: Boolean) {
             Icon(Icons.Rounded.WarningAmber, contentDescription = null, tint = FsColors.Warning, modifier = Modifier.padding(top = 2.px).size(20.px))
             Text(t(R.string.allowed_no), style = FsType.Body)
         }
+    }
+}
+
+/** One of a few choices of which one is on (native M3 FilterChip). */
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun ChoiceChip(name: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        modifier = modifier,
+        leadingIcon = if (selected) {
+            { Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(16.px)) }
+        } else {
+            null
+        },
+        shape = FilterChipDefaults.shape(FsShapes.Pill),
+        colors = FilterChipDefaults.colors(
+            containerColor = FsColors.SurfaceContainerHigh,
+            contentColor = FsColors.TextNav,
+            focusedContainerColor = FsColors.SurfaceContainerHighest,
+            focusedContentColor = FsColors.Text,
+            selectedContainerColor = FsColors.PrimaryContainer,
+            selectedContentColor = FsColors.OnPrimaryContainer,
+            focusedSelectedContainerColor = FsColors.Accent,
+            focusedSelectedContentColor = FsColors.OnAccent,
+        ),
+        border = FilterChipDefaults.border(
+            border = Border.None,
+            selectedBorder = Border.None,
+            focusedBorder = Border(BorderStroke(FocusBorder, FsColors.Accent), shape = FsShapes.Pill),
+            focusedSelectedBorder = Border(BorderStroke(FocusBorder, FsColors.FocusRingOnAccent), shape = FsShapes.Pill),
+        ),
+        scale = FilterChipDefaults.scale(focusedScale = 1.04f),
+    ) {
+        Text(name, style = FsType.Button.copy(fontWeight = FontWeight(if (selected) 700 else 500), color = Color.Unspecified))
     }
 }

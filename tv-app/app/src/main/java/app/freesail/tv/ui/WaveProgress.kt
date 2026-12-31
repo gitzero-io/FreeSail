@@ -43,14 +43,14 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 
-/** The part still to download: a flat, quiet line on FreeSail's dark UI. */
-private val WaveTrack = Color.White.copy(alpha = 0.10f)
+/** The part still to download: a flat, quiet line. */
+private val WaveTrack get() = FsColors.Veil.copy(alpha = 0.10f)
 
 /** The download button's own see-through fill and edge, so its waves look the same on any card. */
-internal val DownloadButtonColors = app.freesail.tv.ui.components.SurfaceColors(
-    container = Color.White.copy(alpha = 0.06f),
-    focusedContainer = Color.White.copy(alpha = 0.07f),
-    border = Color.White.copy(alpha = 0.12f),
+internal val DownloadButtonColors get() = app.freesail.tv.ui.components.SurfaceColors(
+    container = FsColors.Veil.copy(alpha = 0.06f),
+    focusedContainer = FsColors.Veil.copy(alpha = 0.07f),
+    border = FsColors.Veil.copy(alpha = 0.12f),
 )
 
 /** One wavelength rolls past every 2 s: an unhurried, steady pace. */

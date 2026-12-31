@@ -618,6 +618,10 @@ internal fun HomeContent(
                                 CarouselDefaults.IndicatorRow(
                                     itemCount = featured.size,
                                     activeItemIndex = carouselState.activeItemIndex,
+                                    // The library's own dots are white, which a light screen hides.
+                                    indicator = { active ->
+                                        Box(Modifier.size(11.px).background(if (active) FsColors.TextStrong else FsColors.TextStrong.copy(alpha = 0.3f), CircleShape))
+                                    },
                                 )
                             }
                         }

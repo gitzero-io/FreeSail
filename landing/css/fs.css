@@ -56,6 +56,11 @@
   --fs-error:   #F2555A;  --fs-error-container:   #3C1619;
 
   --fs-focus: #8CC4FF;                     /* keyboard focus ring */
+  --fs-star: #FFC857;                      /* rating stars, and nothing else */
+  --fs-rank: #68717F;                      /* the big numbers in the charts */
+  --fs-strong: #fff;                       /* the strongest mark there is */
+  --fs-bg-rgb: 11,13,17;                   /* --fs-bg, for see-through fills */
+  --fs-shine: rgba(255,255,255,.06);       /* the light that crosses placeholders */
 
   /* ---- Shape. Fields 16, rows 20, cards 24, feature panels 28; buttons and pills fully round. */
   --r-xs: 6px; --r-sm: 10px; --r-md: 16px; --r-lg: 20px; --r-xl: 24px; --r-2xl: 28px; --r-full: 999px;
@@ -80,6 +85,24 @@
   --d-2: 200ms;   /* hover, focus, color */
   --d-3: 300ms;   /* entrances, indicators */
   --d-4: 500ms;   /* larger reveals, progress */
+}
+
+/* ---- The light look (decision 0036). js/look.js sets data-look: chosen in the store, or the device's own. */
+:root[data-look="light"] {
+  color-scheme: light;
+  --fs-bg: #F5F7FB;  --fs-surface-1: #FFFFFF;  --fs-surface-2: #E8EDF5;  --fs-surface-3: #DAE2EE;  --fs-surface-4: #C8D3E2;
+  --fs-panel: #FFFFFF;  --fs-art: #E8EDF5;
+  --fs-outline-faint: #E3E8F0;  --fs-outline: #D0D8E3;  --fs-outline-strong: #8591A3;
+  --fs-text: #12171F;  --fs-text-nav: #333C49;  --fs-text-2: #485260;  --fs-text-3: #525C6B;  --fs-text-disabled: rgba(18,23,31,.38);
+  --fs-primary: #0B5FBF;  --fs-primary-hover: #094F9F;  --fs-on-primary: #FFFFFF;
+  --fs-primary-container: #D3E5FF;  --fs-primary-container-hover: #BDD8FF;  --fs-on-primary-container: #0A3566;
+  --fs-success: #0B6E3B;  --fs-success-container: #D3F3E0;
+  --fs-warning: #7E4B00;  --fs-warning-container: #FFE9C7;
+  --fs-error: #BA1F28;    --fs-error-container: #FFE0E0;
+  --fs-focus: #0B5FBF;  --fs-star: #9A6700;  --fs-rank: #6B7585;  --fs-strong: #000;  --fs-bg-rgb: 245,247,251;  --fs-shine: rgba(255,255,255,.7);
+  --e-1: 0 1px 2px rgba(18,32,56,.14), 0 1px 3px 1px rgba(18,32,56,.06);
+  --e-2: 0 2px 6px 2px rgba(18,32,56,.08), 0 1px 2px rgba(18,32,56,.14);
+  --e-3: 0 10px 30px rgba(18,32,56,.18), 0 2px 8px rgba(18,32,56,.10);
 }
 
 /* ---- Base */
@@ -189,7 +212,7 @@ img.art.ready { opacity: 1; }
 /* ---- Loading */
 .skeleton { position: relative; overflow: hidden; background: var(--fs-surface-2); border-radius: var(--r-sm); }
 .skeleton::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%);
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,.06), transparent); animation: fs-shimmer 1.4s var(--ease) infinite; }
+  background: linear-gradient(90deg, transparent, var(--fs-shine), transparent); animation: fs-shimmer 1.4s var(--ease) infinite; }
 .spinner { width: 36px; height: 36px; border-radius: 50%; border: 3px solid var(--fs-outline); border-top-color: var(--fs-primary); animation: fs-spin .9s linear infinite; }
 
 /* ---- Empty, error and info states: one shape everywhere. */
@@ -208,7 +231,7 @@ img.art.ready { opacity: 1; }
 /* ---- Snackbar (ui.js: FSUI.toast). */
 .snackbar { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 50;
   transform: translate(-50%, 12px); opacity: 0; pointer-events: none;
-  padding: 12px 18px; border-radius: var(--r-md); background: #E8EAED; color: #0B0D11; font-size: 14px; font-weight: 600; box-shadow: var(--e-3);
+  padding: 12px 18px; border-radius: var(--r-md); background: var(--fs-text); color: var(--fs-bg); font-size: 14px; font-weight: 600; box-shadow: var(--e-3);
   transition: opacity var(--d-2) var(--ease-out), transform var(--d-2) var(--ease-out); }
 .snackbar.show { opacity: 1; transform: translate(-50%, 0); transition: opacity var(--d-3) var(--ease-in), transform var(--d-3) var(--ease-in); }
 

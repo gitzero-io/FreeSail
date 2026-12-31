@@ -4,6 +4,10 @@
     <string name="filter_all">Alle</string>
     <string name="language">Sprache</string>
     <string name="language_system">Wie der Fernseher</string>
+    <string name="look">Aussehen</string>
+    <string name="look_dark">Dunkel</string>
+    <string name="look_light">Hell</string>
+    <string name="look_system">Wie dieses Gerät</string>
     <string name="offline">FreeSail nicht erreichbar. Verbindung prüfen.</string>
     <string name="offline_installed_subtitle">Auf diesem Fernseher installierte Apps werden angezeigt</string>
     <string name="install">Installieren</string>
