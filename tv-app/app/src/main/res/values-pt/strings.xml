@@ -232,7 +232,7 @@
     <string name="trust_check">Verificação de confiança</string>
     <string name="trust_scan_clean">Analisado: limpo</string>
     <string name="trust_scan_pending">Análise de malware em andamento</string>
-    <string name="trust_scan_reviewed">Alguns antivírus fizeram objeções; uma pessoa revisou</string>
+    <string name="trust_scan_reviewed">Um ou dois antivírus fizeram objeções</string>
     <string name="trust_scan_flagged">Marcado por antivírus</string>
     <string name="trust_scan_none">Não analisado</string>
     <string name="trust_signer_matches">a assinatura corresponde ao seu app instalado</string>
