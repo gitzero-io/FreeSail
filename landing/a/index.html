@@ -229,7 +229,9 @@ if (!navigator.share) $("share").hidden = true;
   if (!CODE) { show("gone"); return; }
   rest("/rest/v1/rpc/lookup_code", { p_code: CODE }).then(function (hits) {
     var hit = hits && hits[0];
-    if (!hit || hit.kind !== "app") throw new Error("not found");
+    // Not an Android app: the store knows the others, and says so if there's nothing. (Their own pages here are made a little later.)
+    if (!hit) { location.replace("../store/index.html#/app/" + CODE); return new Promise(function () {}); }
+    if (hit.kind !== "app") throw new Error("not found");
     var sel = "id,name,developer_name,description,icon_url,cover_url,preview_urls,like_count,rating_avg,rating_count,tags,latest:versions!latest_version_id(file_sha256,scan_status)";
     // A page view for the poster's numbers (decision 0016); no id is sent or kept here.
     fetch(API + "/rest/v1/rpc/record_app_event", { method: "POST", keepalive: true, headers: { "apikey": KEY, "authorization": "Bearer " + KEY, "content-type": "application/json" },

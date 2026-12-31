@@ -1,46 +1,53 @@
 <!DOCTYPE html>
 <!-- The 1200x630 link-preview card for one app (build.mjs fills it in and screenshots it).
-     FreeSail 0.9.0 look: the TV app's colours, Space Grotesk and Inter. -->
+     Every card has its own colours, from the app's picture, and says what the app does (decision 0032). -->
 <html><head><meta charset="utf-8"><style>
 @font-face { font-family:"Space Grotesk"; src:url("SITE/fonts/space-grotesk.ttf"); font-weight:300 700; }
 @font-face { font-family:"Inter"; src:url("SITE/fonts/inter.woff2"); font-weight:400 700; }
 * { box-sizing:border-box; margin:0; }
-html, body { width:1200px; height:630px; overflow:hidden; background:#0B0D11; color:#E8EAED; font-family:Inter, sans-serif; }
-body { position:relative; padding:44px 52px 48px; display:flex; flex-direction:column;
-  background:radial-gradient(900px 520px at 88% 30%, rgba(61,155,255,.20), transparent 70%), #0B0D11; }
+/* --c: the app's own colour, taken from its picture (r,g,b); --c2 a neighbour of it. */
+html, body { width:1200px; height:630px; overflow:hidden; background:#0B0D11; color:#fff; font-family:Inter, sans-serif; }
+body { position:relative; --c:61,155,255; --c2:99,102,241; }
+.back { position:absolute; inset:0; background:
+  radial-gradient(1000px 760px at 100% 0%, rgba(var(--c),.85), transparent 68%),
+  radial-gradient(900px 700px at 0% 110%, rgba(var(--c2),.55), transparent 65%), #0B0D11; }
+/* The app's banner or icon, large and blurred, so no two cards share a background. */
+.blur { position:absolute; inset:-80px; width:1360px; height:790px; object-fit:cover; filter:blur(60px) saturate(1.3); opacity:.42; }
+.shade { position:absolute; inset:0; background:linear-gradient(90deg, rgba(11,13,17,.90) 0%, rgba(11,13,17,.72) 52%, rgba(11,13,17,.25) 100%); }
+/* Waves along the bottom: FreeSail's mark on every card. */
+.waves { position:absolute; left:0; bottom:0; width:1200px; height:110px; fill:rgb(var(--c)); opacity:.20; }
+.in { position:absolute; inset:0; padding:44px 52px 44px; display:flex; flex-direction:column; }
 /* Chat apps on phones show the card about 300px wide, a quarter of its size: keep text large. */
-.top { display:flex; justify-content:space-between; align-items:flex-start; height:256px; flex:none; }
 .brand { display:flex; align-items:center; gap:14px; font:700 38px/1 "Space Grotesk"; letter-spacing:-.01em; }
 .brand img { width:52px; height:52px; border-radius:14px; background:#000; }
 .brand i { font-style:normal; color:#3D9BFF; }
-.icon { position:relative; width:180px; height:180px; margin-top:24px; border-radius:46px; flex:none; overflow:hidden; display:grid; place-items:center; font:700 84px "Space Grotesk"; }
+.kind { margin-left:auto; padding:12px 24px; border-radius:999px; background:rgba(11,13,17,.72); font:600 28px Inter; }
+.mid { flex:1; min-height:0; display:flex; align-items:center; gap:44px; }
+.title { flex:1; min-width:0; }
+h1 { font:700 96px/1.04 "Space Grotesk"; letter-spacing:-.03em; padding-bottom:.06em; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; }
+.text { margin-top:12px; font-size:33px; line-height:1.32; color:#D3D9E2; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+.icon { position:relative; width:290px; height:290px; border-radius:74px; flex:none; overflow:hidden; display:grid; place-items:center; font:700 130px "Space Grotesk"; filter:drop-shadow(0 26px 50px rgba(0,0,0,.5)); }
 .icon img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
-.title { flex:1; min-height:0; display:flex; flex-direction:column; justify-content:center; }
-h1 { font:700 100px/1.04 "Space Grotesk"; letter-spacing:-.03em; padding-bottom:.06em; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; }
-.dev { font-size:32px; line-height:1.25; color:#9AA3AE; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.chips { display:flex; align-items:center; gap:18px; flex:none; }
-.chip { display:inline-flex; align-items:center; gap:14px; height:88px; padding:0 28px; border-radius:999px; font:600 44px Inter; letter-spacing:-.02em; background:#1D2533; white-space:nowrap; }
+.cover { flex:none; width:500px; aspect-ratio:16/9; border-radius:30px; object-fit:cover; background:#141A24; box-shadow:0 0 0 3px rgba(255,255,255,.16), 0 30px 80px rgba(0,0,0,.55); }
+.chips { position:relative; display:flex; align-items:center; gap:18px; flex:none; }
+.chip { display:inline-flex; align-items:center; gap:14px; height:88px; padding:0 30px; border-radius:999px; font:600 42px Inter; letter-spacing:-.02em; background:rgba(11,13,17,.78); white-space:nowrap; }
 .chip svg { width:46px; height:46px; fill:currentColor; }
-.likes { color:#3D9BFF; } .rating { color:#FFC857; }
-.code { margin-left:auto; height:100px; padding:0 34px; background:#3D9BFF; color:#06101D; font:700 62px "Space Grotesk"; letter-spacing:.03em; }
-.art { flex:none; width:456px; height:256px; display:grid; place-items:center; }
-.cover { width:456px; aspect-ratio:16/9; border-radius:28px; object-fit:cover; border:1px solid #232B38; background:#141A24; box-shadow:0 30px 80px rgba(0,0,0,.55); }
-.art .big { width:220px; height:220px; margin:0; border-radius:56px; transform:rotate(-8deg); font-size:100px; }
-.tight { gap:12px; } .tight .chip { padding:0 20px; gap:10px; font-size:38px; } .tight .code { font-size:56px; }
+.likes { color:#7CBCFF; } .rating { color:#FFC857; }
+.main { background:#3D9BFF; color:#06101D; font-weight:700; } .code { font-family:"Space Grotesk"; font-size:56px; letter-spacing:.03em; }
+.tight { gap:12px; } .tight .chip { padding:0 20px; gap:10px; font-size:36px; } .tight .code { font-size:48px; }
 </style></head>
 <body>
-<div class="top">
-  <div>
-    <div class="brand"><img src="SITE/sails.png" alt=""><span>Free<i>Sail</i></span></div>
-    <div class="icon" id="icon"></div>
-  </div>
-  <div class="art" id="art"></div>
+<div class="back"></div><div id="blur"></div><div class="shade"></div>
+<svg class="waves" viewBox="0 0 1200 110" preserveAspectRatio="none"><path d="M0 60Q75 20 150 60T300 60T450 60T600 60T750 60T900 60T1050 60T1200 60V110H0Z"/><path d="M-60 82Q15 46 90 82T240 82T390 82T540 82T690 82T840 82T990 82T1140 82T1290 82V110H-60Z"/></svg>
+<div class="in">
+  <div class="brand"><img src="SITE/sails.png" alt=""><span>Free<i>Sail</i></span><span class="kind" id="kind"></span></div>
+  <div class="mid"><div class="title"><h1 id="name"></h1><div class="text" id="text"></div></div><div id="art"></div></div>
+  <div class="chips" id="chips"></div>
 </div>
-<div class="title"><h1 id="name"></h1><div class="dev" id="dev"></div></div>
-<div class="chips" id="chips"></div>
 <script>
 var PATHS = {
   heart: "M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z",
+  play: "M8 5v14l11-7z",
   star: "M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z",
 };
 // Tile colours for apps without an icon: the TV app's tileColors (Java hashCode of the lowercased name).
@@ -52,40 +59,64 @@ function chip(cls, icon, text) { var c = el("span", "chip " + cls); if (icon) c.
 function iconBox(a) {
   var b = el("div", "icon"); b.style.background = tile(a.name); b.textContent = a.name.slice(0, 1).toUpperCase();
   // The coloured letter tile is only for apps without a picture; behind a see-through one it would show.
-  if (a.icon) { var i = new Image(); i.onload = function () { b.style.background = "none"; b.firstChild.remove(); }; i.onerror = function () { i.remove(); }; i.src = a.icon; b.appendChild(i); }
+  if (a.icon) { var i = new Image(); i.onload = function () { b.style.background = "none"; b.firstChild.remove(); }; i.onerror = function () { i.remove(); }; i.crossOrigin = "anonymous"; i.src = a.icon; b.appendChild(i); }
   return b;
 }
 function count(n) { return n >= 10000 ? Math.round(n / 1000) + "k" : n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, "") + "k" : String(n); }
-// a: { name, developer, icon, cover, likes, rating, ratings, code } (images: https or empty)
-// Names: one line if it fits at 72px or more; longer names take two lines at 64px.
+// a: { name, text, kind, icon, cover, likes, rating, ratings, code, go } (images: https or empty)
+// go: what to do with it, for software without a code for the TV ("Play in your browser").
+// Names: one line if it fits at 64px or more; longer names take two lines at 60px.
 function fit() {
-  var h = document.getElementById("name"), size = 100;
+  var h = document.getElementById("name"), size = 96;
   h.style.whiteSpace = "nowrap";
-  while (size > 72 && h.scrollWidth > h.clientWidth) h.style.fontSize = (size -= 2) + "px";
-  if (h.scrollWidth > h.clientWidth) { h.style.fontSize = "64px"; h.style.whiteSpace = ""; }
+  while (size > 64 && h.scrollWidth > h.clientWidth) h.style.fontSize = (size -= 2) + "px";
+  if (h.scrollWidth > h.clientWidth) { h.style.fontSize = "60px"; h.style.whiteSpace = ""; document.getElementById("text").style.webkitLineClamp = 2; }
   var c = document.getElementById("chips");
   if (c.scrollWidth > c.clientWidth) c.classList.add("tight");
 }
+// The picture's strongest colour, bright enough to see on the dark card. Greys keep the app's tile colour.
+function colour(image) {
+  try {
+    var c = document.createElement("canvas"); c.width = c.height = 32;
+    var x = c.getContext("2d"); x.drawImage(image, 0, 0, 32, 32);
+    var d = x.getImageData(0, 0, 32, 32).data, bins = {};
+    for (var i = 0; i < d.length; i += 4) {
+      var r = d[i], g = d[i + 1], b = d[i + 2], hi = Math.max(r, g, b), lo = Math.min(r, g, b), s = hi ? (hi - lo) / hi : 0;
+      if (d[i + 3] < 128 || s < .28 || hi < 50) continue;
+      var hue = hi === r ? ((g - b) / (hi - lo) + 6) % 6 : hi === g ? (b - r) / (hi - lo) + 2 : (r - g) / (hi - lo) + 4;
+      var k = Math.floor(hue * 2), o = bins[k] || (bins[k] = { w: 0, h: 0 }), w = s * hi; o.w += w; o.h += w * hue;
+    }
+    var best = Object.keys(bins).map(function (k) { return bins[k]; }).sort(function (p, q) { return q.w - p.w; })[0];
+    return best && best.w > 2500 ? best.h / best.w * 60 : null;
+  } catch (e) { return null; }
+}
+function rgb(hue, s, l) { function f(n) { var k = (n + hue / 30) % 12; return Math.round(255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); } return f(0) + "," + f(8) + "," + f(4); }
+function picture(src, cls) { var i = new Image(); if (cls) i.className = cls; i.crossOrigin = "anonymous"; i.src = src; return i; }
 window.render = function (a) {
-  var $ = function (id) { var e = document.getElementById(id); e.textContent = ""; return e; };
-  var box = iconBox(a); $("icon").replaceWith(box); box.id = "icon";
-  $("name").textContent = a.name;
-  $("dev").textContent = a.developer ? "By " + a.developer : "";
+  var $ = function (id) { return document.getElementById(id); };
+  $("name").textContent = a.name; $("text").textContent = a.text; $("kind").textContent = a.kind;
   var chips = $("chips");
-  chips.appendChild(chip("likes", "heart", count(a.likes) + (a.likes === 1 ? " favorite" : " favorites")));
-  if (a.rating != null) chips.appendChild(chip("rating", "star", a.rating + " (" + count(a.ratings) + ")"));
-  chips.appendChild(chip("code", null, "# " + a.code));
+  chips.appendChild(a.go ? chip("main", a.kind === "Game" ? "play" : null, a.go) : chip("main code", null, "# " + a.code));
+  // Small numbers say nothing about an app: shown once there is something to show.
+  if (a.rating != null && a.ratings >= 3) chips.appendChild(chip("rating", "star", a.rating + " (" + count(a.ratings) + ")"));
+  if (a.likes >= 5) chips.appendChild(chip("likes", "heart", count(a.likes) + " favorites"));
   var art = $("art"), cover;
-  function bigIcon() { var big = iconBox(a); big.className = "icon big"; art.textContent = ""; art.appendChild(big); }
-  if (a.cover) { cover = new Image(); cover.className = "cover"; cover.src = a.cover; art.appendChild(cover); }
-  else bigIcon();
+  function show(el) { art.replaceWith(el); art = el; }
+  if (a.cover) { cover = picture(a.cover, "cover"); show(cover); } else show(iconBox(a));
   // Resolves once the images and fonts have loaded (or failed), so the screenshot is complete.
   function loaded() {
     return Promise.all(Array.prototype.map.call(document.images, function (i) { return i.complete ? 0 : new Promise(function (r) { i.addEventListener("load", r); i.addEventListener("error", r); setTimeout(r, 10000); }); }));
   }
   return loaded()
     // A cover that didn't load gets the same artwork as an app without one.
-    .then(function () { if (cover && !cover.naturalWidth) { bigIcon(); return loaded(); } })
+    .then(function () { if (cover && !cover.naturalWidth) { cover = null; show(iconBox(a)); return loaded(); } })
+    .then(function () {
+      var pic = cover || art.querySelector("img"), hue = pic && pic.naturalWidth ? colour(pic) : null;
+      if (hue == null && !(pic && pic.naturalWidth)) hue = [217, 239, 258, 199, 200, 215, 215][TILES.indexOf(tile(a.name))];
+      document.body.style.setProperty("--c", hue == null ? "120,138,166" : rgb(hue, .72, .48));
+      document.body.style.setProperty("--c2", hue == null ? "71,85,105" : rgb((hue + 40) % 360, .6, .38));
+      if (pic && pic.naturalWidth) { $("blur").appendChild(picture(pic.src, "blur")); return loaded(); }
+    })
     .then(function () { return document.fonts.ready; }).then(fit).then(function () { return new Promise(function (r) { requestAnimationFrame(function () { requestAnimationFrame(r); }); }); });
 };
 </script>
