@@ -16,7 +16,6 @@
     <string name="most_liked">Top favorites</string>
     <string name="top_rated">Top rated</string>
     <string name="recently_added">Recently added</string>
-    <string name="community_picks">Community picks</string>
     <string name="see_all">See all</string>
     <string name="period_week">This week</string>
     <string name="period_month">This month</string>
@@ -434,4 +433,23 @@
     <string name="miles_empty">Nothing yet. Favorite a new app you like: if it catches on, you were first aboard.</string>
     <string name="miles_find">Find new apps</string>
     <string name="miles_gone">An app that\'s no longer here</string>
+    <!-- Crew picks, Maiden Voyage, bottle, lighthouse, log (decision 0033) -->
+    <string name="crew_picks">Crew picks</string>
+    <string name="crew_picks_text">Navigators\' and Captains\' favorites first</string>
+    <string name="maiden">Maiden Voyage</string>
+    <string name="first_aboard_button">Be first aboard</string>
+    <string name="bottle">Message in a Bottle</string>
+    <string name="bottle_news">A message in a bottle from the developer of %1$s. It\'s on the app\'s page.</string>
+    <string name="lighthouse">Lighthouse</string>
+    <string name="lighthouse_text">Before an Android app is listed, VirusTotal checks the file with dozens of malware scanners. When you install it, this TV makes sure it got exactly that file.</string>
+    <string name="lighthouse_limits">A clean scan isn\'t a promise that an app is safe. If something looks wrong, choose Report on the app\'s page.</string>
+    <string name="log">Log</string>
+    <string name="log_title">Captain\'s Log</string>
+    <string name="log_news">Your Captain\'s Log for %1$s is ready. See My apps, Log.</string>
+    <string name="log_installed">Apps installed</string>
+    <string name="log_found">New favorites</string>
+    <string name="log_miles">Miles earned</string>
+    <string name="log_devices">Devices that got an app you posted</string>
+    <string name="log_note">Put together on this TV. Only apps that are still installed or still favorites count.</string>
+    <string name="log_empty">A quiet month at sea. Install or favorite an app and it shows up here.</string>
 </resources>

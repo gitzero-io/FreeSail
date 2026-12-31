@@ -65,6 +65,8 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.GppBad
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Mail
+import androidx.compose.material.icons.rounded.Sailing
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Share
@@ -110,6 +112,7 @@ import app.freesail.tv.BuildConfig
 import app.freesail.tv.R
 import app.freesail.tv.Services
 import app.freesail.tv.data.AppDetail
+import app.freesail.tv.data.Bottle
 import app.freesail.tv.data.AppEvent
 import app.freesail.tv.data.SourceInfo
 import app.freesail.tv.data.Version
@@ -164,6 +167,8 @@ class AppVm(app: Application) : AndroidViewModel(app) {
             // Without the function, or an answer, the page just has no badge.
             badge = runCatching { Services.catalog.appBadge(id) }.getOrNull()
         }
+        // The developer's note, for people who have the app. Servers without it: no note.
+        if (!adult && onThisTv) viewModelScope.launch { bottle = runCatching { Services.api.bottles().firstOrNull { it.appId == id } }.getOrNull() }
         if (!adult) viewModelScope.launch {
             // Servers without app_source yet: the card falls back to the link's domain.
             source = runCatching { Services.catalog.appSource(id) }.getOrNull()
@@ -186,6 +191,7 @@ class AppVm(app: Application) : AndroidViewModel(app) {
     var notes by mutableStateOf<ReleaseNotes?>(null); private set
     /** Whether the poster is signed in, or confirmed as the app's developer. */
     var badge by mutableStateOf<PosterBadge?>(null); private set
+    var bottle by mutableStateOf<Bottle?>(null); private set
     var liked by mutableStateOf(false); private set
     /** Just liked: the stars ask for a rating too (decision 0024). */
     var likedNow by mutableStateOf(false); private set
@@ -433,6 +439,7 @@ private fun Hero(vm: AppVm, d: AppDetail, focus: FocusRequester, onBack: () -> U
                     }
                 }
                 if (d.isAdult) FsStatusBadge("18+", FsColors.DestructiveContainer, FsColors.OnDestructiveContainer)
+                if (isMaiden(d.listedAt, d.isAdult)) FsStatusBadge(t(R.string.maiden), FsColors.PrimaryContainer, FsColors.OnPrimaryContainer, Modifier.testTag("maiden"), icon = Icons.Rounded.Sailing)
                 HeroBadges(d.modifiedOf?.let { t(R.string.modified_version, it.name) }, d.tags, vm.badge?.takeIf { it == PosterBadge.User })
             }
             val titlePx = when {
@@ -504,7 +511,8 @@ private fun Hero(vm: AppVm, d: AppDetail, focus: FocusRequester, onBack: () -> U
             ) {
                 InstallButtons(vm.state, vm.progress, d, focus, onInstall, vm::cancelDownload)
                 if (!d.isAdult) FsButton(
-                    text = "${t(if (vm.liked) R.string.liked else R.string.like)} · ${formatCount(d.likeCount)}",
+                    text = if (!vm.liked && canBeFirstAboard(d)) t(R.string.first_aboard_button)
+                        else "${t(if (vm.liked) R.string.liked else R.string.like)} · ${formatCount(d.likeCount)}",
                     onClick = vm::toggleLike,
                     selected = vm.liked,
                     icon = if (vm.liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
@@ -531,6 +539,12 @@ private fun Hero(vm: AppVm, d: AppDetail, focus: FocusRequester, onBack: () -> U
             }
             if (vm.state == InstallState.SignedDifferently) {
                 Text(t(R.string.other_source), style = FsType.Small)
+            }
+            vm.bottle?.takeIf { vm.onThisTv }?.let { b ->
+                Row(Modifier.widthIn(max = 760.px).testTag("bottle"), horizontalArrangement = Arrangement.spacedBy(8.px)) {
+                    Icon(Icons.Rounded.Mail, contentDescription = null, tint = FsColors.Accent, modifier = Modifier.padding(top = 2.px).size(18.px))
+                    Text("${t(R.string.bottle)}: “${b.body}”", style = FsType.Small.copy(color = FsColors.TextNav), maxLines = 4, overflow = TextOverflow.Ellipsis)
+                }
             }
         }
         HeroArt(d)

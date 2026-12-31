@@ -175,7 +175,7 @@ data class HomeData(
     val weekly: Boolean,
     /** The best rated apps, best first; empty while there are too few for a row. */
     val topRated: List<AppSummary> = emptyList(),
-    /** Community picks that aren't in the rows above. Empty when there are too few, or they couldn't be loaded. */
+    /** Crew picks that aren't in the rows above. Empty when there are too few, or they couldn't be loaded. */
     val picks: List<LeaderRow> = emptyList(),
     /** The newest apps, newest first. Empty when there are too few, or they couldn't be loaded. */
     val recent: List<AppSummary> = emptyList(),
@@ -352,7 +352,7 @@ internal fun homeRecoveryInsets(): Modifier =
 private const val HERO_KEY = "hero-"
 private const val HERO_DETAILS_KEY = "hero-details:"
 
-/** How many apps the first "Most liked" row has, and Community picks. */
+/** How many apps the first "Most liked" row has, and Crew picks. */
 private const val HOME_POPULAR = 6
 private const val HOME_PICKS = 10
 private const val HOME_TOP_RATED = 10
@@ -842,7 +842,8 @@ internal fun HomeContent(
                             horizontalArrangement = Arrangement.spacedBy(10.px),
                         ) {
                             Icon(Icons.Rounded.Groups, contentDescription = null, tint = FsColors.Accent, modifier = Modifier.size(22.px))
-                            Text(t(R.string.community_picks), style = FsType.Heading)
+                            Text(t(R.string.crew_picks), style = FsType.Heading)
+                            Text(t(R.string.crew_picks_text), style = FsType.Small, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         CompositionLocalProvider(LocalBringIntoViewSpec provides defaultSpec) {
                             LazyRow(

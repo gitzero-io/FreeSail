@@ -31,6 +31,7 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.SendToMobile
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Tv
@@ -256,6 +257,12 @@ fun SettingsScreen(onAdult: () -> Unit = {}, onLinkTv: () -> Unit = {}) {
                     kind = if (allowed) ButtonKind.Secondary else ButtonKind.Primary,
                     icon = Icons.AutoMirrored.Rounded.OpenInNew,
                 )
+            }
+
+            // ---- Lighthouse (decision 0033): how apps are checked
+            Section(t(R.string.lighthouse), Icons.Rounded.Shield) {
+                Text(t(R.string.lighthouse_text), style = FsType.Body)
+                Text(t(R.string.lighthouse_limits), style = FsType.Small)
             }
 
             // ---- Send to my TV (decision 0022)
