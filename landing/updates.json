@@ -1,9 +1,9 @@
 {
-  "version_code": 21,
-  "version_name": "0.15.0",
-  "url": "https://github.com/gitzero-io/FreeSail/releases/download/v0.15.0/FreeSail.apk",
-  "sha256": "0f00a1b7ed7a485a963573bf85b1762b1ba1ead3c359555cc8683747fbdb0a54",
-  "size": 3100467,
-  "notes": "Codes from the Downloader app work in FreeSail too: type one under Code or in Search to open the app.",
+  "version_code": 22,
+  "version_name": "0.16.0",
+  "url": "https://github.com/gitzero-io/FreeSail/releases/download/v0.16.0/FreeSail.apk",
+  "sha256": "593705754ff1b316673ccfcb021333e581b746d047b4c3ea158889809c522cfe",
+  "size": 3190291,
+  "notes": "Earn Nautical Miles for finding good apps, see your month in the Captain's Log, and find new apps on Home. A ship's bell rings when a download is done.",
   "min_sdk": 29
 }
