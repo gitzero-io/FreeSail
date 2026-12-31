@@ -37,6 +37,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.zIndex
 import androidx.compose.runtime.CompositionLocalProvider
@@ -115,7 +117,12 @@ import app.freesail.tv.data.Bottle
 import app.freesail.tv.data.AppEvent
 import app.freesail.tv.data.SourceInfo
 import app.freesail.tv.data.Version
+import app.freesail.tv.install.InstallFile
 import app.freesail.tv.install.InstallState
+import app.freesail.tv.install.bestFile
+import app.freesail.tv.install.catalogVersionCode
+import app.freesail.tv.install.filesOf
+import app.freesail.tv.install.runsOn
 import app.freesail.tv.install.Progress
 import app.freesail.tv.install.Installed
 import app.freesail.tv.install.InstalledInfo
@@ -144,8 +151,12 @@ import app.freesail.tv.util.formatSize
 import app.freesail.tv.util.galleryImages
 import app.freesail.tv.util.resolveStorageUrl
 import coil3.compose.AsyncImage
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+
+/** The processors this TV runs apps for, best first. */
+private val TV_ABIS: List<String> by lazy { Build.SUPPORTED_ABIS.toList() }
 
 class AppVm(app: Application) : AndroidViewModel(app) {
     private var appId: String? = null
@@ -173,6 +184,8 @@ class AppVm(app: Application) : AndroidViewModel(app) {
             source = runCatching { Services.catalog.appSource(id) }.getOrNull()
             liked = Services.account.isLiked(id) ?: liked
         }
+        // Without an answer there is only the listed file, as before.
+        if (!adult) versionsJob = viewModelScope.launch { versions = runCatching { Services.catalog.versions(id) }.getOrDefault(versions) }
         // Without notes, or without an answer, the page just goes without "What's new".
         viewModelScope.launch { notes = d.latest?.let { runCatching { Services.catalog.releaseNotes(it.apkUrl) }.getOrNull() } }
         if (!adult) reviews.load()
@@ -188,6 +201,9 @@ class AppVm(app: Application) : AndroidViewModel(app) {
     var source by mutableStateOf<SourceInfo?>(null); private set
     /** What the developer wrote about this version. */
     var notes by mutableStateOf<ReleaseNotes?>(null); private set
+    /** The live versions with their builds, newest first; empty until loaded, and for 18+ apps. */
+    var versions by mutableStateOf<List<Version>>(emptyList()); private set
+    private var versionsJob: Job? = null
     /** Whether the poster is signed in, or confirmed as the app's developer. */
     var badge by mutableStateOf<PosterBadge?>(null); private set
     var bottle by mutableStateOf<Bottle?>(null); private set
@@ -216,14 +232,33 @@ class AppVm(app: Application) : AndroidViewModel(app) {
         state = installState(installed, v.versionCode, d.certSha256)
     }
 
-    fun install() {
+    /** Installs [chosen], or the file that suits this TV. */
+    fun install(chosen: InstallFile? = null) {
         val d = detail ?: return
         val v = d.latest ?: return
+        val listed = bestFile(v, TV_ABIS, Build.VERSION.SDK_INT)
+        val loading = versionsJob?.takeIf { it.isActive }
+        if (chosen != null || loading == null || listed.runsOn(TV_ABIS, Build.VERSION.SDK_INT)) {
+            start(d, chosen ?: best ?: listed)
+        } else viewModelScope.launch { // the listed file can't run here: see first whether another build can
+            loading.join()
+            start(d, best ?: listed)
+        }
+    }
+
+    private fun start(d: AppDetail, file: InstallFile) {
+        Services.buildCodes.installing(d.packageName, file)
         Services.installs.install(
-            d.id, v.id, v.apkUrl, v.fileSha256, v.fileSize,
-            d.packageName, v.versionCode, listingCert(d.certSha256, v.certSha256),
+            d.id, file.versionId, file.url, file.sha256, file.size,
+            d.packageName, file.versionCode, listingCert(d.certSha256, file.certSha256),
         )
     }
+
+    /** What [install] takes when nobody chooses; null until the versions have loaded. */
+    val best: InstallFile? get() = versions.firstOrNull { it.id == detail?.latest?.id }?.let { bestFile(it, TV_ABIS, Build.VERSION.SDK_INT) }
+
+    /** Every file this TV can install, newest version first; of older versions only those with a clean scan. */
+    val files: List<InstallFile> get() = versions.filter { it.id == detail?.latest?.id || it.scanStatus == "clean" }.flatMap(::filesOf).filter { it.runsOn(TV_ABIS, Build.VERSION.SDK_INT) }
 
     /** Stops a download in progress; the page then reports "Download cancelled." */
     fun cancelDownload() {
@@ -288,7 +323,8 @@ internal fun appGone(onBack: () -> Unit) = RecoveryConfig(
 @Composable
 private fun AppPage(vm: AppVm, d: AppDetail, primaryFocus: FocusRequester, autoInstall: Boolean, onBack: () -> Unit, needsSetup: () -> Unit) {
     val context = LocalContext.current
-    val startInstall = { if (!UnknownSources.allowed(context) && !Services.shizuku.ready) needsSetup() else vm.install() }
+    val installFile: (InstallFile?) -> Unit = { if (!UnknownSources.allowed(context) && !Services.shizuku.ready) needsSetup() else vm.install(it) }
+    val startInstall = { installFile(null) }
 
     LaunchedEffect(d.id) {
         if (autoInstall && !vm.autoInstallHandled) {
@@ -309,7 +345,12 @@ private fun AppPage(vm: AppVm, d: AppDetail, primaryFocus: FocusRequester, autoI
     Pages(Modifier.topBarDownTarget(existing = primaryFocus), first = {
         Hero(vm, d, primaryFocus, onBack, startInstall, onReviews = { runCatching { rateFocus.requestFocus() } })
         Row(Modifier.fillMaxWidth().weight(1f).padding(bottom = FsSpacing.ScreenBottom), horizontalArrangement = Arrangement.spacedBy(18.px)) {
-            Card(weight = 1.15f) { VersionCard(d, vm.state, vm.installed, vm.notes) }
+            Card(weight = 1.15f) {
+                VersionCard(d, vm.state, vm.installed, vm.notes) {
+                    val busy = vm.progress is Progress.Downloading || vm.progress == Progress.Installing
+                    if (vm.files.size > 1 && !busy) VersionsButton(d, vm.files, vm.best, installFile)
+                }
+            }
             Card(weight = 1.3f) { TrustCard(d, vm.state, vm.source) }
         }
     }, rest = buildList {
@@ -909,9 +950,78 @@ private fun NotesDialog(d: AppDetail, notes: ReleaseNotes, onClose: () -> Unit) 
     LaunchedEffect(Unit) { delay(50); runCatching { close.requestFocus() } }
 }
 
+/** A small button in a card's title row. */
+@Composable
+private fun CardButton(text: String, onClick: () -> Unit, modifier: Modifier) = TonalSurface(
+    onClick = onClick,
+    modifier = modifier,
+    shape = FsShapes.Pill,
+    container = FsColors.SurfaceContainerHigh,
+    focusedContainer = FsColors.SurfaceContainerHighest,
+    focusedScale = 1.03f,
+) {
+    Text(
+        text,
+        style = FsType.Small.copy(fontWeight = FontWeight(600), color = FsColors.TextNav),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.padding(horizontal = 12.px, vertical = 3.px),
+    )
+}
+
+/** Opens the list of files to install instead of the one FreeSail would take. */
+@Composable
+private fun VersionsButton(d: AppDetail, files: List<InstallFile>, best: InstallFile?, onInstall: (InstallFile?) -> Unit) {
+    val context = LocalContext.current
+    var open by rememberSaveable(d.id) { mutableStateOf(false) }
+    val focus = remember { FocusRequester() }
+    RestoreFocusOnClose(open, focus)
+    CardButton(t(R.string.versions), { open = true }, Modifier.focusRequester(focus).testTag("versions"))
+    if (open) VersionsDialog(
+        d.name, files, best,
+        installedCode = remember { Installed.info(context, d.packageName)?.versionCode?.let(::catalogVersionCode) },
+        onInstall = { open = false; onInstall(it) },
+        onClose = { open = false },
+    )
+}
+
+/** Other builds and older versions (decision 0039). Android never replaces an app with an older one, so those are off while it's installed. */
+@Composable
+internal fun VersionsDialog(appName: String, files: List<InstallFile>, best: InstallFile?, installedCode: Long?, onInstall: (InstallFile) -> Unit, onClose: () -> Unit) {
+    val close = remember { FocusRequester() }
+    val older = { f: InstallFile -> installedCode != null && f.versionCode < installedCode }
+    FsDialogShell(onDismissRequest = onClose, width = 860.px) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.px)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.px)) {
+                Icon(Icons.Rounded.SystemUpdate, contentDescription = null, tint = FsColors.Accent, modifier = Modifier.size(18.px))
+                Text(t(R.string.versions), style = FsType.Eyebrow)
+            }
+            Text(appName, style = grotesk(36, 700, tracking = -0.02f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(t(if (files.any(older)) R.string.versions_older else R.string.versions_text), style = FsType.Body)
+            Column(
+                Modifier.heightIn(max = 380.px).verticalScroll(rememberScrollState()).padding(FsSpacing.Xs),
+                verticalArrangement = Arrangement.spacedBy(FsSpacing.Xs),
+            ) {
+                files.forEachIndexed { i, f ->
+                    FsButton(fileLabel(f, f == best), { onInstall(f) }, Modifier.testTag("version-$i"), enabled = !older(f), icon = Icons.Rounded.Download, compact = true)
+                }
+            }
+            FsButton(t(R.string.close), onClose, Modifier.focusRequester(close), kind = ButtonKind.Ghost, icon = Icons.Rounded.Close)
+        }
+    }
+    LaunchedEffect(Unit) { delay(50); runCatching { close.requestFocus() } }
+}
+
+private fun fileLabel(f: InstallFile, best: Boolean): String = listOfNotNull(
+    versionLabel(f.versionName) ?: f.versionCode.toString(),
+    f.abi?.let { if (it == "universal") t(R.string.versions_universal) else it },
+    f.size?.let(::formatSize),
+    if (best) t(R.string.versions_best) else null,
+).joinToString(" · ")
+
 /** The listing's version against this TV's, and whether it suits this TV: most useful line first, whole lines only. */
 @Composable
-internal fun ColumnScope.VersionCard(d: AppDetail, state: InstallState, installed: InstalledInfo?, notes: ReleaseNotes? = null) {
+internal fun ColumnScope.VersionCard(d: AppDetail, state: InstallState, installed: InstalledInfo?, notes: ReleaseNotes? = null, versions: @Composable () -> Unit = {}) {
     val v = d.latest
     var readingNotes by rememberSaveable(d.id) { mutableStateOf(false) }
     val notesFocus = remember { FocusRequester() }
@@ -929,22 +1039,8 @@ internal fun ColumnScope.VersionCard(d: AppDetail, state: InstallState, installe
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        if (notes != null) TonalSurface(
-            onClick = { readingNotes = true },
-            modifier = Modifier.focusRequester(notesFocus).testTag("whats-new"),
-            shape = FsShapes.Pill,
-            container = FsColors.SurfaceContainerHigh,
-            focusedContainer = FsColors.SurfaceContainerHighest,
-            focusedScale = 1.03f,
-        ) {
-            Text(
-                t(R.string.whats_new),
-                style = FsType.Small.copy(fontWeight = FontWeight(600), color = FsColors.TextNav),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = 12.px, vertical = 3.px),
-            )
-        }
+        versions()
+        if (notes != null) CardButton(t(R.string.whats_new), { readingNotes = true }, Modifier.focusRequester(notesFocus).testTag("whats-new"))
     }
     if (readingNotes && notes != null) NotesDialog(d, notes, onClose = { readingNotes = false })
     if (v == null) {

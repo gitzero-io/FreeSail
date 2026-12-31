@@ -70,6 +70,20 @@ data class Version(
     val scanStatus: String = "unknown",
     val scanCheckedAt: String? = null,
     val createdAt: String? = null,
+    /** Its files for other processors; only in [app.freesail.tv.data.repo.CatalogSource.versions]. */
+    val builds: List<VersionBuild> = emptyList(),
+)
+
+/** A version's file for another processor (decision 0039), scanned like the listed one. */
+@Serializable
+data class VersionBuild(
+    val abi: String,
+    val apkUrl: String,
+    val versionCode: Long,
+    val minSdk: Int? = null,
+    val fileSha256: String,
+    val fileSize: Long? = null,
+    val certSha256: String,
 )
 
 @Serializable

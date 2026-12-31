@@ -11,6 +11,7 @@ import app.freesail.tv.data.PosterBadge
 import app.freesail.tv.data.Review
 import app.freesail.tv.data.SearchHit
 import app.freesail.tv.data.SourceInfo
+import app.freesail.tv.data.Version
 import app.freesail.tv.util.BrowseChoice
 import app.freesail.tv.util.BrowseSort
 import app.freesail.tv.util.SearchQuery
@@ -25,6 +26,8 @@ interface CatalogSource {
     suspend fun ratedApps(limit: Int): List<AppSummary> = emptyList()
     suspend fun allApps(): List<AppSummary>
     suspend fun app(id: String): AppDetail?
+    /** The live versions of a public app, newest first, each with its builds. */
+    suspend fun versions(appId: String): List<Version> = emptyList()
     suspend fun appSource(appId: String): SourceInfo?
     suspend fun appBadge(appId: String): PosterBadge? = null
     suspend fun adultApps(): List<AppSummary> = emptyList()
@@ -105,6 +108,7 @@ class CatalogRepository(
     }
     fun cachedHomeFeed(): HomeFeed? = home.peek(Unit)
 
+    suspend fun versions(appId: String): List<Version> = api.versions(appId)
     suspend fun appSource(appId: String): SourceInfo? = api.appSource(appId)
     suspend fun appBadge(appId: String): PosterBadge? = api.appBadge(appId)
 
