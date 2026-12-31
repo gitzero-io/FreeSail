@@ -596,9 +596,9 @@ function rating(a) {
 }
 function many(n, one) { return count(n) + " " + one + (n === 1 ? "" : "s"); }
 function shareButton(a, cls) {
-  // The app's page with its rich link preview. Those are only made for Android apps so far.
+  // The app's page with its own link preview (scripts/share).
   var onTv = !a.platforms || a.platforms.indexOf("android") >= 0;
-  var url = new URL(onTv ? "../a/" + a.short_code + "/" : "#/app/" + a.short_code, location.href.split("#")[0]).href;
+  var url = new URL("../a/" + a.short_code + "/", location.href.split(/[?#]/)[0]).href;
   return btn(cls === "ghost" ? "outlined" : "tonal", "Share", { icon: "share", onclick: function () {
     if (navigator.share) navigator.share({ title: a.name, text: a.name + " on FreeSail" + (onTv && a.tv_ready !== false ? ": type code " + a.short_code + " on your TV." : ""), url: url }).catch(function () {});
     else if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { FSUI.toast("Link copied"); });
