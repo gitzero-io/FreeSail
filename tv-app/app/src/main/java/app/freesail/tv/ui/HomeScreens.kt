@@ -175,8 +175,8 @@ data class HomeData(
     val weekly: Boolean,
     /** The best rated apps, best first; empty while there are too few for a row. */
     val topRated: List<AppSummary> = emptyList(),
-    /** Crew picks that aren't in the rows above. Empty when there are too few, or they couldn't be loaded. */
-    val picks: List<LeaderRow> = emptyList(),
+    /** [featured] are the Crew picks (decision 0035). False: none were chosen, or they couldn't be loaded, and it's the top of [rows]. */
+    val crewPicks: Boolean = false,
     /** The newest apps, newest first. Empty when there are too few, or they couldn't be loaded. */
     val recent: List<AppSummary> = emptyList(),
 )
@@ -185,13 +185,6 @@ internal fun homeTopRated(apps: List<AppSummary>): List<AppSummary> = topRated(a
 
 /** Apps can list 18+ apps, Home never does. */
 internal fun homeRecent(apps: List<AppSummary>): List<AppSummary> = apps.filter { !it.isAdult }.take(HOME_RECENT).takeIf { it.size >= HOME_ROW_MIN }.orEmpty()
-
-/** [picks] without the apps in the two rows above; nothing if that leaves too few for a row. */
-internal fun homePicks(picks: List<LeaderRow>, rows: List<LeaderRow>, topRated: List<AppSummary> = emptyList()): List<LeaderRow> {
-    val shown = rows.take(HOME_POPULAR).mapTo(HashSet()) { it.appId }
-    topRated.mapTo(shown) { it.id }
-    return picks.filter { it.appId !in shown }.take(HOME_PICKS).takeIf { it.size >= HOME_ROW_MIN }.orEmpty()
-}
 
 /** The whole catalog, only for Home's Categories row (names and counts). It arrives on its own. */
 data class HomeCategories(
@@ -204,7 +197,8 @@ internal fun cachedHomeData(catalog: CatalogRepository): HomeData? {
     val week = catalog.cachedLeaderboard(Period.Week) ?: return null
     val weekly = week.isNotEmpty()
     val rows = if (weekly) week else (catalog.cachedLeaderboard(Period.All) ?: return null)
-    val featured = rows.take(5).mapNotNull { catalog.cachedApp(it.appId) }
+    val picked = catalog.cachedCommunityPicks().orEmpty().take(HOME_PICKS).mapNotNull { catalog.cachedApp(it.appId) }
+    val featured = picked.ifEmpty { rows.take(HOME_FEATURED).mapNotNull { catalog.cachedApp(it.appId) } }
     if (rows.isNotEmpty() && featured.isEmpty()) return null
     val topRated = homeTopRated(catalog.cachedRatedApps().orEmpty())
     return HomeData(
@@ -212,7 +206,7 @@ internal fun cachedHomeData(catalog: CatalogRepository): HomeData? {
         featured = featured,
         weekly = weekly,
         topRated = topRated,
-        picks = homePicks(catalog.cachedCommunityPicks().orEmpty(), rows, topRated),
+        crewPicks = picked.isNotEmpty(),
         recent = homeRecent(catalog.cachedRecentApps().orEmpty()),
     )
 }
@@ -242,7 +236,8 @@ internal class HomeController(
         val week = catalog.leaderboard(Period.Week)
         val weekly = week.isNotEmpty()
         val rows = if (weekly) week else catalog.leaderboard(Period.All)
-        val ids = rows.take(FEATURED).map { it.appId }
+        val picked = picks.await().take(HOME_PICKS)
+        val ids = picked.ifEmpty { rows.take(HOME_FEATURED) }.map { it.appId }
         val (detailResults, liked) = coroutineScope {
             val details = ids.map { id ->
                 async {
@@ -264,7 +259,7 @@ internal class HomeController(
         }
         likedIds = liked
         val topRated = homeTopRated(rated.await())
-        HomeData(rows = rows, featured = details, weekly = weekly, topRated = topRated, picks = homePicks(picks.await(), rows, topRated),
+        HomeData(rows = rows, featured = details, weekly = weekly, topRated = topRated, crewPicks = picked.isNotEmpty(),
             recent = homeRecent(recent.await()))
     }
 
@@ -298,7 +293,6 @@ internal class HomeController(
                 rows = data.rows.map {
                     if (it.appId == appId) it.copy(likeCount = it.likeCount + delta, periodLikes = it.periodLikes + delta) else it
                 },
-                picks = data.picks.map { if (it.appId == appId) it.copy(likeCount = it.likeCount + delta) else it },
             )
         }
     }
@@ -309,11 +303,6 @@ internal class HomeController(
         throw e
     } catch (_: Throwable) {
         cached().orEmpty()
-    }
-
-    private companion object {
-        /** How many banners the carousel has. */
-        const val FEATURED = 5
     }
 }
 
@@ -352,16 +341,17 @@ internal fun homeRecoveryInsets(): Modifier =
 private const val HERO_KEY = "hero-"
 private const val HERO_DETAILS_KEY = "hero-details:"
 
-/** How many apps the first "Most liked" row has, and Crew picks. */
+/** How many banners there are: the chart's top apps, or up to [HOME_PICKS] Crew picks. */
+private const val HOME_FEATURED = 5
+/** How many apps the first "Most liked" row has. */
 private const val HOME_POPULAR = 6
-private const val HOME_PICKS = 10
+private const val HOME_PICKS = 8
 private const val HOME_TOP_RATED = 10
 private const val HOME_RECENT = 12
 /** A row with fewer apps than this isn't shown. */
 private const val HOME_ROW_MIN = 3
 private const val RATED_KEY = "rated-"
 private const val RECENT_KEY = "recent-"
-private const val PICK_KEY = "pick-"
 
 /** How many favorites Home shows; the rest are under My apps. */
 private const val HOME_FAVORITES = 10
@@ -443,7 +433,7 @@ fun HomeScreen(
             favorites = remember(Services.account.likes, vm.categories) { Services.account.favorites() },
             onSeeFavorites = onSeeFavorites,
             topRated = data.topRated,
-            picks = data.picks,
+            crewPicks = data.crewPicks,
             recent = data.recent,
             onSeeNewest = onSeeNewest,
             ask = Services.ratePrompts.ask,
@@ -487,7 +477,7 @@ internal fun HomeContent(
     favorites: List<AppSummary>? = emptyList(),
     onSeeFavorites: () -> Unit = {},
     topRated: List<AppSummary> = emptyList(),
-    picks: List<LeaderRow> = emptyList(),
+    crewPicks: Boolean = false,
     recent: List<AppSummary> = emptyList(),
     onSeeNewest: () -> Unit = {},
     /** The question for a rating, under the banners. */
@@ -640,6 +630,7 @@ internal fun HomeContent(
                         app = app,
                         rank = index + 1,
                         weekly = weekly,
+                        crewPick = crewPicks,
                         liked = isLiked,
                         expanded = carouselHasFocus,
                         actionFocus = slideFocus,
@@ -833,45 +824,6 @@ internal fun HomeContent(
                     }
                 }
             }
-            if (picks.isNotEmpty()) {
-                item(key = "picks-row") {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.px)) {
-                        Row(
-                            Modifier.fillMaxWidth().padding(horizontal = FsSpacing.ScreenHorizontal),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.px),
-                        ) {
-                            Icon(Icons.Rounded.Groups, contentDescription = null, tint = FsColors.Accent, modifier = Modifier.size(22.px))
-                            Text(t(R.string.crew_picks), style = FsType.Heading)
-                            Text(t(R.string.crew_picks_text), style = FsType.Small, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        CompositionLocalProvider(LocalBringIntoViewSpec provides defaultSpec) {
-                            LazyRow(
-                                modifier = Modifier.focusRestorer(),
-                                contentPadding = PaddingValues(horizontal = FsSpacing.ScreenHorizontal, vertical = 10.px),
-                                horizontalArrangement = Arrangement.spacedBy(18.px),
-                            ) {
-                                items(picks, key = { it.appId }) { r ->
-                                    AppBannerCard(
-                                        name = r.name,
-                                        developer = r.developerName,
-                                        icon = r.iconUrl,
-                                        cover = r.coverUrl,
-                                        rating = r.ratingAvg,
-                                        reviews = r.ratingCount,
-                                        modifier = Modifier.width(236.px).returnFocusTarget(PICK_KEY + r.appId).testTag("pick-${r.appId}"),
-                                        onClick = {
-                                            onOpenApp(r.appId)
-                                            returnFocus.value = PICK_KEY + r.appId // the app can be in another row too
-                                        },
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
             if (groups.isNotEmpty() || categoriesFailed || categoriesPending) {
                 item(key = "categories-row") {
                     Column(verticalArrangement = Arrangement.spacedBy(12.px)) {
@@ -1129,6 +1081,8 @@ private fun ImmersiveHeroSlide(
     app: AppDetail,
     rank: Int,
     weekly: Boolean,
+    /** Says "Crew pick" instead of its place in the charts. */
+    crewPick: Boolean,
     liked: Boolean,
     expanded: Boolean,
     actionFocus: FocusRequester,
@@ -1218,9 +1172,9 @@ private fun ImmersiveHeroSlide(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.px),
                 ) {
-                    Icon(Icons.Rounded.Star, contentDescription = null, tint = FsColors.Accent, modifier = Modifier.size(16.px))
+                    Icon(if (crewPick) Icons.Rounded.Groups else Icons.Rounded.Star, contentDescription = null, tint = FsColors.Accent, modifier = Modifier.size(16.px))
                     Text(
-                        t(R.string.rank_phrase, rank, t(if (weekly) R.string.phrase_week else R.string.phrase_all)),
+                        if (crewPick) t(R.string.crew_pick) else t(R.string.rank_phrase, rank, t(if (weekly) R.string.phrase_week else R.string.phrase_all)),
                         style = FsType.Eyebrow,
                     )
                 }

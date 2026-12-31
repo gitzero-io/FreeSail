@@ -431,10 +431,9 @@
     <string name="miles_empty">Nada ainda. Favorite um app novo de que você goste: se fizer sucesso, você foi dos primeiros a bordo.</string>
     <string name="miles_find">Encontrar apps novos</string>
     <string name="miles_gone">Um app que não está mais aqui</string>
-    <!-- Crew picks, Maiden Voyage, bottle, lighthouse, log (decision 0033) -->
-    <string name="crew_picks">Escolhas da tripulação</string>
-    <string name="crew_picks_text">Primeiro, os favoritos de navegadores e capitães</string>
-    <string name="maiden">Viagem inaugural</string>
+    <!-- Crew pick, the New tag, bottle, lighthouse, log (decision 0033) -->
+    <string name="crew_pick">Escolha da tripulação</string>
+    <string name="maiden">Novo</string>
     <string name="first_aboard_button">Suba a bordo primeiro</string>
     <string name="bottle">Mensagem na garrafa</string>
     <string name="bottle_news">Uma mensagem na garrafa do desenvolvedor de %1$s. Está na página do app.</string>

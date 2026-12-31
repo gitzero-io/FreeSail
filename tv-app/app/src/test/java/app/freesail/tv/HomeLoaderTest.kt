@@ -11,7 +11,6 @@ import app.freesail.tv.data.repo.CatalogRepository
 import app.freesail.tv.data.repo.CatalogSource
 import app.freesail.tv.ui.HomeController
 import app.freesail.tv.ui.HomeData
-import app.freesail.tv.ui.homePicks
 import app.freesail.tv.util.LoadState
 import app.freesail.tv.util.Loader
 import kotlinx.coroutines.CompletableDeferred
@@ -110,14 +109,24 @@ class HomeLoaderTest {
         return ctrl to repo
     }
 
-    @Test fun communityPicksLeaveOutWhatMostLikedShows() {
-        val api = FakeHomeCatalog().apply { picks = listOf("a1", "b", "c", "a2", "d").mapIndexed { i, id -> leaderRow(id, i + 1, 3) } }
-        val (ctrl, _) = controller(api)
+    @Test fun crewPicksFillTheBannersInTheirOrder() {
+        val api = FakeHomeCatalog().apply {
+            picks = listOf("a2", "gone", "a1").mapIndexed { i, id -> leaderRow(id, i + 1, 3) } // one was removed a moment ago
+        }
+        val (ctrl, repo) = controller(api)
         ctrl.load()
-        assertEquals(listOf("b", "c", "d"), ctrl.loader.value!!.picks.map { it.appId })
-        ctrl.applyLikeChange("c", currentlyLiked = false)
-        assertEquals(4, ctrl.loader.value!!.picks[1].likeCount)
-        assertTrue(homePicks(api.picks.take(3), api.weekRows).isEmpty()) // two cards don't make a row
+        assertEquals(listOf("a2", "a1"), ctrl.loader.value!!.featured.map { it.id })
+        assertTrue(ctrl.loader.value!!.crewPicks)
+        val cached = app.freesail.tv.ui.cachedHomeData(repo)!!
+        assertEquals(listOf("a2", "a1"), cached.featured.map { it.id })
+        assertTrue(cached.crewPicks)
+    }
+
+    @Test fun withoutCrewPicksTheChartsFillTheBanners() {
+        val (ctrl, _) = controller(FakeHomeCatalog())
+        ctrl.load()
+        assertEquals(listOf("a1", "a2"), ctrl.loader.value!!.featured.map { it.id })
+        assertTrue(!ctrl.loader.value!!.crewPicks)
     }
 
     private fun ratedApp(id: String, avg: Double, reviews: Int) = AppSummary(id = id, name = id, ratingAvg = avg, ratingCount = reviews)
@@ -128,15 +137,13 @@ class HomeLoaderTest {
         assertEquals(listOf("many"), app.freesail.tv.util.topRated(apps, 1).map { it.id })
     }
 
-    @Test fun topRatedIsARowFromThreeAppsAndPicksLeaveItsAppsOut() {
+    @Test fun topRatedIsARowFromThreeApps() {
         val api = FakeHomeCatalog().apply {
             rated = listOf(ratedApp("b", 5.0, 2), ratedApp("c", 4.0, 2), ratedApp("a1", 4.5, 2))
-            picks = listOf("b", "d", "e", "f").mapIndexed { i, id -> leaderRow(id, i + 1, 3) }
         }
         val (ctrl, _) = controller(api)
         ctrl.load()
         assertEquals(listOf("b", "a1", "c"), ctrl.loader.value!!.topRated.map { it.id })
-        assertEquals(listOf("d", "e", "f"), ctrl.loader.value!!.picks.map { it.appId })
         assertTrue(app.freesail.tv.ui.homeTopRated(api.rated.take(2)).isEmpty())
     }
 
@@ -169,7 +176,7 @@ class HomeLoaderTest {
         val (ctrl, _) = controller(api)
         ctrl.load()
         assertEquals(listOf("a1", "a2"), ctrl.loader.value!!.featured.map { it.id })
-        assertTrue(ctrl.loader.value!!.picks.isEmpty())
+        assertTrue(!ctrl.loader.value!!.crewPicks)
         assertTrue(ctrl.loader.value!!.topRated.isEmpty())
         assertTrue(ctrl.loader.value!!.recent.isEmpty())
     }
