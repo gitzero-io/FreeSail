@@ -64,6 +64,14 @@ export const MESSAGES: Record<string, string> = {
   review_too_long: "Reviews can be at most 500 characters.",
   review_name_too_long: "Names can be at most 30 characters.",
   review_locked: "A moderator hid this review, so it can't be changed.",
+  // Verified Developer (decision 0029)
+  developer_sign_in: "Sign in with GitHub to ask for the Verified Developer badge.",
+  developer_not_your_app: "That isn't one of your live apps.",
+  developer_no_proof_possible: "We can't check this app by itself: its file is on a shared site. Post it from your own repository or website.",
+  developer_rate_limited: "That's enough checks for today. Try again tomorrow.",
+  developer_code_not_found: "We couldn't find the code there yet. Check the file's name and place, then try again.",
+  developer_not_repo_owner: "Your GitHub account doesn't own that repository any more.",
+  developer_check_failed: "That site didn't answer. Try again in a few minutes.",
   name_missing: "This APK has no name in it. Type the app name.",
   internal: "Something went wrong on our side. Try again.",
 };
