@@ -256,6 +256,9 @@
   .s-rejected, .s-removed { background:var(--fs-error-container); color:var(--fs-error); }
 
   /* How your apps are doing: a card per app, with new devices per day. */
+  .devs .row { display:grid; grid-template-columns:50px minmax(0,1fr) auto; gap:16px; align-items:center; margin-top:12px; padding:16px 22px; border-radius:var(--r-lg); background:var(--fs-surface-1); }
+  .devs .t > b { display:block; } .devs .row p { margin:4px 0 0; color:var(--fs-text-2); font-size:14px; overflow-wrap:anywhere; } .devs .row code { user-select:all; color:var(--fs-text); }
+  @media (max-width:600px) { .devs .row { grid-template-columns:50px minmax(0,1fr); } .devs .row > :last-child:not(.t) { grid-column:2; justify-self:start; } }
   .mystat { margin-top:16px; padding:22px; border-radius:var(--r-lg); background:var(--fs-surface-1); }
   .mystat .who { display:grid; grid-template-columns:50px minmax(0,1fr) auto; gap:16px; align-items:center; }
   .mystat .who b { display:block; font-size:16px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -1295,6 +1298,51 @@ function myStats() {
   return box;
 }
 
+// ---- The Verified Developer badge for your own apps (decision 0029): where each stands, and how to prove it.
+function developerRow(a) {
+  var row = h("div", { class: "row" });
+  function draw(note) {
+    var text, action = null, owns = a.method === "github_owner";
+    if (a.state === "confirmed") text = [h("span", { class: "vbadge dev" }, ic("verified"), "Verified Developer")];
+    else if (a.state === "waiting") text = ["Thanks, that worked. A person looks at it next, then the badge appears."];
+    else if (a.state === "refused") text = ["We couldn't confirm that this app is yours."];
+    else {
+      action = btn("tonal", a.state === "none" ? "I made this app" : "Check again", { onclick: function () { ask(action); } });
+      text = a.state === "none" ? ["Get the Verified Developer badge if you made this app."]
+        : owns ? [] : ["To show it's yours, put a file named ", h("b", { text: "freesail.txt" }), " in the "]
+          .concat(a.method === "website" ? [h("b", { text: ".well-known" }), " folder of ", h("b", { text: a.origin })] : ["top folder of ", h("b", { text: "github.com/" + a.origin })],
+            [", with only this line in it: ", h("code", { text: a.token })]);
+    }
+    row.textContent = "";
+    [appIcon(a.icon_url, a.name), h("div", { class: "t" }, h("b", { text: a.name }), text.length ? h("p", null, text) : null, note ? h("p", { class: "bad", role: "status", text: note }) : null), action]
+      .forEach(function (x) { if (x) row.appendChild(x); });
+  }
+  function ask(b) {
+    b.loading = true;
+    var first = a.state === "none";
+    FS.token().then(function (jwt) {
+      return fetch(API + "/functions/v1/ingest/developer", { method: "POST", body: JSON.stringify({ app_id: a.app_id }),
+        headers: { "apikey": KEY, "authorization": "Bearer " + jwt, "content-type": "application/json" } });
+    }).then(function (r) { return r.json(); }).then(function (r) {
+      if (r.errors) { draw(r.errors[0].message); return; }
+      a.state = r.state; a.method = r.method; a.origin = r.origin; a.token = r.token;
+      // The first time there can't be a code yet: show what to do, not an error.
+      draw(first && r.reason === "developer_code_not_found" ? "" : r.message);
+    }).catch(function () { draw("That didn't work. Try again."); });
+  }
+  draw();
+  return row;
+}
+function myBadges() {
+  var box = h("div", { class: "devs" });
+  rest("/rest/v1/rpc/my_developer_claims", {}, true).then(function (list) {
+    if (!list.length) return;
+    box.appendChild(h("div", { class: "section" }, h("h2", null, ic("verified"), "Did you make these apps?")));
+    list.forEach(function (a) { box.appendChild(developerRow(a)); });
+  }).catch(function () {});   // My posts works without it
+  return box;
+}
+
 function mine(n) {
   if (!FS.user()) {
     var signBtn = btn("filled", "Sign in with GitHub", { onclick: function () { signBtn.loading = true; FS.signIn(); } });
@@ -1320,7 +1368,7 @@ function mine(n) {
         h("span", { class: "status s-" + st, text: STATUS[st] || st })];
       return st === "live" && a.short_code ? ink(h("a", { class: "post", href: "#/app/" + a.short_code }, inner)) : h("div", { class: "post" }, inner);
     })) : state("⛵", "Nothing posted yet", "You haven't posted anything from the web yet.", [btn("filled", "Post an app", { href: "../post/index.html" })]);
-    put(n, h("div", null, head, rows.length ? myStats() : null, rows.length ? h("div", { class: "section" }, h("h2", { text: "Posts" })) : null, body));
+    put(n, h("div", null, head, rows.length ? myStats() : null, rows.length ? myBadges() : null, rows.length ? h("div", { class: "section" }, h("h2", { text: "Posts" })) : null, body));
   }).catch(function () { put(n, h("div", null, head, failed(route))); });
 }
 
