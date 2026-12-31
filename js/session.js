@@ -117,6 +117,24 @@
     user: function () { var s = load(); return s ? s.user : null; },
     token: token,
     anyone: anyone,
+    // Whose link this browser came through (?ref=, decision 0031). Stays here for 30 days, and is only sent on if that app is rated.
+    from: function (code, ref) {
+      var all = {}, old = Date.now() - 30 * 864e5;
+      try { all = JSON.parse(localStorage.getItem("fs-from")) || {}; } catch (e) {}
+      Object.keys(all).forEach(function (c) { if (!(all[c][1] > old)) delete all[c]; });
+      if (ref === undefined) return all[code] && all[code][0];
+      if (ref) all[code] = [ref, Date.now()]; else delete all[code];
+      try { localStorage.setItem("fs-from", JSON.stringify(all)); } catch (e) {}
+    },
+    // The code for this account's own links; null without an account.
+    myRef: function () {
+      return anyone(false).then(function (jwt) {
+        if (!jwt) return null;
+        var id = JSON.parse(atob(jwt.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).sub;
+        return fetch(api + "/rest/v1/users?select=ref_code&id=eq." + id, { headers: { "apikey": key, "authorization": "Bearer " + jwt } })
+          .then(function (r) { return r.ok ? r.json() : []; }).then(function (d) { return d[0] ? d[0].ref_code : null; });
+      }).catch(function () { return null; });
+    },
     // Remembers where to come back to (the page's own #route) and goes to GitHub.
     signIn: function () {
       sessionStorage.setItem("fs-return", location.hash.indexOf("access_token") >= 0 ? "" : location.hash);

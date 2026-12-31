@@ -3,6 +3,7 @@
 //
 // Usage: FS.reviews({ api, key, h, btn, ic, ago, many, rest, changed }).box(app, reviews, split) -> an element.
 //        The page hands over its own helpers; changed(app) runs after new numbers came in.
+//        code: the app's short code, when the app the page has doesn't include it.
 FS.reviews = function (o) {
   "use strict";
   var h = o.h, btn = o.btn, ic = o.ic, ago = o.ago, many = o.many, rest = o.rest;
@@ -72,8 +73,13 @@ FS.reviews = function (o) {
       var was = stars;
       run(function () {
         stars = n; paint(); say("Saving…");
-        return reviewCall("/rest/v1/rpc/rate_app", { p_app_id: a.id, p_stars: n }, true).catch(function (e) { stars = was; throw e; });
+        return reviewCall("/rest/v1/rpc/rate_app", { p_app_id: a.id, p_stars: n }, true).then(function (d) { thank(); return d; }, function (e) { stars = was; throw e; });
       }, function () { after = text ? "Saved." : "Saved, thank you! Want to add a few words?"; });
+    }
+    // They came through someone's link: that person gets miles (decision 0031). Nothing here waits for it.
+    function thank() {
+      var code = a.short_code || o.code, ref = code && FS.from(code);
+      if (ref) reviewCall("/rest/v1/rpc/credit_share", { p_code: code, p_ref: ref }, false).then(function () { FS.from(code, null); }).catch(function () {});
     }
     function write() {
       var t = words.value.trim();

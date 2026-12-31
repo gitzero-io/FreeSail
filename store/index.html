@@ -11,30 +11,37 @@
 <meta property="og:image" content="https://gitzero-io.github.io/FreeSail/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../sails.png?v=2">
-<link rel="stylesheet" href="../css/fs.css?v=2">
-<link rel="stylesheet" href="../css/reviews.css?v=1">
-<link rel="stylesheet" href="../css/shots.css?v=1">
+<script src="../js/look.js?v=1"></script>
+<link rel="stylesheet" href="../css/fs.css?v=3">
+<link rel="stylesheet" href="../css/reviews.css?v=2">
+<link rel="stylesheet" href="../css/shots.css?v=2">
 <script type="module" src="../vendor/m3e.js?v=2"></script>
 <style>
   /* Store layout. Tokens, states and motion: ../css/fs.css. Controls are M3E components
      (../vendor/m3e.js, built from web/m3e), themed below with the TV app's colours. */
   m3e-theme { display:contents; font-family:var(--font-body);
-    --md-sys-color-background:#0B0D11; --md-sys-color-on-background:#E8EAED;
-    --md-sys-color-surface:#0B0D11; --md-sys-color-surface-dim:#0B0D11; --md-sys-color-surface-bright:#323E54; --md-sys-color-surface-variant:#1D2533;
-    --md-sys-color-surface-container-lowest:#07090C; --md-sys-color-surface-container-low:#141A24; --md-sys-color-surface-container:#1D2533;
-    --md-sys-color-surface-container-high:#273143; --md-sys-color-surface-container-highest:#323E54;
-    --md-sys-color-on-surface:#E8EAED; --md-sys-color-on-surface-variant:#C4CAD4; --md-sys-color-outline:#475366; --md-sys-color-outline-variant:#232B38;
-    --md-sys-color-primary:#3D9BFF; --md-sys-color-on-primary:#04172E; --md-sys-color-primary-container:#0F3561; --md-sys-color-on-primary-container:#C7E2FF;
+    --md-sys-color-background:var(--fs-bg); --md-sys-color-on-background:var(--fs-text);
+    --md-sys-color-surface:var(--fs-bg); --md-sys-color-surface-dim:var(--fs-bg); --md-sys-color-surface-bright:var(--fs-surface-4); --md-sys-color-surface-variant:var(--fs-surface-2);
+    --md-sys-color-surface-container-lowest:#07090C; --md-sys-color-surface-container-low:var(--fs-surface-1); --md-sys-color-surface-container:var(--fs-surface-2);
+    --md-sys-color-surface-container-high:var(--fs-surface-3); --md-sys-color-surface-container-highest:var(--fs-surface-4);
+    --md-sys-color-on-surface:var(--fs-text); --md-sys-color-on-surface-variant:var(--fs-text-nav); --md-sys-color-outline:var(--fs-outline-strong); --md-sys-color-outline-variant:var(--fs-outline);
+    --md-sys-color-primary:var(--fs-primary); --md-sys-color-on-primary:var(--fs-on-primary); --md-sys-color-primary-container:var(--fs-primary-container); --md-sys-color-on-primary-container:var(--fs-on-primary-container);
     --md-sys-color-secondary:#9EC5FE; --md-sys-color-on-secondary:#092442; --md-sys-color-secondary-container:#1E2B3D; --md-sys-color-on-secondary-container:#D7E6FA;
     --md-sys-color-tertiary:#7DD3FC; --md-sys-color-on-tertiary:#062433; --md-sys-color-tertiary-container:#12364A; --md-sys-color-on-tertiary-container:#C9EEFF;
     --md-sys-color-error:#F28B82; --md-sys-color-on-error:#3E1A1D; --md-sys-color-error-container:#3E1A1D; --md-sys-color-on-error-container:#FFDAD6;
-    --md-sys-color-inverse-surface:#E8EAED; --md-sys-color-inverse-on-surface:#0B0D11; --md-sys-color-inverse-primary:#0F62B8;
+    --md-sys-color-inverse-surface:var(--fs-text); --md-sys-color-inverse-on-surface:var(--fs-bg); --md-sys-color-inverse-primary:#0F62B8;
     --md-sys-color-scrim:#000; --md-sys-color-shadow:#000;
     --m3e-button-small-container-height:46px; --m3e-button-small-label-text-font-size:15px; --m3e-button-small-leading-space:22px; --m3e-button-small-trailing-space:22px;
     --m3e-button-medium-label-text-font-size:17px;
     --m3e-icon-size:20px; }
-  /* The theme gives the page M3's "body large" text; the store keeps the TV app's. */
-  html body { font:15px/1.55 var(--font-body); letter-spacing:normal; }
+  :root[data-look=light] m3e-theme { --md-sys-color-surface-container-lowest:#FFF;
+    --md-sys-color-secondary:#3B6391; --md-sys-color-on-secondary:#FFF; --md-sys-color-secondary-container:#DCE7F5; --md-sys-color-on-secondary-container:#14304F;
+    --md-sys-color-tertiary:#00658A; --md-sys-color-on-tertiary:#FFF; --md-sys-color-tertiary-container:#C6E9FF; --md-sys-color-on-tertiary-container:#00344A;
+    --md-sys-color-error:#B3261E; --md-sys-color-on-error:#FFF; --md-sys-color-error-container:#FFDAD6; --md-sys-color-on-error-container:#5C1512; --md-sys-color-inverse-primary:#9EC5FE; }
+  :root[data-look=light] .slide::before { -webkit-mask-image:linear-gradient(transparent, #000 170px); mask-image:linear-gradient(transparent, #000 170px); }
+  :root[data-look=light] .apphero { background:linear-gradient(90deg, #FFF, #EAF0F9); } :root[data-look=light] .sort select { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23485260'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E"); }
+  /* The theme gives the page M3's own background and "body large" text; the store keeps the TV app's. */
+  html body { background:var(--fs-bg); color:var(--fs-text); font:15px/1.55 var(--font-body); letter-spacing:normal; }
   m3e-icon.ic { --m3e-icon-size:1.2em; flex:none; }
   m3e-button:not(:defined), m3e-icon:not(:defined), m3e-filter-chip:not(:defined), m3e-segmented-button:not(:defined) { visibility:hidden; }
   /* Pressed and hovered states on our own links (cards, rows, categories, navigation). */
@@ -45,7 +52,7 @@
 
   /* ---- Top bar: clear over the banner's glow, solid once the page scrolls under it. */
   .top { position:sticky; top:0; z-index:10; transition:background-color var(--d-2) var(--ease), box-shadow var(--d-2) var(--ease); }
-  .top.scrolled { background:rgba(11,13,17,.94); box-shadow:var(--e-2); }
+  .top.scrolled { background:rgba(var(--fs-bg-rgb),.94); box-shadow:var(--e-2); }
   .top .wrap { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:20px; height:88px; }
   .brand { display:flex; align-items:center; gap:12px; justify-self:start; text-decoration:none; font:600 21px/1 var(--font-body); letter-spacing:-.01em; border-radius:var(--r-sm); }
   .brand img { width:38px; height:38px; border-radius:11px; background:#000; }
@@ -56,10 +63,15 @@
                color:var(--fs-text-nav); text-decoration:none; font-size:15px; font-weight:500; white-space:nowrap; transition:color var(--d-2) var(--ease), background-color var(--d-2) var(--ease); }
   .top nav a:hover { color:var(--fs-text); background:var(--fs-surface-2); }
   .top nav a:focus-visible, .tabs a:focus-visible { outline-offset:-2px; }   /* inside: the strip scrolls, and would crop it */
-  .top nav a.on { color:#0B0D11; font-weight:600; }
+  .top nav a.on { color:var(--fs-bg); font-weight:600; }
   .top nav a.on:hover { background:transparent; }
   .top nav .ind { position:absolute; left:0; top:5px; height:40px; width:0; border-radius:var(--r-full); background:var(--fs-text);
              opacity:0; pointer-events:none; transition:transform var(--d-3) var(--ease), width var(--d-3) var(--ease), opacity var(--d-2) var(--ease); }
+  .look { position:relative; } .look summary { list-style:none; display:grid; place-items:center; width:46px; height:46px; border-radius:var(--r-full); color:var(--fs-text-nav); cursor:pointer; }
+  .look summary::-webkit-details-marker { display:none; } .look summary:hover { background:var(--fs-surface-2); } .look svg { width:22px; height:22px; fill:currentColor; }
+  .look > div { position:absolute; right:0; top:calc(100% + 6px); z-index:20; display:grid; min-width:180px; padding:6px; border-radius:var(--r-md); background:var(--fs-surface-2); box-shadow:var(--e-3); }
+  .look button { height:44px; padding:0 14px; border:0; border-radius:var(--r-sm); background:none; font-weight:600; text-align:left; } .look button:hover { background:var(--fs-surface-3); }
+  .look button[aria-pressed=true] { background:var(--fs-primary-container); color:var(--fs-on-primary-container); }
   .right { display:flex; gap:10px; align-items:center; justify-self:end; }
   .pill { height:44px; padding:0 20px; font-size:15px; }
   .pill img { width:22px; height:22px; border-radius:50%; margin-left:-6px; }
@@ -92,7 +104,7 @@
   .slide.on { opacity:1; visibility:visible; transition:opacity var(--d-4) var(--ease); }
   .slide::before { content:""; position:absolute; z-index:-1; left:50%; width:100vw; margin-left:-50vw; top:-190px; bottom:-40px; pointer-events:none;
     background:linear-gradient(0deg, var(--fs-bg), transparent 34%),
-      linear-gradient(90deg, rgba(11,13,17,.82) 45%, transparent 72%),
+      linear-gradient(90deg, rgba(var(--fs-bg-rgb),.82) 45%, transparent 72%),
       radial-gradient(62vw 90% at 74% 50%, rgba(var(--amb),.40), rgba(var(--amb),.14) 55%, transparent); }
   .eyebrow { display:flex; align-items:center; gap:7px; margin:0; color:var(--fs-primary); font-size:14px; font-weight:600; letter-spacing:.06em; }
   .slide h2.name { display:block; font:700 clamp(38px, 5vw, 64px)/1.02 var(--font-display); letter-spacing:-.02em; margin:14px 0 16px; overflow-wrap:anywhere; }
@@ -108,7 +120,7 @@
   .dots { position:absolute; left:50%; bottom:8px; transform:translateX(-50%); display:flex; align-items:center; padding:4px 8px; border-radius:var(--r-full); background:var(--fs-surface-1); }
   .dots button { display:grid; place-items:center; width:26px; height:28px; padding:0; border:0; background:none; border-radius:var(--r-full); color:var(--fs-text-2); }
   .dots i { width:10px; height:10px; border-radius:50%; background:var(--fs-outline-strong); transition:background-color var(--d-2) var(--ease); }
-  .dots button:hover i { background:var(--fs-text-2); } .dots [aria-current=true] i { background:#fff; }
+  .dots button:hover i { background:var(--fs-text-2); } .dots [aria-current=true] i { background:var(--fs-strong); }
   .dots m3e-icon-button { --m3e-icon-size:18px; margin-left:2px; }
 
   /* ---- App artwork: a 16:9 banner, or the icon on a tint when an app has none. */
@@ -135,7 +147,7 @@
   .likes { display:inline-flex; align-items:center; gap:5px; color:var(--fs-primary); font-weight:600; font-variant-numeric:tabular-nums; }
   .good { color:var(--fs-success); } .bad { color:var(--fs-error); } .quiet { color:var(--fs-text-3); font-weight:400; }
   .rate { display:inline-flex; align-items:center; gap:5px; font-size:14px; color:var(--fs-text-3); white-space:nowrap; font-variant-numeric:tabular-nums; } .rate b { color:var(--fs-text); font-weight:700; }
-  .rate m3e-icon, .stars { color:#FFC857; } .stars { letter-spacing:2px; }
+  .rate m3e-icon, .stars { color:var(--fs-star); } .stars { letter-spacing:2px; }
   .slide .rate, .apphero .rate { margin-top:12px; font-size:16px; }
   .notes { max-height:15em; overflow:hidden; } .notes.open { max-height:none; } .box dd a { color:var(--fs-primary); }
   .cats { display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:16px 22px; }
@@ -155,7 +167,7 @@
   .rows { display:flex; flex-direction:column; gap:8px; margin-top:24px; } .charts .rows { margin-top:0; }
   .rowl { display:grid; grid-template-columns:52px 50px minmax(0,1fr) auto 84px; gap:16px; align-items:center; padding:15px 22px; border-radius:var(--r-lg); background:var(--fs-surface-1); text-decoration:none; }
   .rowl .appicon, .post .appicon { --size:50px; }
-  .rowl .rank { font:700 36px/1 var(--font-display); color:#68717F; font-variant-numeric:tabular-nums; transition:color var(--d-2) var(--ease); }
+  .rowl .rank { font:700 36px/1 var(--font-display); color:var(--fs-rank); font-variant-numeric:tabular-nums; transition:color var(--d-2) var(--ease); }
   .rowl.sel { background:var(--fs-surface-2); } .rowl.sel .rank, .rowl:hover .rank { color:var(--fs-text); }
   .rowl .dev { font-size:14px; }
   .rowl .num { display:flex; align-items:center; justify-content:flex-end; gap:6px; font:700 22px/1 var(--font-display); font-variant-numeric:tabular-nums; }
@@ -185,7 +197,7 @@
   .sort { display:flex; align-items:center; gap:8px; color:var(--fs-text-2); font-size:14px; }
   .sort select { font:600 14px/1 var(--font-body, inherit); height:44px; width:auto; min-height:0; padding:0 34px 0 16px; border:0; border-radius:var(--r-full); color:var(--fs-text); cursor:pointer; appearance:none; -webkit-appearance:none;
     background:var(--fs-surface-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23A9B1BC'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E") no-repeat right 10px center/20px; }
-  .sort select:focus-visible { outline:3px solid var(--fs-primary); outline-offset:2px; } .sort option { background:#1E2430; color:#E9EBEF; }
+  .sort select:focus-visible { outline:3px solid var(--fs-primary); outline-offset:2px; } .sort option { background:var(--fs-surface-2); color:var(--fs-text); }
 
   /* ---- App page */
   .apphero { position:relative; overflow:hidden; isolation:isolate; padding:32px 44px 44px; border-radius:var(--r-2xl); background:linear-gradient(90deg, #161D28, #171F2C); }
@@ -223,7 +235,7 @@
   .dl details { grid-column:2 / -1; font-size:13px; color:var(--fs-text-2); } .dl summary { cursor:pointer; width:fit-content; } .dl code { overflow-wrap:anywhere; }
   .sys { display:inline-flex; gap:6px; color:var(--fs-text-2); } .sys .ic { --m3e-icon-size:16px; }
   .card .sys { margin-top:6px; } .apphero .sys { margin-top:14px; gap:8px 16px; flex-wrap:wrap; font-size:14px; } .apphero .sys span { display:inline-flex; align-items:center; gap:6px; }
-  .chips.subcats, .chips.facts { margin-top:0; }
+  .chips.subcats, .chips.facts { margin-top:0; } .chips.facts.which { margin-top:16px; }
   .fact { flex:none; font:500 14px/1 var(--font-body); height:36px; padding:0 14px; border-radius:var(--r-full); border:1px solid var(--fs-outline, #39414D); background:none; color:var(--fs-text-2); cursor:pointer; }
   .fact:hover { color:var(--fs-text); } .fact[aria-pressed=true] { background:var(--fs-primary-container); border-color:transparent; color:var(--fs-on-primary-container); } .fact[aria-pressed=true]::before { content:"✓  "; }
   .fact:focus-visible { outline:3px solid var(--fs-primary); outline-offset:2px; }
@@ -307,8 +319,8 @@
     .apphero h1 { margin-top:26px; }
   }
   /* ---- Maiden Voyage, Message in a Bottle, Lighthouse (decision 0033) */
-  .maiden { position:absolute; top:10px; left:10px; z-index:1; padding:4px 11px; border-radius:var(--r-full); background:rgba(11,13,17,.86); color:var(--fs-primary); font-size:12.5px; font-weight:600; }
-  .vbadge .sail { width:16px; height:16px; } .rowsub { margin:-10px 0 18px; }
+  .maiden { position:absolute; top:10px; left:10px; z-index:1; padding:4px 11px; border-radius:var(--r-full); background:rgba(var(--fs-bg-rgb),.86); color:var(--fs-primary); font-size:12.5px; font-weight:600; }
+  .rowsub { margin:-10px 0 18px; }
   .bottle { align-items:flex-start; } .bottle .t { flex:1; } .bottle textarea { display:block; width:100%; box-sizing:border-box; margin:10px 0 6px; padding:12px 14px; border:1px solid var(--fs-outline-strong); border-radius:14px; background:var(--fs-bg); color:var(--fs-text); font:inherit; resize:vertical; }
   .beam { margin:22px 0; } .beams { display:flex; flex-wrap:wrap; gap:18px 44px; } .beams > div { display:flex; flex-direction:column; gap:6px; }
   /* ---- Nautical Miles (decision 0031) */
@@ -318,7 +330,7 @@
   .mlist { list-style:none; margin:14px 0 0; padding:0; } .mlist li { display:flex; align-items:center; gap:12px; padding:9px 0; border-top:1px solid var(--fs-outline); } .mlist .ic { color:var(--fs-primary); } .mlist .plus { margin-left:auto; color:var(--fs-primary); } .mlist a { color:inherit; }
   .miles details { margin-top:12px; } .miles summary { cursor:pointer; color:var(--fs-primary); font-weight:600; } .miles details li { margin:6px 0; }
   /* ---- Arcade (decision 0030): a browser game fills the page, under a bar with the way back. */
-  .how { position:absolute; left:10px; bottom:10px; z-index:1; display:inline-flex; align-items:center; gap:6px; padding:5px 12px; border-radius:var(--r-full); background:rgba(11,13,17,.86); color:var(--fs-text); font-size:13px; font-weight:600; }
+  .how { position:absolute; left:10px; bottom:10px; z-index:1; display:inline-flex; align-items:center; gap:6px; padding:5px 12px; border-radius:var(--r-full); background:rgba(var(--fs-bg-rgb),.86); color:var(--fs-text); font-size:13px; font-weight:600; }
   .how .ic { color:var(--fs-primary); --m3e-icon-size:18px; }
   .player { position:fixed; inset:0; z-index:30; display:flex; flex-direction:column; background:#000; }
   .player .corners { display:grid; place-items:center; }
@@ -356,6 +368,7 @@
 <body>
 <script src="../js/intro.js?v=2"></script>
 <m3e-theme scheme="dark" color="#3D9BFF" motion="expressive">
+<script>FSLook.apply();</script>
 <header class="top">
   <div class="wrap">
     <a class="brand" href="#/"><img src="../sails.png?v=2" alt=""><span>Free<i>Sail</i></span></a>
@@ -368,6 +381,8 @@
       <a class="ink" href="#/mine" data-r="mine">My posts</a>
     </nav>
     <div class="right">
+      <details class="look" id="look"><summary aria-label="Appearance" title="Appearance"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Zm0-2V4a8 8 0 0 1 0 16Z"/></svg></summary>
+        <div role="group" aria-label="Appearance"><button type="button" data-look="dark">Dark</button><button type="button" data-look="light">Light</button><button type="button" data-look="system">Same as device</button></div></details>
       <m3e-button class="post-btn" variant="filled" href="../post/index.html" aria-label="Post an app"><m3e-icon slot="icon" name="add" variant="rounded" filled></m3e-icon><span>Post</span></m3e-button>
       <m3e-button id="signin" variant="tonal" hidden>Sign in</m3e-button>
       <m3e-button id="me" variant="tonal" hidden title="Sign out"></m3e-button>
@@ -387,8 +402,8 @@
 </m3e-theme>
 
 <script src="../js/ui.js?v=2"></script>
-<script src="../js/session.js?v=3"></script>
-<script src="../js/reviews.js?v=1"></script>
+<script src="../js/session.js?v=4"></script>
+<script src="../js/reviews.js?v=2"></script>
 <script src="../js/shots.js?v=1"></script>
 <script>
 "use strict";
@@ -403,6 +418,13 @@ var KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6
 })();
 API = API.replace(/\/$/, "");
 FS.init(API, KEY);
+// Came through someone's link (?ref=, from the page behind a shared link): remembered, and taken out of the address.
+(function () {
+  var q = new URLSearchParams(location.search), ref = q.get("ref"), app = location.hash.match(/^#\/app\/(\d{5,7})$/);
+  if (!ref) return;
+  if (app && /^[0-9a-f]{10}$/.test(ref)) FS.from(app[1], ref);
+  q.delete("ref"); history.replaceState(null, "", location.pathname + (String(q) ? "?" + q : "") + location.hash);
+})();
 
 // The groups the TV app has too, and the categories in them (private.categories, decision 0023): name, key, icon, categories.
 var CATS = [
@@ -436,7 +458,11 @@ function inCat(a, key) {
 }
 var DOWNLOADER = "4644450";
 // Every system a project can be for (decision 0019), in the database's order: name, icon.
-var SYSTEMS = { android:["Android", "android"], windows:["Windows", "window"], macos:["Mac", "laptop_mac"], linux:["Linux", "terminal"], ios:["iPhone and iPad", "mobile"], web:["Web", "public"] };
+var SYSTEMS = { android:["Android", "android"], windows:["Windows", "window"], macos:["Mac", "laptop_mac"], linux:["Linux", "terminal"], ios:["iPhone and iPad", "mobile"], web:["Web", "public"],
+  chrome:["Chrome", "extension"], firefox:["Firefox", "extension"], edge:["Edge", "extension"], safari:["Safari", "extension"] };
+// Browser extensions (decision 0034): one section for all browsers, with a filter per browser.
+var BROWSERS = ["chrome", "firefox", "edge", "safari"];
+function browsersOf(a) { return (a.platforms || []).filter(function (s) { return BROWSERS.indexOf(s) >= 0; }); }
 // Software for one system is never mixed with another's (decision 0026): Home, Apps, Charts and search show one
 // section at a time. Key, name, how it reads after "for", icon, what belongs in it. A project for several systems
 // is in each of theirs. The store opens on TV and remembers the section someone chooses.
@@ -448,7 +474,7 @@ var SECTIONS = [
 ].concat(["windows", "macos", "linux", "ios", "web"].map(function (s) {
   // Browser games are in Arcade instead.
   return [s, SYSTEMS[s][0], s === "web" ? "the web" : SYSTEMS[s][0], s, function (a) { return (a.platforms || []).indexOf(s) >= 0 && !(s === "web" && isGame(a)); }];
-}));
+}), [["extensions", "Extensions", "your browser", "chrome", function (a) { return browsersOf(a).length > 0; }]]);
 // Every game is in Arcade (decision 0030): the ones for the browser under "Play now", the rest under "Install".
 function isGame(a) { return a.category === "games" && !a.is_adult; }
 function inBrowser(a) { return isGame(a) && (a.platforms || []).indexOf("web") >= 0; }
@@ -507,7 +533,13 @@ var MINE = (function () {
   return /Android/i.test(u) ? "android" : /iPhone|iPad|iPod/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1) ? "ios"
     : /Windows/.test(u) ? "windows" : /Macintosh/.test(u) ? "macos" : /Linux|X11/.test(u) && !/CrOS/.test(u) ? "linux" : "";
 })();
-function mineFirst(list, of) { return list.filter(function (x) { return of(x) === MINE; }).concat(list.filter(function (x) { return of(x) !== MINE; })); }
+// The visitor's browser, if it takes extensions from a store: on computers only. Brave, Vivaldi and Opera say they're Chrome, and use its store.
+var MYBROWSER = (function () {
+  var u = navigator.userAgent;
+  return MINE === "android" || MINE === "ios" ? "" : /Edg\//.test(u) ? "edge" : /Firefox\//.test(u) ? "firefox" : /Chrome\//.test(u) ? "chrome" : /Safari\//.test(u) && MINE === "macos" ? "safari" : "";
+})();
+function isMine(s) { return !!s && (s === MINE || s === MYBROWSER); }
+function mineFirst(list, of) { return list.filter(function (x) { return isMine(of(x)); }).concat(list.filter(function (x) { return !isMine(of(x)); })); }
 
 // ---- Small helpers. Everything from the database goes in as text, never HTML.
 function h(tag, attrs) {
@@ -620,10 +652,18 @@ function shareButton(a, cls) {   // cls "bar": for the bar above a game
   // The app's page with its own link preview (scripts/share).
   var onTv = !a.platforms || a.platforms.indexOf("android") >= 0;
   var url = new URL("../a/" + a.short_code + "/", location.href.split(/[?#]/)[0]).href;
+  // Asked for now, because the share sheet has to open the moment you press.
+  FS.myRef().then(function (r) { if (r) url += "?ref=" + r; });
   return btn(cls === "bar" ? "text" : cls === "ghost" ? "outlined" : "tonal", cls === "bar" ? h("span", { class: "long", text: "Share" }) : "Share", { icon: "share", label: "Share " + a.name, onclick: function () {
-    if (navigator.share) navigator.share({ title: a.name, text: a.name + " on FreeSail" + (onTv && a.tv_ready !== false ? ": type code " + a.short_code + " on your TV." : ""), url: url }).catch(function () {});
-    else if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { FSUI.toast("Link copied"); });
+    if (navigator.share) navigator.share({ title: a.name, text: a.name + " on FreeSail" + (onTv && a.tv_ready !== false ? ": type code " + a.short_code + " on your TV." : ""), url: url }).then(shared).catch(function () {});
+    else if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { FSUI.toast("Link copied"); shared(); });
   } });
+  // Counts toward miles, for who has an account here: signed in, or a guest who rated something. Nobody gets one for sharing.
+  function shared() {
+    FS.anyone(false).then(function (jwt) {
+      if (jwt) return fetch(API + "/rest/v1/rpc/record_share", { method: "POST", headers: { "apikey": KEY, "authorization": "Bearer " + jwt, "content-type": "application/json" }, body: JSON.stringify({ p_code: a.short_code, p_channel: "link" }) });
+    }).catch(function () {});
+  }
 }
 function copyCode(a) { if (navigator.clipboard) navigator.clipboard.writeText(a.short_code).then(function () { FSUI.toast("Code copied"); }); }
 // The TV app's Top rated row (util/Ratings.kt, topRated): every app starts from 5 made-up reviews of 3.5 stars.
@@ -703,7 +743,7 @@ function serverSearch(q) {
 function plainSearch(apps, q) {
   var words = q.toLowerCase().split(/\s+/).filter(Boolean);
   return apps.filter(function (a) {
-    var hay = (a.name + " " + (a.developer_name || "") + " " + (a.description || "") + " " + (a.tags || []).join(" ") + " " + (a.platforms || []).join(" ") + " " + a.short_code + (a.is_adult ? " " + ADULT : "")).toLowerCase();
+    var hay = (a.name + " " + (a.developer_name || "") + " " + (a.description || "") + " " + (a.tags || []).join(" ") + " " + (a.platforms || []).join(" ") + (browsersOf(a).length ? " browser extension" : "") + " " + a.short_code + (a.is_adult ? " " + ADULT : "")).toLowerCase();
     return words.every(function (w) { return hay.indexOf(w) >= 0; });
   });
 }
@@ -739,7 +779,7 @@ function sorted(list, sort) {
 // After a change the lists load again: they show the average too.
 var ratings = FS.reviews({ api: API, key: KEY, h: h, btn: btn, ic: ic, ago: ago, many: many, rest: rest, changed: function () { allApps = null; } });
 
-// ---- Maiden Voyage (decision 0033): an app's first week on FreeSail. Its first three favorites can earn miles.
+// ---- Maiden Voyage (decision 0033): an app's first week on FreeSail. Its first three ratings can earn miles.
 function maiden(a) { var t = Date.parse(a.listed_at || ""); return !a.is_adult && t > Date.now() - 7 * 864e5; }
 
 // ---- Shared pieces
@@ -748,7 +788,7 @@ function tile(a, how) {
   // 18+ (decision 0020): tagged, and the icon instead of the banner, which could show more than a public list should.
   var b = bannerArt(a.is_adult ? Object.assign({}, a, { cover_url: null }) : a);
   if (a.is_adult) b.appendChild(h("span", { class: "adult", text: "18+" }));
-  if (maiden(a) && how !== "new") b.appendChild(h("span", { class: "maiden", text: "Maiden Voyage" }));
+  if (maiden(a) && how !== "new") b.appendChild(h("span", { class: "maiden", text: "New" }));
   var plays = how === true && PLAYS[a.short_code];
   if (how === true) b.appendChild(h("span", { class: "how" }, ic(plays ? "play" : "open"), plays ? "Play" : "New tab"));
   b.appendChild(h("m3e-state-layer")); b.appendChild(h("m3e-ripple"));
@@ -758,9 +798,12 @@ function tile(a, how) {
 }
 // A small icon per system. Android alone is what most apps are, so it isn't pointed out.
 function systems(a) {
-  var list = a.platforms || [];
+  var list = a.platforms || [], browsers = browsersOf(a);
+  // Browsers go by name: one icon for all of them says nothing.
+  if (here[0] === "extensions") return h("div", { class: "sys", text: browsers.map(function (s) { return SYSTEMS[s][0]; }).join(" · ") });
+  if (browsers.length) list = list.filter(function (s) { return browsers.indexOf(s) < 0; }).concat(browsers[0]);
   if (!list.length || (list.length === 1 && list[0] === "android")) return null;
-  return h("div", { class: "sys", role: "img", "aria-label": "For " + list.map(function (s) { return SYSTEMS[s] ? SYSTEMS[s][0] : s; }).join(", ") }, list.map(function (s) { return ICON[s] ? ic(s) : null; }));
+  return h("div", { class: "sys", role: "img", "aria-label": "For " + (a.platforms || []).map(function (s) { return SYSTEMS[s] ? SYSTEMS[s][0] : s; }).join(", ") }, list.map(function (s) { return ICON[s] ? ic(s) : null; }));
 }
 function grid(list, how) { return h("div", { class: "grid" }, list.map(function (a) { return tile(a, how); })); }
 function section(icon, title, href, more) {
@@ -829,7 +872,7 @@ function carousel(list, week) {
   var slides = list.map(function (a, i) {
     var el = h("div", { class: "slide", role: "group", "aria-label": (i + 1) + " of " + list.length, style: "--amb:" + tint(a.name) },
       h("div", null,
-        h("p", { class: "eyebrow" }, ic(a.eyebrow ? "clock" : "star"), a.eyebrow || "#" + a.rank + (week ? " this week" : " all time")),
+        h("p", { class: "eyebrow" }, ic(a.mark || (a.eyebrow ? "clock" : "star")), a.eyebrow || "#" + a.rank + (week ? " this week" : " all time")),
         h("h2", { class: "name" + (a.name.length > 18 ? " long" : ""), text: a.name }),
         h("p", { class: "lead", text: a.description || a.developer_name || "" }),
         rating(a),
@@ -854,7 +897,7 @@ function carousel(list, week) {
     if (paused || list.length < 2) return;
     timer = setTimeout(function () { if (!root.isConnected) return; if (busy || document.hidden) wait(); else show(at + 1); }, 7500);
   }
-  var root = h("section", { class: "hero", "aria-label": "Top apps", "aria-roledescription": "carousel", "aria-live": "off",
+  var root = h("section", { class: "hero", "aria-label": "Featured apps", "aria-roledescription": "carousel", "aria-live": "off",
     onmouseenter: function () { busy = true; }, onmouseleave: function () { busy = root.contains(document.activeElement) && document.activeElement.matches(":focus-visible"); wait(); } },
     slides, list.length > 1 ? h("div", { class: "dots" }, dots, stop) : null);
   root.addEventListener("focusin", function () { busy = true; });
@@ -879,24 +922,22 @@ function home(n) {
     hasTvStats() ? rest("/rest/v1/rpc/leaderboard", { p_period: "week", p_limit: 100, p_every: true }) : [],
     hasTvStats() ? rest("/rest/v1/rpc/leaderboard", { p_period: "all", p_limit: 100, p_every: true }) : [],
     loadAll(),
-    hasTvStats() ? rest("/rest/v1/rpc/community_picks", { p_limit: 50, p_every: true }).catch(function () { return []; }) : [],
+    rest("/rest/v1/rpc/community_picks", { p_limit: 50, p_every: true }).catch(function () { return []; }),
   ]).then(function (r) {
     var all = r[2].filter(inSection);
     var week = inThisSection(r[0].filter(function (x) { return x.period_likes > 0; }), r[2]);
     var timed = week.length >= 3, top = (timed ? week : inThisSection(r[1].filter(function (x) { return x.like_count > 0; }), r[2])).slice(0, 8);
     var newest = all.filter(function (a) { return !a.is_adult; }).sort(function (a, b) { return Date.parse(b.listed_at || 0) - Date.parse(a.listed_at || 0); }), fresh = newest.slice(0, 8);
     if (!all.length) { put(n, h("div", null, sectionBar(), state("⛵", "Nothing for " + here[2] + " yet", "Be the first to post something.", [btn("filled", "Post an app", { href: "../post/index.html" })]))); return; }
-    // The same rows as on the TV: picks leave out the apps already above, and a row needs three apps.
-    var rated = topRated(all), above = rated.concat(top).map(function (a) { return a.short_code; });
-    var picks = inThisSection(r[3], r[2]).filter(function (a) { return above.indexOf(a.short_code) < 0; }).slice(0, 8);
-    // Without favorites to go by, the newest take the big spot.
-    var featured = top.length ? top.slice(0, 5) : newest.slice(0, 5).map(function (a) { return Object.assign({ eyebrow: "New" }, a); });
+    var rated = topRated(all);
+    // The big spot has the owner's Crew picks (decision 0035). In a section without any: the favorites, or else the newest.
+    var picks = inThisSection(r[3], r[2]).slice(0, 8).map(function (a) { return Object.assign(a, { eyebrow: "Crew pick", mark: "star" }); });
+    var featured = picks.length ? picks : top.length ? top.slice(0, 5) : newest.slice(0, 5).map(function (a) { return Object.assign({ eyebrow: "New" }, a); });
     var cats = CATS.map(function (c) { return [c, all.filter(function (a) { return inCat(a, c[1]); }).length]; }).filter(function (c) { return c[1]; });
     put(n, h("div", null, h("h1", { class: "sr", text: "FreeSail store" }), sectionBar(),
       featured.length ? carousel(featured, timed) : null,
       rated.length ? [section("star", "Top rated"), grid(rated)] : null,
       top.length ? [section("trend", timed ? "Top favorites this week" : "Top favorites", "#/top/" + (timed ? "week" : "all"), "Charts"), grid(top)] : null,
-      picks.length >= 3 ? [section("verified", "Crew picks"), h("p", { class: "sub rowsub", text: "What Navigators and Captains like comes first, then everyone's favorites." }), grid(picks)] : null,
       section("category", "Categories"),
       h("div", { class: "cats" }, cats.map(function (c) {
         return ink(h("a", { class: "cat", href: c[0][1] === "games" ? "#/arcade" : "#/browse?" + new URLSearchParams({ cat: c[0][1] }) }, h("span", { class: "round" }, ic(c[0][2])),
@@ -961,12 +1002,14 @@ function browse(n, params) {
   here = sectionBy(params.get("os") === "android" ? "tv" : params.get("os")) || here;
   if (cat && cat !== ADULT) { var g0 = groupOf(cat); cat = !g0 ? "" : g0[0] === cat ? g0[1] : cat; }
   if (cat === "games") { location.replace("#/arcade" + (q ? "?" + new URLSearchParams({ q: q }) : "")); return; }   // one page for games
+  var browser = here[0] === "extensions" && BROWSERS.indexOf(params.get("browser")) >= 0 ? params.get("browser") : "";
   var facts = (params.get("is") || "").split(",").filter(function (f) { return FACTS.some(function (x) { return x[0] === f; }); });
   if (!SORTS.some(function (s) { return s[0] === sort; })) sort = "";
   // Unless chosen: the best match for a search, otherwise the most popular.
   function order() { return sort && (sort !== "match" || q) ? sort : q ? "match" : "popular"; }
-  function link() { return "#/browse?" + new URLSearchParams(Object.assign(q ? { q: q } : {}, tag ? { tag: tag } : {}, cat ? { cat: cat } : {}, { os: here[0] }, facts.length ? { is: facts.join() } : {}, sort ? { sort: sort } : {})); }
-  var input = h("input", { slot: "input", type: "search", placeholder: "Search apps", value: q, "aria-label": "Search apps", autocomplete: "off" });
+  function link() { return "#/browse?" + new URLSearchParams(Object.assign(q ? { q: q } : {}, tag ? { tag: tag } : {}, cat ? { cat: cat } : {}, { os: here[0] }, browser ? { browser: browser } : {}, facts.length ? { is: facts.join() } : {}, sort ? { sort: sort } : {})); }
+  var things = here[0] === "extensions" ? "extensions" : "apps";
+  var input = h("input", { slot: "input", type: "search", placeholder: "Search " + things, value: q, "aria-label": "Search " + things, autocomplete: "off" });
   var bar = h("m3e-search-bar", { clearable: "" }, ic("search", "leading"), input);
   bar.addEventListener("clear", function () { input.value = ""; input.oninput(); });
   function isAll(a) { return facts.every(function (f) { return FACTS.filter(function (x) { return x[0] === f; })[0][2](a); }); }
@@ -992,6 +1035,13 @@ function browse(n, params) {
     var b = h("button", { class: "fact", type: "button", "aria-pressed": facts.indexOf(f[0]) >= 0 ? "true" : "false", text: f[1], onclick: function () {
       var i = facts.indexOf(f[0]); if (i >= 0) facts.splice(i, 1); else facts.push(f[0]);
       b.setAttribute("aria-pressed", i < 0 ? "true" : "false"); history.replaceState(null, "", link()); draw(); } });
+    return b;
+  }));
+  var which = here[0] !== "extensions" ? null : h("div", { class: "chips facts which", role: "group", "aria-label": "Browser" }, BROWSERS.map(function (s) {
+    var b = h("button", { class: "fact", type: "button", "aria-pressed": String(s === browser), text: SYSTEMS[s][0], onclick: function () {
+      browser = browser === s ? "" : s;
+      Array.prototype.forEach.call(which.children, function (c) { c.setAttribute("aria-pressed", String(c === b && !!browser)); });
+      history.replaceState(null, "", link()); draw(); } });
     return b;
   }));
   // What a search also finds in the other sections: one line with a way there, never mixed into the results.
@@ -1024,25 +1074,25 @@ function browse(n, params) {
       return sorted(hits.filter(function (a) {
         if (tag && (a.tags || []).map(tagKey).indexOf(tagKey(tag)) < 0) return false;
         // An app's own code finds it from any section.
-        return (!cat || inCat(a, cat)) && (inSection(a) || (isCode && (exact[a.id] || a.short_code === q))) && isAll(a);
+        return (!cat || inCat(a, cat)) && (inSection(a) || (isCode && (exact[a.id] || a.short_code === q))) && (!browser || browsersOf(a).indexOf(browser) >= 0) && isAll(a);
       }), order());
     }).then(function (list) {
       if (mine !== turn) return;   // something newer was typed or chosen meanwhile
       results.removeAttribute("aria-busy");
       results.textContent = "";
       showElsewhere(hits.filter(function (a) { return list.indexOf(a) < 0; }));
-      counter.textContent = !list.length ? "" : list.length === 1 ? "1 app" : list.length + " apps";
+      counter.textContent = !list.length ? "" : list.length === 1 ? "1 " + things.slice(0, -1) : list.length + " " + things;
       viaDownloader.forEach(function (x) { if (list.some(function (a) { return a.id === x.id; })) counter.textContent += " · " + q + " is the Downloader code for " + x.name; });
-      var filtered = q || tag || cat || facts.length;
+      var filtered = q || tag || cat || browser || facts.length;
       // On phones the filters are one scrolling row: bring the chosen one into it.
       var on = cat && chips.querySelector("[selected]");
       if (on) chips.scrollLeft += on.getBoundingClientRect().left - chips.getBoundingClientRect().left - 16;
-      results.appendChild(list.length ? grid(list) : state("⌕", "No apps match", (q ? "Nothing for “" + q + "”" : "Nothing") + (tag ? " tagged " + tag : "") + (cat ? " in " + (cat === ADULT ? cat : catName(cat)) : "") + " for " + here[2] + (facts.length ? " with these filters" : "") + "." + (isCode ? " If it's a Downloader code, FreeSail doesn't know that app yet. You can post it." : ""),
-        filtered ? [btn("tonal", "Show all apps", { href: "#/browse" })] : null));
+      results.appendChild(list.length ? grid(list) : state("⌕", "No " + things + " match", (q ? "Nothing for “" + q + "”" : "Nothing") + (tag ? " tagged " + tag : "") + (cat ? " in " + (cat === ADULT ? cat : catName(cat)) : "") + " for " + (browser ? SYSTEMS[browser][0] : here[2]) + (facts.length ? " with these filters" : "") + "." + (isCode ? " If it's a Downloader code, FreeSail doesn't know that app yet. You can post it." : ""),
+        filtered ? [btn("tonal", "Show all " + things, { href: "#/browse" })] : null));
     }).catch(function () { if (mine !== turn) return; results.removeAttribute("aria-busy"); results.textContent = ""; counter.textContent = ""; results.appendChild(failed(draw)); });
   }
-  put(n, h("div", null, sectionBar(function () { return q; }), h("h1", { class: "page" }, ic("apps"), "Apps"), h("p", { class: "sub", text: "For " + here[2] + ". Search by name" + (here[0] === "tv" ? ", developer, FreeSail code or Downloader code." : hasTvStats() ? ", developer or FreeSail code." : " or developer.") }),
-    h("div", { class: "search" }, bar), chips, sub, only, h("div", { class: "listhead" }, counter, h("label", { class: "sort" }, h("span", { "aria-hidden": "true", text: "Sort" }), picker)), elsewhere, results));
+  put(n, h("div", null, sectionBar(function () { return q; }), h("h1", { class: "page" }, ic(things === "apps" ? "apps" : "chrome"), things === "apps" ? "Apps" : "Extensions"), h("p", { class: "sub", text: "For " + here[2] + ". Search by name" + (here[0] === "tv" ? ", developer, FreeSail code or Downloader code." : hasTvStats() ? ", developer or FreeSail code." : " or developer.") }),
+    h("div", { class: "search" }, bar), which, chips, sub, only, h("div", { class: "listhead" }, counter, h("label", { class: "sort" }, h("span", { "aria-hidden": "true", text: "Sort" }), picker)), elsewhere, results));
   draw();
   if (!matchMedia("(pointer:coarse)").matches) input.focus();
 }
@@ -1136,7 +1186,9 @@ function appPage(n, code) {
     // The code installs it on a TV: only for Android apps that aren't made for phones.
     var onTv = !!a.latest && a.tv_ready !== false;
     var game = inBrowser(a) ? files.filter(function (d) { return d.platform === "web"; })[0] : null;
-    var forMe = files.filter(function (d) { return d.platform === MINE; }), own = forMe[0], list = files.length || (a.latest && !onTv) ? downloads(a) : null;
+    var forMe = files.filter(function (d) { return d.platform === (here[0] === "extensions" ? MYBROWSER : MINE); });
+    if (!forMe.length) forMe = files.filter(function (d) { return isMine(d.platform); });
+    var own = forMe[0], list = files.length || (a.latest && !onTv) ? downloads(a) : null;
     document.title = a.name + " · FreeSail";
     // A page view for the poster's numbers (decision 0016). No id is sent or kept here; your own app isn't counted.
     if (!a.is_adult) notMine(a.id).then(function (yes) { if (yes) countView(a.id); });
@@ -1152,7 +1204,7 @@ function appPage(n, code) {
           isGame(a) ? btn("tonal", "Arcade", { href: "#/arcade", icon: "back" }) : btn("tonal", "All apps", { href: "#/browse", icon: "back" }),
           (a.tags || []).length ? h("div", { class: "tags" }, a.tags.map(function (t, i) { return [i ? h("span", { "aria-hidden": "true", text: "·" }) : null, h("a", { href: "#/browse?tag=" + encodeURIComponent(t), text: t })]; }).reduce(function (x, y) { return x.concat(y); }, [])) : null,
           a.is_adult ? h("span", { class: "adult", style: "width:fit-content", text: "18+" }) : null,
-          maiden(a) ? h("div", { class: "vbadge dev" }, h("img", { class: "sail", src: "../sails.png?v=2", alt: "" }), "Maiden Voyage: new this week") : null,
+          maiden(a) ? h("div", { class: "vbadge dev" }, ic("clock"), "New this week") : null,
           h("h1", { text: a.name }), a.developer_name ? h("div", { class: "by", text: "By " + a.developer_name }) : null,
           // Who posted it (decision 0018). Nothing when it's unknown.
           r[3] === "developer" ? h("div", { class: "vbadge dev" }, ic("verified"), "Verified Developer") : r[3] === "user" ? h("div", { class: "vbadge" }, "Posted by a verified user") : null,
@@ -1160,7 +1212,7 @@ function appPage(n, code) {
           rating(a),
           files.length ? h("div", { class: "sys" }, a.platforms.map(function (s) { return SYSTEMS[s] ? h("span", null, ic(s), SYSTEMS[s][0]) : null; })) : null,
           h("p", { class: "lead", text: a.description || "" }),
-          maiden(a) && onTv && a.like_count < 3 ? h("p", { class: "quiet", text: "Be first aboard: favorite it on your TV. If it catches on, you earn 50 miles." }) : null,
+          maiden(a) && a.rating_count < 3 ? h("p", { class: "quiet", text: "Be first aboard: rate it early. If it catches on, you earn 50 miles." }) : null,
           h("div", { class: "acts" },
             !game ? null : PLAYS[code] ? btn("filled", "Play", { href: "#/play/" + code, icon: "play", size: "medium" }) : away("filled", "Play in a new tab", game.url, "open", null, "medium"),
             // A browser doesn't say which processor it runs on: with several files, the visitor picks.
@@ -1291,12 +1343,13 @@ function away(kind, text, url, icon, label, size) {
 }
 function storeName(d) {
   var host = hostOf(d.url);
-  return host === "testflight.apple.com" ? "TestFlight" : host === "apps.apple.com" ? "App Store" : host === "apps.microsoft.com" ? "Microsoft Store" : host === "flathub.org" ? "Flathub" : host === "snapcraft.io" ? "Snap Store" : host;
+  return host === "testflight.apple.com" ? "TestFlight" : host === "apps.apple.com" ? "App Store" : host === "apps.microsoft.com" ? "Microsoft Store" : host === "flathub.org" ? "Flathub" : host === "snapcraft.io" ? "Snap Store"
+    : host === "chromewebstore.google.com" ? "Chrome Web Store" : host === "addons.mozilla.org" ? "Firefox Add-ons" : host === "microsoftedge.microsoft.com" ? "Edge Add-ons" : host;
 }
 function getButton(d, kind, size) {
   var name = SYSTEMS[d.platform][0];
   return d.kind === "web" ? away(kind, "Open website", d.url, "open", null, size)
-    : d.kind === "store" ? away(kind, storeName(d), d.url, "open", "Get it for " + name + " from " + storeName(d), size)
+    : d.kind === "store" ? away(kind, size && BROWSERS.indexOf(d.platform) >= 0 ? "Get it for " + name : storeName(d), d.url, "open", "Get it for " + name + " from " + storeName(d), size)
     : away(kind, size ? "Download for " + name : "Download", d.url, "download", "Download for " + name + ", " + (d.format || "").toUpperCase() + ", " + ARCH[d.arch], size);
 }
 function apkButton(v, kind, size) { return away(kind, size ? "Download APK" : "Download", v.apk_url, "download", "Download for Android, APK", size); }
@@ -1304,7 +1357,7 @@ function downloads(a) {
   function row(s, what, badge, button, hash, f) {
     var scan = f && SCAN[f.scan_status];
     return h("div", { class: "dl" }, ic(s),
-      h("div", null, h("b", { text: SYSTEMS[s][0] }), s === MINE ? h("span", { class: "vbadge yours", text: "Your system" }) : null,
+      h("div", null, h("b", { text: SYSTEMS[s][0] }), isMine(s) ? h("span", { class: "vbadge yours", text: s === MINE ? "Your system" : "Your browser" }) : null,
         h("div", { class: "what" }, what.filter(Boolean).join(" · "), badge ? [" ", badge] : null),
         scan ? h("div", { class: "what" }, h("span", { class: scan[1], text: scan[0] }), report(f) ? [" · ", reportLink(f, "Report")] : null) : null),
       button,
@@ -1323,7 +1376,8 @@ function downloads(a) {
   var unchecked = (a.downloads || []).some(function (d) { return d.kind === "file" && !d.signed_by; });
   return h("div", { class: "box wide downloads" }, h("h2", null, ic("download"), "Downloads"),
     mineFirst(rows, function (r) { return r[0]; }).map(function (r) { return r[1]; }),
-    unchecked ? h("p", null, "FreeSail doesn't check who signed files for computers. Your system may warn you when you open one. Only continue if you trust the developer.") : null);
+    unchecked ? h("p", null, "FreeSail doesn't check who signed files for computers. Your system may warn you when you open one. Only continue if you trust the developer.") : null,
+    browsersOf(a).length ? h("p", null, "The browser's store checks its extensions and updates them; FreeSail doesn't scan them. Before you add one, look at what it may read and change.") : null);
 }
 function missing() {
   return state("?", "Not available", "There's no live app with that code. It may have been removed, or it's still being reviewed.",
@@ -1471,7 +1525,7 @@ function myBadges() {
 // ---- Nautical Miles (decision 0031): earned by helping others find good apps. Also for this browser's guest account.
 // A TV has its own account, so what was earned there shows there.
 var RANKS = { deckhand: ["Deckhand", 0], sailor: ["Sailor", 50], navigator: ["Navigator", 250], captain: ["Captain", 1000] };
-var EARNED = { first_aboard: ["First aboard", "trend"], good_post: ["Good find", "verified"], right_report: ["Lookout", "info"] };
+var EARNED = { first_aboard: ["First aboard", "trend"], good_post: ["Good find", "verified"], shared: ["Ahoy", "share"], shipmate: ["Shipmate", "heart"], installed: ["Cargo", "download"] };
 function myMiles() {
   var box = h("div", { class: "box wide miles", hidden: "" });
   FS.anyone(false).then(function (jwt) {
@@ -1491,9 +1545,11 @@ function myMiles() {
         return h("li", null, ic(why[1]), h("span", null, h("b", { text: why[0] }), " · ", e.short_code ? h("a", { href: "#/app/" + e.short_code, text: e.app }) : "An app that's no longer here"), h("b", { class: "plus", text: "+" + e.miles }));
       })) : null,
       h("details", null, h("summary", { text: "How to earn them" }), h("ul", null,
-        h("li", null, h("b", { text: "First aboard, 50: " }), "an app you favorited early on your TV catches on. Your first five favorites each week count."),
+        h("li", null, h("b", { text: "First aboard, 50: " }), "an app you rated early catches on. Your first five ratings each week count, whatever stars you give."),
         h("li", null, h("b", { text: "Good find, 100: " }), "an app you posted reaches 10 devices."),
-        h("li", null, h("b", { text: "Lookout, 100: " }), "something you reported turns out to be bad.")),
+        h("li", null, h("b", { text: "Ahoy, 10: " }), "you share an app. Your first five each week count."),
+        h("li", null, h("b", { text: "Shipmate, 50: " }), "someone who opened your link rates the app."),
+        h("li", null, h("b", { text: "Cargo, 5: " }), "you install an app with FreeSail on your TV. Your first five each week count.")),
         h("p", { class: "quiet", text: "A TV keeps its own miles, under My apps." }))].forEach(function (x) { if (x) box.appendChild(x); });
     box.hidden = false;
   }).catch(function () {});
@@ -1561,7 +1617,7 @@ function lighthouse(n) {
         "It also checks who signed the file, so an update can't come from somebody else."]),
       box("info", "What a clean scan doesn't mean", ["It isn't a promise that an app is safe. Scanners can miss things, and they can object to harmless apps.",
         "Apps are posted by people and aren't reviewed by Google. For computers, FreeSail doesn't check who signed a file. Browser and App Store entries are links: there's no file to scan."]),
-      box("broken", "If something looks wrong", ["Open the app in FreeSail on your TV and choose Report. A person looks at it.", "If you turn out to be right, you earn 100 miles as a Lookout."]))));
+      box("broken", "If something looks wrong", ["Open the app in FreeSail on your TV and choose Report. A person looks at it."]))));
   rest("/rest/v1/rpc/lighthouse", {}).then(function (x) {
     function num(v, text) { return h("div", null, h("b", { class: "mtotal", text: count(v) }), h("span", { class: "quiet", text: text })); }
     beam.appendChild(h("div", { class: "beams" }, num(x.android_clean, "Android apps scanned clean"),
@@ -1628,6 +1684,17 @@ function route() {
   window.scrollTo(0, 0);
 }
 // The nav indicator glides to the current page (and fades out on pages outside the nav).
+// ---- Dark, light or the device's own (js/look.js).
+(function () {
+  var box = document.getElementById("look"), all = [].slice.call(box.querySelectorAll("button"));
+  function mark() { all.forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.look === FSLook.get())); }); }
+  function close(back) { if (!box.open) return; box.open = false; if (back) box.firstElementChild.focus(); }
+  all.forEach(function (b) { b.onclick = function () { FSLook.set(b.dataset.look); mark(); close(true); }; });
+  box.addEventListener("toggle", mark);
+  document.addEventListener("click", function (e) { if (!box.contains(e.target)) close(); });
+  box.addEventListener("keydown", function (e) { if (e.key === "Escape") close(true); });
+  mark();
+})();
 var nav = document.getElementById("nav"), ind = nav.querySelector(".ind"), placed = false;
 function moveIndicator() {
   var on = nav.querySelector("a.on");
