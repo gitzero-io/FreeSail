@@ -109,6 +109,9 @@
     <string name="allowed_no">FreeSail isn\'t allowed to install apps yet. Android asks you to turn this on once.</string>
     <string name="open_android_settings">Open Android settings</string>
     <string name="allow_android_settings">Allow in Android settings</string>
+    <string name="sounds">Sounds</string>
+    <string name="sounds_bell">Ship\'s bell</string>
+    <string name="sounds_text">One bell when a download is done, two when there are updates. Only while FreeSail is open.</string>
     <string name="this_tv">This TV</string>
     <string name="this_tv_text">No sign-in. Favorites, ratings and posted apps stay on this TV.</string>
     <string name="reset_data">Reset app data</string>

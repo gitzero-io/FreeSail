@@ -57,10 +57,12 @@ import app.freesail.tv.install.ApkFiles
 import app.freesail.tv.install.ApkInstaller
 import app.freesail.tv.install.InstallCoordinator
 import app.freesail.tv.install.Installed
+import app.freesail.tv.install.InstallState
 import app.freesail.tv.install.InstalledApps
 import app.freesail.tv.install.PackageChanges
 import app.freesail.tv.install.PendingInstalls
 import app.freesail.tv.install.installFailureText
+import app.freesail.tv.install.installState
 import app.freesail.tv.install.pendingInstallsStore
 import app.freesail.tv.ui.ADULT_OPEN
 import app.freesail.tv.ui.AdultOnly
@@ -107,13 +109,16 @@ import app.freesail.tv.ui.requestWhenReady
 import app.freesail.tv.util.AdultLock
 import app.freesail.tv.util.BackAction
 import app.freesail.tv.util.backAction
+import app.freesail.tv.util.Bells
 import app.freesail.tv.util.Category
 import app.freesail.tv.util.RateCandidate
 import app.freesail.tv.util.RatePrompts
 import app.freesail.tv.util.Lang
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -138,6 +143,8 @@ object Services {
     lateinit var ratePrompts: RatePrompts
     /** App installs and their results, for the whole process. */
     lateinit var installs: InstallCoordinator
+    /** The two sounds. */
+    lateinit var bells: Bells
     private lateinit var app: Application
 
     /** Outlives the screens: opening an app leaves FreeSail while the count is still on its way. */
@@ -155,6 +162,8 @@ object Services {
 }
 
 class FreeSailApplication : Application() {
+    private val bellScope = CoroutineScope(SupervisorJob() + Dispatchers.IO) // reading a sound file isn't for the main thread
+
     override fun onCreate() {
         super.onCreate()
         // First, before any screen is built: sizes come from the real screen (ui/Theme.kt, Sizing).
@@ -201,6 +210,9 @@ class FreeSailApplication : Application() {
             newInstaller = { ApkInstaller(this, Services.api.http, pending, apkFiles) },
             reportChanged = { versionId -> Services.api.reportSourceChanged(versionId) },
         )
+        Services.bells = Bells(PrefsLockStore(this, "bells")) { sound -> bellScope.launch { Bells.play(this@FreeSailApplication, sound) } }
+        Services.installs.onDownloaded = Services.bells::downloaded
+        Services.updates.onDownloaded = Services.bells::downloaded
         Services.installs.onSelfFailure = Services.updates::installFailed
         // Runs before any receiver or activity in this process: safe to drop sends a dead process left behind.
         Services.installs.onProcessStart()
@@ -276,6 +288,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        Services.bells.onScreen = true
         Services.adult.back() // locked if we were away for a while
         Services.installs.onForeground() // retry install records that certainly weren't sent
         Services.installed.refresh() // an app may have been added or removed while we were away
@@ -285,6 +298,11 @@ class MainActivity : ComponentActivity() {
     override fun onPause() {
         Services.adult.away() // not onStop: Android's install screen is a dialog over FreeSail, which is only paused
         super.onPause()
+    }
+
+    override fun onStop() {
+        Services.bells.onScreen = false // not onPause: a download ends while Android's install question may already show
+        super.onStop()
     }
 
     @Composable
@@ -324,6 +342,20 @@ class MainActivity : ComponentActivity() {
             if (inAdult) return@LaunchedEffect
             Services.adult.lock()
             if (nav.top?.route == Route.Settings) returnFocus.value = ADULT_OPEN // back on the button that opened it
+        }
+
+        // Two bells when something new can be updated: FreeSail itself, or an app from the catalog on this TV.
+        val own = Services.updates.available?.takeIf { Services.updates.highlight }
+        val onTv = Services.installed.index
+        LaunchedEffect(launching, own, onTv) {
+            if (launching || onTv == null) return@LaunchedEffect
+            delay(1_500) // the checks finish one after another: one sound for all of them
+            val apps = try { Services.catalog.allApps() } catch (e: CancellationException) { throw e } catch (_: Exception) { return@LaunchedEffect }
+            val updates = apps.mapNotNull { a ->
+                val latest = a.latest?.versionCode ?: return@mapNotNull null
+                "${a.packageName} $latest".takeIf { installState(onTv[a.packageName], latest, a.certSha256) == InstallState.UpdateAvailable }
+            }
+            Services.bells.updates((updates + listOfNotNull(own?.let { "freesail ${it.versionCode}" })).toSet())
         }
 
         // Apps sent from a linked phone or computer. Asked for only while FreeSail is on screen.

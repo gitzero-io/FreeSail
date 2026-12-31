@@ -108,6 +108,9 @@
     <string name="allowed_no">FreeSail aún no puede instalar apps. Android pide que lo actives una vez.</string>
     <string name="open_android_settings">Abrir ajustes de Android</string>
     <string name="allow_android_settings">Permitir en los ajustes de Android</string>
+    <string name="sounds">Sonidos</string>
+    <string name="sounds_bell">Campana de barco</string>
+    <string name="sounds_text">Un toque cuando termina una descarga, dos cuando hay actualizaciones. Solo con FreeSail abierto.</string>
     <string name="this_tv">Esta TV</string>
     <string name="this_tv_text">Sin inicio de sesión. Tus favoritas, valoraciones y apps quedan en esta TV.</string>
     <string name="reset_data">Borrar datos de la app</string>
