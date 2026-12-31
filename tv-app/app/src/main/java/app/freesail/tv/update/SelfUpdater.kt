@@ -58,6 +58,9 @@ class SelfUpdater(
     var dismissedCode by mutableStateOf(prefs.getLong("dismissed_code", 0)); private set
     var autoCheck by mutableStateOf(prefs.getBoolean("auto_check", true)); private set
 
+    /** The update has arrived and passed its checks; Android's install question comes next. */
+    var onDownloaded: () -> Unit = {}
+
     init {
         // A self-update that failed while FreeSail wasn't running (e.g. killed during Android's dialog).
         pending.unseenFailure(PendingInstalls.Kind.SELF, null)?.let {
@@ -130,6 +133,7 @@ class SelfUpdater(
             UpdateRules.checkMessage(installer.check(apk, context.packageName, u.versionCode, own?.certSha256))?.let {
                 throw UserException(t(it))
             }
+            onDownloaded()
             // Android stops an app while it replaces it, and TVs don't let it reopen itself.
             message = t(R.string.upd_installing)
             installer.install(apk, context.packageName, PendingInstalls.Kind.SELF)
