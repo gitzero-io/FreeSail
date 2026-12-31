@@ -233,6 +233,7 @@
   .dl:first-of-type { border-top:0; padding-top:4px; } .dl:last-child { padding-bottom:0; }
   .dl b { font-size:16px; font-weight:600; } .dl .yours { margin-left:10px; } .dl .what { color:var(--fs-text-2); font-size:14px; overflow-wrap:anywhere; }
   .dl details { grid-column:2 / -1; font-size:13px; color:var(--fs-text-2); } .dl summary { cursor:pointer; width:fit-content; } .dl code { overflow-wrap:anywhere; }
+  .older { margin-top:16px; } .older > summary { cursor:pointer; width:fit-content; font-weight:600; } .older > p { margin-bottom:12px; }
   .sys { display:inline-flex; gap:6px; color:var(--fs-text-2); } .sys .ic { --m3e-icon-size:16px; }
   .card .sys { margin-top:6px; } .apphero .sys { margin-top:14px; gap:8px 16px; flex-wrap:wrap; font-size:14px; } .apphero .sys span { display:inline-flex; align-items:center; gap:6px; }
   .chips.subcats, .chips.facts { margin-top:0; } .chips.facts.which { margin-top:16px; }
@@ -391,7 +392,7 @@
   </div>
 </header>
 <div class="tvnote"><div class="wrap"><p><m3e-icon class="ic" name="tv" variant="rounded" filled></m3e-icon>
-  <span><b>New to FreeSail?</b> In the Downloader app on your TV, enter <b>4644450</b>.</span> <a href="../index.html">How to install</a></p></div></div>
+  <span><b>New to FreeSail?</b> In the Downloader app on your TV, enter <b>4644450</b>. Or download the APK: <a href="https://github.com/gitzero-io/FreeSail/releases/latest/download/FreeSail.apk">Android 10 or newer</a> · <a href="https://github.com/gitzero-io/FreeSail/releases/download/v0.8.5/FreeSail.apk">Android 6 to 9</a></span> <a href="../index.html">How to install</a></p></div></div>
 
 <main><div class="wrap" id="view" aria-live="polite" aria-busy="true"></div></main>
 
@@ -1177,7 +1178,9 @@ function appPage(n, code) {
     return Promise.all([rest("/rest/v1/rpc/catalog_app", { p_app_id: hit.id, p_adult: hit.is_adult }),
                         rest("/rest/v1/rpc/app_reviews", { p_app_id: hit.id, p_limit: 20 }).catch(function () { return []; }),
                         rest("/rest/v1/rpc/review_breakdown", { p_app_id: hit.id }).catch(function () { return []; }),
-                        hit.is_adult ? null : rest("/rest/v1/rpc/app_badge", { p_app_id: hit.id }).catch(function () { return null; })]);
+                        hit.is_adult ? null : rest("/rest/v1/rpc/app_badge", { p_app_id: hit.id }).catch(function () { return null; }),
+                        // Other builds and older versions (decision 0042). Without them there is still the listed file.
+                        rest("/rest/v1/versions?select=*,builds:version_builds(*)&status=eq.live&order=version_code.desc&limit=20&app_id=eq." + hit.id).catch(function () { return []; })]);
   }).then(function (r) {
     if (r === "asked") return;
     if (!r || !r[0]) { put(n, missing()); return; }
@@ -1189,7 +1192,7 @@ function appPage(n, code) {
     var game = inBrowser(a) ? files.filter(function (d) { return d.platform === "web"; })[0] : null;
     var forMe = files.filter(function (d) { return d.platform === (here[0] === "extensions" ? MYBROWSER : MINE); });
     if (!forMe.length) forMe = files.filter(function (d) { return isMine(d.platform); });
-    var own = forMe[0], list = files.length || (a.latest && !onTv) ? downloads(a) : null;
+    var own = forMe[0], apks = apkFiles(a, r[4]), list = downloads(a, apks);
     document.title = a.name + " · FreeSail";
     // A page view for the poster's numbers (decision 0016). No id is sent or kept here; your own app isn't counted.
     if (!a.is_adult) notMine(a.id).then(function (yes) { if (yes) countView(a.id); });
@@ -1220,8 +1223,9 @@ function appPage(n, code) {
             !game ? null : PLAYS[code] ? btn("filled", "Play", { href: "#/play/" + code, icon: "play", size: "medium" }) : away("filled", "Play in a new tab", game.url, "open", null, "medium"),
             // A browser doesn't say which processor it runs on: with several files, the visitor picks.
             forMe.length > 1 ? btn("filled", "Download for " + SYSTEMS[MINE][0], { icon: "download", size: "medium", onclick: function () { list.scrollIntoView({ behavior: "smooth" }); } }) : own ? getButton(own, "filled", "medium") : null,
-            !onTv && a.latest && (MINE === "android" || !files.length) ? apkButton(v, "filled", "medium") : null,
-            onTv && !a.is_adult ? btn(own ? "tonal" : "filled", "Code " + a.short_code, { title: "Copy code", label: "Copy code " + a.short_code, icon: "code", size: "medium", onclick: function () { copyCode(a); } }) : null,
+            apks.best && (onTv || MINE === "android" || !files.length) ? apkButton(apks.best, own || onTv && MINE !== "android" ? "tonal" : "filled", "medium") : null,
+            apks.now.length > 1 || apks.older.length ? btn("text", apks.now.length > 1 ? "Other builds" : "Older versions", { size: "medium", onclick: function () { list.scrollIntoView({ behavior: "smooth" }); } }) : null,
+            onTv && !a.is_adult ? btn(own || MINE === "android" ? "tonal" : "filled", "Code " + a.short_code, { title: "Copy code", label: "Copy code " + a.short_code, icon: "code", size: "medium", onclick: function () { copyCode(a); } }) : null,
             btn("tonal", "Rate", { label: "Rate this app", icon: "star", size: "medium", onclick: function () { document.querySelector("#reviews .picks").scrollIntoView({ behavior: "smooth", block: "center" }); } }),
             a.is_adult ? null : h("span", { class: "stat" }, ic("heart"), many(a.like_count, "favorite")),
             a.is_adult ? null : shareButton(a, "ghost")))),
@@ -1355,8 +1359,39 @@ function getButton(d, kind, size) {
     : d.kind === "store" ? away(kind, size && BROWSERS.indexOf(d.platform) >= 0 ? "Get it for " + name : storeName(d), d.url, "open", "Get it for " + name + " from " + storeName(d), size)
     : away(kind, size ? "Download for " + name : "Download", d.url, "download", "Download for " + name + ", " + (d.format || "").toUpperCase() + ", " + ARCH[d.arch], size);
 }
-function apkButton(v, kind, size) { return away(kind, size ? "Download APK" : "Download", v.apk_url, "download", "Download for Android, APK", size); }
-function downloads(a) {
+function apkButton(f, kind, size) {
+  return away(kind, size ? "Download APK" : "Download", f.apk_url, "download", ["Download for Android, APK", f.version_name, ABIS[f.abi]].filter(Boolean).join(", "), size);
+}
+// ---- An Android app's files (decision 0042): one per processor, and older versions. The names are the ones splitAbi
+// knows (functions/_shared/builds.ts), without lookbehind: older Safari can't read that, and would show no page at all.
+var ABIS = { universal: "all processors", "arm64-v8a": "64-bit ARM", "armeabi-v7a": "32-bit ARM", x86_64: "64-bit Intel/AMD", x86: "32-bit Intel/AMD" };
+var ABI_NAMES = [["universal", /universal|(^|[^a-z])(all|any)[-_.]?abis?(?![a-z])/i], ["arm64-v8a", /arm64|aarch64/i],
+  ["armeabi-v7a", /armeabi|arm(32)?[-_.]?v7a?|(^|[^a-z0-9])(arm32|arm|v7a)(?![a-z0-9])/i], ["x86_64", /x86[-_.]64|x64/i], ["x86", /x86|i686/i]];
+function abiOf(url) {
+  var file = String(url || "").split("?")[0].split("/").pop(), hit = ABI_NAMES.filter(function (n) { return n[1].test(file); })[0];
+  return hit ? hit[0] : null;
+}
+// now: the current version's files; older: earlier versions'; best: the one to offer someone who doesn't choose.
+function apkFiles(a, versions) {
+  var v = a.latest, order = Object.keys(ABIS);
+  function filesOf(x) {
+    return [Object.assign({}, x, { abi: abiOf(x.apk_url) })].concat((x.builds || []).map(function (b) {
+      return Object.assign({}, b, { version_name: x.version_name, min_sdk: b.min_sdk || x.min_sdk });
+    })).filter(function (f) { return web(f.apk_url) && f.scan_status !== "flagged"; }).sort(function (f, g) { return order.indexOf(f.abi) - order.indexOf(g.abi); });
+  }
+  if (!v) return { now: [], older: [] };
+  var full = (versions || []).filter(function (x) { return x.version_code === v.version_code; })[0];
+  var now = filesOf(Object.assign({}, v, { builds: full && full.builds }));
+  // A website often keeps one address for whatever is newest: its "older version" would be the new file. GitHub has one per release.
+  var older = (versions || []).filter(function (x) { return x.version_code < v.version_code && x.scan_status === "clean" && githubRelease(x.apk_url); }).slice(0, 5)
+    .reduce(function (all, x) { return all.concat(filesOf(x)); }, []);
+  // Unnamed runs everywhere, as far as anyone knows. Else 32-bit ARM for a TV: many with a 64-bit chip run a 32-bit
+  // Android. New phones are the other way round and only take 64-bit.
+  var arm = a.tv_ready === false || MINE === "android" ? "arm64-v8a" : "armeabi-v7a";
+  var best = now.filter(function (f) { return !f.abi || f.abi === "universal"; })[0] || now.filter(function (f) { return f.abi === arm; })[0] || now[0];
+  return { now: now, older: older, best: best };
+}
+function downloads(a, apks) {
   function row(s, what, badge, button, hash, f) {
     var scan = f && SCAN[f.scan_status];
     return h("div", { class: "dl" }, ic(s),
@@ -1371,14 +1406,21 @@ function downloads(a) {
     return [d.platform, row(d.platform, [d.version_name, file ? (d.format || "").toUpperCase() : "", file ? ARCH[d.arch] : "", mb(d.file_size), "from " + hostOf(d.url)],
       file && d.signed_by ? "· Signed by " + d.signed_by : null, getButton(d, "tonal"), d.file_sha256, file ? d : null)];
   });
-  var v = a.latest;
-  if (v && web(v.apk_url)) rows.unshift(["android", row("android", [v.version_name, "APK", mb(v.file_size), v.min_sdk ? "Android " + (ANDROID[v.min_sdk] || "API " + v.min_sdk) + " or newer" : "", "from " + hostOf(v.apk_url)],
-    null, apkButton(v, "tonal"), v.file_sha256, v)]);
+  function apk(f) {
+    return row("android", [f.version_name, "APK", f.abi ? "for " + ABIS[f.abi] : "", mb(f.file_size), f.min_sdk ? "Android " + (ANDROID[f.min_sdk] || "API " + f.min_sdk) + " or newer" : "", "from " + hostOf(f.apk_url)],
+      null, apkButton(f, "tonal"), f.file_sha256, f);
+  }
+  rows = apks.now.map(function (f) { return ["android", apk(f)]; }).concat(rows);
   if (!rows.length) return null;
   // Signatures are only detected, never verified (decision 0021): say that, not "unsigned".
   var unchecked = (a.downloads || []).some(function (d) { return d.kind === "file" && !d.signed_by; });
   return h("div", { class: "box wide downloads" }, h("h2", null, ic("download"), "Downloads"),
     mineFirst(rows, function (r) { return r[0]; }).map(function (r) { return r[1]; }),
+    apks.now.some(function (f) { return f.abi && f.abi !== "universal"; }) ? h("p", null, apks.now.length > 1 ? "Not sure which one? " + (apks.now[0].abi === "universal" || !apks.now[0].abi ? "The one for all processors always fits. " : "") : "",
+      "Most TVs and streaming sticks take 32-bit ARM, also many new ones. Phones and the NVIDIA Shield TV Pro take 64-bit ARM. If a file doesn't fit, Android just doesn't install it.") : null,
+    apks.older.length ? h("details", { class: "older" }, h("summary", { text: "Older versions" }),
+      h("p", null, "For when the newest one doesn't work for you. Android doesn't replace an app with an older version: uninstall it first, which deletes its data."), apks.older.map(apk)) : null,
+    apks.now.length ? h("p", null, "APKs come straight from the developer. The FreeSail app checks a file before it installs it; when you download it here, you can compare its SHA-256 yourself.") : null,
     unchecked ? h("p", null, "FreeSail doesn't check who signed files for computers. Your system may warn you when you open one. Only continue if you trust the developer.") : null,
     browsersOf(a).length ? h("p", null, "The browser's store checks its extensions and updates them; FreeSail doesn't scan them. Before you add one, look at what it may read and change.") : null);
 }
