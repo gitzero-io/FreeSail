@@ -460,6 +460,11 @@ class FreeSailApi(context: Context) : app.freesail.tv.data.repo.CatalogSource, a
         json.decodeFromString<String>(call("/rest/v1/rpc/report_source_changed", "POST",
             buildJsonObject { put("p_version_id", versionId) }.toString(), signedIn = true))
 
+    /** Miles for installing [appId] (decision 0031). Apart from [recordInstall], which never says whose install it was. */
+    suspend fun earnInstall(appId: String) {
+        call("/rest/v1/rpc/earn_install", "POST", buildJsonObject { put("p_app_id", appId) }.toString(), signedIn = true)
+    }
+
     suspend fun recordInstall(appId: String, versionId: String): SendResult = try {
         call("/rest/v1/installs", "POST", buildJsonObject {
             put("device_id", deviceId); put("app_id", appId); put("version_id", versionId)

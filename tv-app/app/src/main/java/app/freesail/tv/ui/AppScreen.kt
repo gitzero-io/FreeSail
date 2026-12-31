@@ -460,7 +460,7 @@ private fun Hero(vm: AppVm, d: AppDetail, focus: FocusRequester, onBack: () -> U
                     horizontalArrangement = Arrangement.spacedBy(FsSpacing.Sm),
                 ) {
                     // Installed: the stars themselves are under the buttons, so no "Rate it" that leads to others.
-                    if (!d.isAdult && (d.ratingAvg != null || !vm.onThisTv)) RatingButton(d.ratingAvg, d.ratingCount, onReviews)
+                    if (!d.isAdult && (d.ratingAvg != null || !vm.onThisTv)) RatingButton(d.ratingAvg, d.ratingCount, onReviews, firstAboard = canBeFirstAboard(d))
                     if (developerName.isNotEmpty()) {
                         Text(
                             t(R.string.by_developer, developerName),
@@ -510,8 +510,7 @@ private fun Hero(vm: AppVm, d: AppDetail, focus: FocusRequester, onBack: () -> U
             ) {
                 InstallButtons(vm.state, vm.progress, d, focus, onInstall, vm::cancelDownload)
                 if (!d.isAdult) FsButton(
-                    text = if (!vm.liked && canBeFirstAboard(d)) t(R.string.first_aboard_button)
-                        else "${t(if (vm.liked) R.string.liked else R.string.like)} · ${formatCount(d.likeCount)}",
+                    text = "${t(if (vm.liked) R.string.liked else R.string.like)} · ${formatCount(d.likeCount)}",
                     onClick = vm::toggleLike,
                     selected = vm.liked,
                     icon = if (vm.liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,

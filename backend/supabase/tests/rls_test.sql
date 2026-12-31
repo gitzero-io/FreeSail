@@ -242,7 +242,7 @@ select results_eq(
      where p.pronamespace = 'public'::regnamespace
        and has_function_privilege('authenticated', p.oid, 'execute')
      order by 1 $$,
-  array['adult_app', 'adult_apps', 'answer_tv_send', 'app_badge', 'app_reviews', 'app_source', 'approve_post', 'bottles', 'catalog_app', 'catalog_apps', 'claim_referral', 'community_picks', 'developer_candidates',
+  array['adult_app', 'adult_apps', 'answer_tv_send', 'app_badge', 'app_reviews', 'app_source', 'approve_post', 'bottles', 'catalog_app', 'catalog_apps', 'claim_referral', 'community_picks', 'credit_share', 'developer_candidates', 'earn_install',
         'forget_tv', 'hide_note', 'is_moderator', 'is_pattern_code', 'is_public_app', 'is_reserved_code', 'leaderboard', 'lighthouse', 'link_tv', 'lookup_code', 'lookup_codes', 'mark_active', 'moderate_review', 'my_app_stats', 'my_bottles', 'my_developer_claims', 'my_miles', 'my_posts',
         'my_review', 'my_tv_links', 'normalize_name', 'other_systems_open', 'post_pairing_status', 'rate_app', 'recent_reports', 'record_app_event', 'record_share', 'reject_post', 'remove_app', 'remove_bottle', 'report_app',
         'report_review', 'report_source_changed', 'reported_apps', 'reported_reviews', 'review_breakdown', 'search_apps', 'search_fold', 'search_key', 'send_bottle', 'send_to_tv', 'start_note_pairing', 'start_post_pairing',

@@ -100,7 +100,7 @@ function page(a, card, hash) {
   // The share page is about installing on a TV. Anything else goes straight to its page in the store; link previews read the tags.
   if (!a.android) return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-${meta.replace(`<base href="../">`, "")}<script>location.replace("../../store/index.html#/app/${a.code}");</script>
+${meta.replace(`<base href="../">`, "")}<script>location.replace("../../store/index.html" + (/^\\?ref=[0-9a-f]{10}$/.test(location.search) ? location.search : "") + "#/app/${a.code}");</script>
 </head><body><a href="../../store/index.html#/app/${a.code}">${esc(title)}</a></body></html>
 `;
   const [head, rest] = template.split(START);

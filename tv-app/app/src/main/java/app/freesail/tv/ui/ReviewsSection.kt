@@ -113,7 +113,7 @@ internal fun Stars(value: Double, sizePx: Int) {
 
 /** The app page's average, beside the developer: goes to the ratings and reviews below. */
 @Composable
-internal fun RatingButton(avg: Double?, count: Int, onClick: () -> Unit) {
+internal fun RatingButton(avg: Double?, count: Int, onClick: () -> Unit, firstAboard: Boolean = false) {
     TonalSurface(
         onClick = onClick,
         modifier = Modifier.testTag("rating-button"),
@@ -126,7 +126,7 @@ internal fun RatingButton(avg: Double?, count: Int, onClick: () -> Unit) {
             if (avg != null) RatingLabel(avg, count)
             else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.px)) {
                 Icon(Icons.Rounded.StarBorder, contentDescription = null, tint = FsColors.Star, modifier = Modifier.size(16.px))
-                Text(t(R.string.rate_it), style = FsType.Small.copy(fontWeight = FontWeight(600), color = FsColors.TextNav), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(t(if (firstAboard) R.string.first_aboard_button else R.string.rate_it), style = FsType.Small.copy(fontWeight = FontWeight(600), color = FsColors.TextNav), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
