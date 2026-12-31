@@ -2,7 +2,7 @@
 # inside each library (Compose, lifecycle, kotlinx.serialization, coroutines,
 # OkHttp and Coil all ship theirs).
 #
-# Empty on purpose. What was checked:
+# Almost empty on purpose. What was checked:
 # - Application, activity and receiver: kept by the rules made from the manifest.
 # - JSON models: the serialization plugin writes their serializers at build time,
 #   with field and enum names as text, so renaming a class doesn't change the JSON
@@ -13,3 +13,6 @@
 #
 # Add a rule only for a failure seen in a minified build: the narrowest one that
 # fixes it, with a line saying why.
+
+# Shizuku creates this class by its name, in a process of its own (decision 0038).
+-keep class app.freesail.tv.install.ShellInstaller { public <init>(); }

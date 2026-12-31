@@ -288,7 +288,7 @@ internal fun appGone(onBack: () -> Unit) = RecoveryConfig(
 @Composable
 private fun AppPage(vm: AppVm, d: AppDetail, primaryFocus: FocusRequester, autoInstall: Boolean, onBack: () -> Unit, needsSetup: () -> Unit) {
     val context = LocalContext.current
-    val startInstall = { if (!UnknownSources.allowed(context)) needsSetup() else vm.install() }
+    val startInstall = { if (!UnknownSources.allowed(context) && !Services.shizuku.ready) needsSetup() else vm.install() }
 
     LaunchedEffect(d.id) {
         if (autoInstall && !vm.autoInstallHandled) {

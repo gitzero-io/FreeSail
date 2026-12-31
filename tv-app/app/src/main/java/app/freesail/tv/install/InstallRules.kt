@@ -1,12 +1,13 @@
 package app.freesail.tv.install
 
+import android.content.pm.PackageInstaller
 import app.freesail.tv.R
 import java.io.InputStream
 import java.io.OutputStream
 import java.security.MessageDigest
 
 /**
- * Pure logic that protects users during installs. No Android classes, so
+ * Pure logic that protects users during installs. No Android classes (only constants), so
  * it's covered by plain unit tests (app/src/test).
  */
 
@@ -146,4 +147,31 @@ fun appCheckMessage(check: ApkCheck): Int? = when (check) {
     ApkCheck.WRONG_VERSION -> R.string.inst_wrong_version
     ApkCheck.WRONG_KEY -> R.string.inst_wrong_key
     ApkCheck.UNVERIFIABLE -> R.string.inst_unverifiable
+}
+
+// ---- Installing through Shizuku: reading what Android's own install tool prints
+
+/** "Success: created install session [1234]" */
+fun shellSessionId(said: String?): Int? = said?.let { Regex("""Success.*\[(\d+)]""").find(it)?.groupValues?.get(1)?.toIntOrNull() }
+
+fun shellSucceeded(said: String?): Boolean = said?.lineSequence()?.any { it.trim().startsWith("Success") } == true
+
+/** "Failure [INSTALL_FAILED_X: some words]": the part between the brackets. */
+fun shellReason(said: String): String? =
+    Regex("""Failure \[(.+)]""", RegexOption.DOT_MATCHES_ALL).find(said)?.groupValues?.get(1) ?: said.trim().takeIf { it.isNotEmpty() && !shellSucceeded(it) }
+
+/** The same status PackageInstaller would have given, so the person reads the same words either way. */
+fun shellInstallStatus(said: String): Int = when {
+    shellSucceeded(said) -> PackageInstaller.STATUS_SUCCESS
+    listOf("UPDATE_INCOMPATIBLE", "VERSION_DOWNGRADE", "ALREADY_EXISTS", "CONFLICTING_PROVIDER", "DUPLICATE_PERMISSION").any { it in said } -> PackageInstaller.STATUS_FAILURE_CONFLICT
+    listOf("INSUFFICIENT_STORAGE", "MEDIA_UNAVAILABLE").any { it in said } -> PackageInstaller.STATUS_FAILURE_STORAGE
+    listOf("OLDER_SDK", "NEWER_SDK", "NO_MATCHING_ABIS", "CPU_ABI_INCOMPATIBLE", "MISSING_FEATURE", "MISSING_SHARED_LIBRARY").any { it in said } -> PackageInstaller.STATUS_FAILURE_INCOMPATIBLE
+    "ABORTED" in said -> PackageInstaller.STATUS_FAILURE_ABORTED
+    else -> PackageInstaller.STATUS_FAILURE
+}
+
+fun shizukuStatus(running: Boolean, allowed: () -> Boolean, installed: () -> Boolean): ShizukuInstalls.Status = when {
+    running -> if (allowed()) ShizukuInstalls.Status.READY else ShizukuInstalls.Status.NOT_ALLOWED
+    installed() -> ShizukuInstalls.Status.STOPPED
+    else -> ShizukuInstalls.Status.MISSING
 }

@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Autorenew
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -70,6 +71,7 @@ import androidx.tv.material3.Text
 import app.freesail.tv.BuildConfig
 import app.freesail.tv.R
 import app.freesail.tv.Services
+import app.freesail.tv.install.ShizukuInstalls
 import app.freesail.tv.install.UnknownSources
 import app.freesail.tv.update.UpdateInfo
 import app.freesail.tv.util.Lang
@@ -110,7 +112,7 @@ fun SettingsScreen(onAdult: () -> Unit = {}, onLinkTv: () -> Unit = {}) {
     var allowed by remember { mutableStateOf(UnknownSources.allowed(context)) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {
-        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { allowed = UnknownSources.allowed(context) }
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { allowed = UnknownSources.allowed(context); Services.shizuku.refresh() }
     }
     // A failed self-update (also one from before a restart) shows below; once seen, it's forgotten.
     LaunchedEffect(up.message, up.failed) { if (up.message != null && up.failed) up.failureShown() }
@@ -240,6 +242,7 @@ fun SettingsScreen(onAdult: () -> Unit = {}, onLinkTv: () -> Unit = {}) {
                     kind = if (allowed) ButtonKind.Secondary else ButtonKind.Primary,
                     icon = Icons.AutoMirrored.Rounded.OpenInNew,
                 )
+                if (Services.shizuku.offered) ShizukuSetting()
             }
 
             // ---- Lighthouse (decision 0033): how apps are checked
@@ -266,6 +269,28 @@ fun SettingsScreen(onAdult: () -> Unit = {}, onLinkTv: () -> Unit = {}) {
                 ResetActions(onErase = { resetAppData(context) })
             }
         }
+    }
+}
+
+/** Installing without Android's question (decision 0038), and what is still missing for it. */
+@Composable
+private fun ShizukuSetting() {
+    val shizuku = Services.shizuku
+    if (shizuku.status == ShizukuInstalls.Status.MISSING) {
+        Text(t(R.string.shizuku_missing), style = FsType.Small)
+        return
+    }
+    SettingSwitch(Icons.Rounded.Bolt, t(R.string.shizuku_title), t(R.string.shizuku_text), shizuku.on, shizuku::change, Modifier.testTag("shizuku"))
+    if (shizuku.on) when (shizuku.status) {
+        ShizukuInstalls.Status.STOPPED -> {
+            Text(t(R.string.shizuku_stopped), style = FsType.Small)
+            FsButton(t(R.string.shizuku_open), shizuku::open, icon = Icons.AutoMirrored.Rounded.OpenInNew)
+        }
+        ShizukuInstalls.Status.NOT_ALLOWED -> {
+            Text(t(R.string.shizuku_not_allowed), style = FsType.Small)
+            FsButton(t(R.string.shizuku_allow), shizuku::ask, icon = Icons.Rounded.Check)
+        }
+        else -> Text(t(R.string.shizuku_ready), style = FsType.Small)
     }
 }
 
