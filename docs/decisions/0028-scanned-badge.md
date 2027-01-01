@@ -5,7 +5,7 @@
 - The app page on the website, its download rows and the shared-link page link to VirusTotal's page for
   exactly the listed file. The link is made from the file's SHA-256, so it needs no new data.
 - **Clean** says "Scanned". **One or two hits** says so next to it. An unfinished scan shows no badge.
-- The line to use: "Every Android app is checked with VirusTotal before it's listed. See the report
+- The line to use: "New Android apps are scanned with VirusTotal before they're listed. See the report
   yourself." Never "virus-free" or "guaranteed safe": a scan can miss things.
 - "A person reviewed it" is gone from the website and the TV app: posts with one or two hits publish
   themselves (decision 0013), so it wasn't always true.

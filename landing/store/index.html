@@ -406,7 +406,7 @@
 
 <footer><div class="wrap">
   FreeSail is a community app store for Android TV and Google TV. It lists and installs apps; it doesn't host or stream any videos, films or TV.
-  Apps are posted by people, not checked by Google. Every Android app is checked with VirusTotal before it's listed; the report is on its page. <a href="#/lighthouse">Lighthouse: how apps are checked</a> · <a href="https://github.com/gitzero-io/FreeSail">Source on GitHub</a>
+  Apps are posted by people, not checked by Google. New Android apps are scanned with VirusTotal before they're listed; the report is on its page. <a href="#/lighthouse">Lighthouse: how apps are checked</a> · <a href="https://github.com/gitzero-io/FreeSail">Source on GitHub</a>
 </div></footer>
 
 </m3e-theme>
@@ -1271,7 +1271,7 @@ function appPage(n, code) {
             a.package_name ? [h("dt", { text: "Package" }), h("dd", { text: a.package_name })] : null,
             v.cert_sha256 ? [h("dt", { text: "Signature" }), h("dd", { text: v.cert_sha256.slice(0, 16).toUpperCase().match(/.{4}/g).join(" ") + "…" })] : null),
           SCAN[v.scan_status] ? h("p", null, h("span", { class: SCAN[v.scan_status][1], text: SCAN[v.scan_status][0] }), ". ", reportLink(v, "See the VirusTotal report"), report(v) ? ". " : null, permissionSummary(v.permissions)) : null,
-          report(v) ? h("p", { class: "quiet", }, "Every Android app is checked with VirusTotal before it's listed. ", h("a", { href: "#/lighthouse", text: "How FreeSail checks apps" })) : null, claim)),
+          report(v) ? h("p", { class: "quiet", }, "New Android apps are scanned with VirusTotal before they're listed. ", h("a", { href: "#/lighthouse", text: "How FreeSail checks apps" })) : null, claim)),
       news,
       long ? h("div", { class: "box wide" }, h("h2", null, ic("apps"), "About"), h("p", { class: "desc", text: a.description })) : null,
       shots.length ? h("div", { class: "box wide" }, h("h2", null, ic("photos"), "Screenshots"), FS.shots(shots, a.name)) : null,
