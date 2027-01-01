@@ -22,6 +22,9 @@ FS.reviews = function (o) {
     rating_rate_limited: "Too many ratings just now. Try again later.", guest_rate_limited: "Too many new visitors from your network just now. Try again later, or sign in.",
     rating_new_account_limit: "You can rate 10 apps on your first day. Try again tomorrow.",
     review_locked: "A moderator hid this review, so it can't be changed.",
+    review_not_found: "That review isn't there any more.", not_your_app: "Only the person whose app this is can reply.",
+    reply_length: "A reply can be 2 to 500 characters.", reply_link: "Leave out web addresses and @names.",
+    reply_rate_limited: "That's 50 replies today. Try again tomorrow.",
   };
   function reviewCall(path, body, make, extra, method) {
     return FS.anyone(make).then(function (jwt) {
@@ -109,12 +112,39 @@ FS.reviews = function (o) {
         reviews.map(function (x, i) {
           return h("div", { class: "report rev", hidden: i > 2 ? "" : null },
             h("span", { class: "stars", role: "img", "aria-label": x.stars + " out of 5 stars", text: "★★★★★".slice(0, x.stars) + "☆☆☆☆☆".slice(x.stars) }),
-            x.author ? h("b", { text: x.author }) : null, x.verified ? h("span", { class: "vbadge", text: "Verified user" }) : null, h("span", { class: "when", text: ago(x.updated_at) }), h("p", { text: x.body }));
+            x.author ? h("b", { text: x.author }) : null, x.verified ? h("span", { class: "vbadge", text: "Verified user" }) : null, h("span", { class: "when", text: ago(x.updated_at) }), h("p", { text: x.body }), answer(x));
         }),
         reviews.length > 3 ? btn("text", "Show " + (reviews.length === 20 ? "the latest 20" : "all " + reviews.length) + " reviews", { cls: "all", onclick: function () {
           Array.prototype.forEach.call(shown.querySelectorAll(".report[hidden]"), function (e) { e.hidden = false; }); this.remove(); } }) : null);
       head.textContent = a.rating_avg == null ? "" : many(a.rating_count, "rating");
     }
+    // The developer's answer under a review (decision 0043), and for them the place to write it.
+    var mayReply = null;
+    function answer(x) {
+      if (!x.reply && !mayReply) return null;
+      var box = h("div", { class: "reply" });
+      function show() {
+        fill(box, x.reply ? [h("b", { text: x.reply_by === "developer" ? "Reply from the developer" : "Reply from the person who posted this app" }),
+            h("span", { class: "when", text: ago(x.replied_at) }), h("p", { text: x.reply })] : [],
+          mayReply ? btn("text", x.reply ? "Change reply" : "Reply", { onclick: edit }) : []);
+      }
+      function edit() {
+        var t = h("textarea", { maxlength: "500", rows: "3", "aria-label": "Your reply", placeholder: "Everyone can read it" }), bad = h("p", { class: "mine-note bad", role: "alert" });
+        t.value = x.reply || "";
+        var save = btn("filled", "Post reply", { onclick: function () { if (t.value.trim()) put(t.value, save); else bad.textContent = REVIEW_ERRORS.reply_length; } });
+        function put(words, b) {
+          b.loading = true; bad.textContent = "";
+          reviewCall("/rest/v1/rpc/reply_to_review", { p_review_id: x.id, p_text: words }, false).then(again)
+            .catch(function (e) { bad.textContent = e.message; }).then(function () { b.loading = false; });
+        }
+        var gone = x.reply ? btn("text", "Remove", { onclick: function () { put("", gone); } }) : null;
+        fill(box, t, bad, h("div", { class: "line" }, save, btn("text", "Cancel", { onclick: show }), gone));
+        t.focus();
+      }
+      show();
+      return box;
+    }
+    if (FS.user()) reviewCall("/rest/v1/rpc/may_reply", { p_app_id: a.id }, false).then(function (r) { mayReply = r; if (r) others(); }).catch(function () {});
     var head = h("span", { class: "end quiet" });
     fill(mine, h("h3", { text: "Rate this app" }), h("div", { class: "picks", role: "group", "aria-label": "Your rating" }, picks), note, more,
       h("p", { class: "quiet small", text: FS.user() ? "Your review shows a Verified user badge." : "No account needed. Reviews are public." }));
