@@ -14,21 +14,21 @@
 <meta property="og:url" content="https://gitzero-io.github.io/FreeSail/a/66121/">
 <meta property="og:title" content="MV Walls plugin on FreeSail">
 <meta property="og:description" content="Wallpaper plugin for compatible Android TV launchers. The app will not show in app lists, it&#39;s only accessible through launcher plugin settings. See the… Install it on your Android TV or Google TV with code 66121.">
-<meta property="og:image" content="https://gitzero-io.github.io/FreeSail/a/66121/card.jpg?v=cc24878c9b">
+<meta property="og:image" content="https://gitzero-io.github.io/FreeSail/a/66121/card.jpg?v=fd8838ae2c">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="MV Walls plugin on FreeSail">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="MV Walls plugin on FreeSail">
 <meta name="twitter:description" content="Wallpaper plugin for compatible Android TV launchers. The app will not show in app lists, it&#39;s only accessible through launcher plugin settings. See the… Install it on your Android TV or Google TV with code 66121.">
-<meta name="twitter:image" content="https://gitzero-io.github.io/FreeSail/a/66121/card.jpg?v=cc24878c9b">
+<meta name="twitter:image" content="https://gitzero-io.github.io/FreeSail/a/66121/card.jpg?v=fd8838ae2c">
 <base href="../">
 <!-- /share-meta -->
 <!-- Each live app also has a copy of this page at a/<code>/ with its own preview
      tags and card (scripts/share/build.mjs, run on gh-pages). -->
 <script src="../js/look.js?v=1"></script>
 <link rel="stylesheet" href="../css/fs.css?v=3">
-<link rel="stylesheet" href="../css/reviews.css?v=2">
+<link rel="stylesheet" href="../css/reviews.css?v=3">
 <link rel="stylesheet" href="../css/shots.css?v=2">
 <style>
   /* Page layout. Tokens, buttons, fields, chips, states and motion: ../css/fs.css */
@@ -85,7 +85,7 @@
       <img id="icon" alt="">
       <div><h1 id="name"></h1><span id="dev"></span></div>
     </div>
-    <div class="stats"><span id="likes" class="likes"></span><span id="work"></span><a id="torate" href="#reviews">Rate it</a><a id="scan" class="scan" target="_blank" rel="noopener noreferrer" title="See the VirusTotal report" hidden></a></div>
+    <div class="stats"><span id="likes" class="likes"></span><span id="dls" hidden></span><span id="work"></span><a id="torate" href="#reviews">Rate it</a><a id="scan" class="scan" target="_blank" rel="noopener noreferrer" title="See the VirusTotal report" hidden></a></div>
     <p id="desc" class="desc"></p>
     <div id="tags" class="tags"></div>
     <div id="shots"></div>
@@ -113,7 +113,7 @@
   </div>
 </main>
 <script src="../js/session.js?v=4"></script>
-<script src="../js/reviews.js?v=2"></script>
+<script src="../js/reviews.js?v=3"></script>
 <script src="../js/shots.js?v=1"></script>
 <script>
 "use strict";
@@ -210,6 +210,8 @@ function render(a) {
   $("dev").textContent = a.developer_name ? "By " + a.developer_name : "";
   $("likes").textContent = "♥ " + count(a.like_count || 0) + (a.like_count === 1 ? " favorite" : " favorites");
   score(a);
+  // Everything downloaded through FreeSail (decision 0043).
+  rest("/rest/v1/rpc/app_downloads", { p_app_id: a.id }).then(function (n) { if (n) { $("dls").textContent = many(n, "download"); $("dls").hidden = false; } }).catch(function () {});
   // The file's own page on VirusTotal, once its scan has finished (decision 0028).
   var f = a.latest || {}, done = (f.scan_status === "clean" || f.scan_status === "unknown") && /^[0-9a-f]{64}$/.test(f.file_sha256 || "");
   if (done) {
