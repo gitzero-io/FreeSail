@@ -13,7 +13,7 @@
 <link rel="icon" href="../sails.png?v=2">
 <script src="../js/look.js?v=1"></script>
 <link rel="stylesheet" href="../css/fs.css?v=3">
-<link rel="stylesheet" href="../css/reviews.css?v=2">
+<link rel="stylesheet" href="../css/reviews.css?v=3">
 <link rel="stylesheet" href="../css/shots.css?v=2">
 <script type="module" src="../vendor/m3e.js?v=2"></script>
 <style>
@@ -218,6 +218,14 @@
   .vbadge.dev { display:inline-flex; align-items:center; gap:5px; vertical-align:middle; background:var(--md-sys-color-primary-container); color:var(--md-sys-color-on-primary-container); }
   .vbadge.scan { display:inline-flex; align-items:center; gap:5px; vertical-align:middle; text-decoration:none; } .vbadge.scan:hover { text-decoration:underline; }
   .apphero .lead { margin-top:16px; max-width:720px; color:var(--fs-text-2); -webkit-line-clamp:3; }
+  .glance { display:flex; margin-top:20px; padding:18px 0; overflow-x:auto; scrollbar-width:none; border-radius:var(--r-2xl); background:var(--fs-surface-1); } .glance::-webkit-scrollbar { display:none; }
+  .glance:focus-visible { outline:2px solid var(--fs-focus); }
+  .glance > * { flex:1 0 132px; min-width:0; display:flex; justify-content:center; } .glance > * + * { border-left:1px solid var(--fs-outline); }
+  .gl { flex-direction:column; align-items:center; gap:4px; width:100%; padding:0 14px; box-sizing:border-box; background:none; color:var(--fs-text-2); font:inherit; text-align:center; text-decoration:none; display:flex; } button.gl { border:0; cursor:pointer; }
+  .gl .k { font-size:12px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:var(--fs-text-3); white-space:nowrap; }
+  .gl .v { display:flex; align-items:center; height:32px; font:700 24px/1 var(--font-display); color:var(--fs-text-2); } .gl .v .ic { width:26px; height:26px; }
+  .gl .d { max-width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; } button.gl:hover .d, a.gl:hover .d { color:var(--fs-text); }
+  .fstars { background:linear-gradient(90deg, var(--fs-star) var(--n), var(--fs-surface-4) var(--n)); -webkit-background-clip:text; background-clip:text; color:transparent; letter-spacing:1px; }
   .cards { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:20px; margin-top:20px; }
   .box { min-width:0; padding:26px; border-radius:var(--r-2xl); background:var(--fs-surface-1); }
   .box.wide { margin-top:20px; }
@@ -405,7 +413,7 @@
 
 <script src="../js/ui.js?v=2"></script>
 <script src="../js/session.js?v=4"></script>
-<script src="../js/reviews.js?v=2"></script>
+<script src="../js/reviews.js?v=3"></script>
 <script src="../js/shots.js?v=1"></script>
 <script>
 "use strict";
@@ -1138,7 +1146,7 @@ function play(n, code) {
     if (n !== seq) return;
     if (!a || !url || !inBrowser(a)) { location.replace("#/app/" + code); return; }
     document.title = a.name + " · FreeSail Arcade";
-    notMine(a.id).then(function (yes) { if (yes) countView(a.id); });
+    notMine(a.id).then(function (yes) { if (yes) countEvent(a.id, "view"); });
     var frame = h("iframe", { src: url, title: a.name, sandbox: "allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-pointer-lock allow-orientation-lock",
       allow: "fullscreen; autoplay; gamepad; accelerometer; gyroscope", referrerpolicy: "origin" });
     frame.addEventListener("load", function () { frame.focus(); });   // so the keyboard plays the game
@@ -1161,14 +1169,17 @@ function play(n, code) {
   }).catch(function () { put(n, failed(route)); });
 }
 
-function countView(id) {
+// kind: "view", or "download" for pressing a Download button (decision 0043).
+function countEvent(id, kind) {
   fetch(API + "/rest/v1/rpc/record_app_event", { method: "POST", keepalive: true, headers: { "apikey": KEY, "authorization": "Bearer " + KEY, "content-type": "application/json" },
-    body: JSON.stringify({ p_app_id: id, p_kind: "view" }) }).catch(function () {});
+    body: JSON.stringify({ p_app_id: id, p_kind: kind }) }).catch(function () {});
 }
 function appPage(n, code) {
   if (!/^\d{5,7}$/.test(code)) { put(n, missing()); return; }
   // The code is looked up in the full list: lookup_code only knows Android apps, for the TV.
-  loadAll().then(function (apps) {
+  var apps = [];
+  loadAll().then(function (list) {
+    apps = list;
     var hit = apps.filter(function (x) { return x.short_code === code; })[0];
     if (!hit) return null;
     if (hit.is_adult) {
@@ -1180,7 +1191,8 @@ function appPage(n, code) {
                         rest("/rest/v1/rpc/review_breakdown", { p_app_id: hit.id }).catch(function () { return []; }),
                         hit.is_adult ? null : rest("/rest/v1/rpc/app_badge", { p_app_id: hit.id }).catch(function () { return null; }),
                         // Other builds and older versions (decision 0042). Without them there is still the listed file.
-                        rest("/rest/v1/versions?select=*,builds:version_builds(*)&status=eq.live&order=version_code.desc&limit=20&app_id=eq." + hit.id).catch(function () { return []; })]);
+                        rest("/rest/v1/versions?select=*,builds:version_builds(*)&status=eq.live&order=version_code.desc&limit=20&app_id=eq." + hit.id).catch(function () { return []; }),
+                        rest("/rest/v1/rpc/app_downloads", { p_app_id: hit.id }).catch(function () { return null; })]);
   }).then(function (r) {
     if (r === "asked") return;
     if (!r || !r[0]) { put(n, missing()); return; }
@@ -1195,7 +1207,11 @@ function appPage(n, code) {
     var own = forMe[0], apks = apkFiles(a, r[4]), list = downloads(a, apks);
     document.title = a.name + " · FreeSail";
     // A page view for the poster's numbers (decision 0016). No id is sent or kept here; your own app isn't counted.
-    if (!a.is_adult) notMine(a.id).then(function (yes) { if (yes) countView(a.id); });
+    if (!a.is_adult) notMine(a.id).then(function (yes) {
+      if (!yes || n !== seq) return;
+      countEvent(a.id, "view");
+      view.firstElementChild.addEventListener("click", function (e) { if (e.target.closest("[data-file]")) countEvent(a.id, "download"); });
+    });
     var shots = (a.preview_urls || []).map(img).filter(Boolean);
     var claim = h("p", { hidden: "" }, "Did you make this app? ", h("a", { href: "#/claim/" + code, text: "Claim it" }));
     rest("/rest/v1/rpc/app_claim", { p_app_id: a.id }).then(function (c) { claim.hidden = !c || c.state !== "open"; }).catch(function () {});   // until the database knows claims
@@ -1215,7 +1231,6 @@ function appPage(n, code) {
           // Who posted it (decision 0018). Nothing when it's unknown.
           r[3] === "developer" ? h("div", { class: "vbadge dev" }, ic("verified"), "Verified Developer") : r[3] === "user" ? h("div", { class: "vbadge" }, "Posted by a verified user") : null,
           scanBadge(newest),
-          rating(a),
           files.length ? h("div", { class: "sys" }, a.platforms.map(function (s) { return SYSTEMS[s] ? h("span", null, ic(s), SYSTEMS[s][0]) : null; })) : null,
           h("p", { class: "lead", text: a.description || "" }),
           maiden(a) && a.rating_count < 3 ? h("p", { class: "quiet", text: "Be first aboard: rate it early. If it catches on, you earn 50 miles." }) : null,
@@ -1229,6 +1244,7 @@ function appPage(n, code) {
             btn("tonal", "Rate", { label: "Rate this app", icon: "star", size: "medium", onclick: function () { document.querySelector("#reviews .picks").scrollIntoView({ behavior: "smooth", block: "center" }); } }),
             a.is_adult ? null : h("span", { class: "stat" }, ic("heart"), many(a.like_count, "favorite")),
             a.is_adult ? null : shareButton(a, "ghost")))),
+      factBar(a, apps, r[5], r[3], v.file_size || newest.file_size),
       list,
       h("div", { class: "cards" + (onTv && !a.is_adult ? "" : " two") },
         !onTv ? null : h("div", { class: "box" },
@@ -1246,6 +1262,7 @@ function appPage(n, code) {
             v.min_sdk ? [h("dt", { text: "Requires" }), h("dd", { text: "Android " + (ANDROID[v.min_sdk] || "API " + v.min_sdk) + " or newer" })] : null,
             v.file_size ? [h("dt", { text: "Size" }), h("dd", { text: mb(v.file_size) })] : null,
             newest.created_at ? [h("dt", { text: "Updated" }), h("dd", { text: ago(newest.created_at) })] : null,
+            r[5] == null ? null : [h("dt", { text: "Downloads" }), h("dd", { title: "Installs and updates by the FreeSail TV app, and downloads from this website", text: r[5] ? count(r[5]) + " through FreeSail" : "None yet" })],
             a.category ? [h("dt", { text: "Category" }), h("dd", null, h("a", { href: isGame(a) ? "#/arcade" : "#/browse?" + new URLSearchParams({ cat: a.category }), text: catName(a.category) }))] : null,
             PRICES[a.price] ? [h("dt", { text: "Price" }), h("dd", { text: PRICES[a.price] })] : null,
             a.open_source ? [h("dt", { text: "Code" }), h("dd", { text: "Open source" })] : null,
@@ -1257,7 +1274,8 @@ function appPage(n, code) {
           report(v) ? h("p", { class: "quiet", }, "Every Android app is checked with VirusTotal before it's listed. ", h("a", { href: "#/lighthouse", text: "How FreeSail checks apps" })) : null, claim)),
       news,
       long ? h("div", { class: "box wide" }, h("h2", null, ic("apps"), "About"), h("p", { class: "desc", text: a.description })) : null,
-      shots.length ? h("div", { class: "box wide" }, h("h2", null, ic("photos"), "Screenshots"), FS.shots(shots, a.name)) : null));
+      shots.length ? h("div", { class: "box wide" }, h("h2", null, ic("photos"), "Screenshots"), FS.shots(shots, a.name)) : null,
+      moreBy(a, apps)));
   }).catch(function () { put(n, failed(route)); });
 }
 // ---- The question and PIN in front of an 18+ app's page (decision 0020), like the TV's (util/AdultLock.kt).
@@ -1353,14 +1371,15 @@ function storeName(d) {
   return host === "testflight.apple.com" ? "TestFlight" : host === "apps.apple.com" ? "App Store" : host === "apps.microsoft.com" ? "Microsoft Store" : host === "flathub.org" ? "Flathub" : host === "snapcraft.io" ? "Snap Store"
     : host === "chromewebstore.google.com" ? "Chrome Web Store" : host === "addons.mozilla.org" ? "Firefox Add-ons" : host === "microsoftedge.microsoft.com" ? "Edge Add-ons" : host;
 }
+function asFile(b) { b.setAttribute("data-file", ""); return b; }   // pressing it counts as a download (appPage)
 function getButton(d, kind, size) {
   var name = SYSTEMS[d.platform][0];
   return d.kind === "web" ? away(kind, "Open website", d.url, "open", null, size)
     : d.kind === "store" ? away(kind, size && BROWSERS.indexOf(d.platform) >= 0 ? "Get it for " + name : storeName(d), d.url, "open", "Get it for " + name + " from " + storeName(d), size)
-    : away(kind, size ? "Download for " + name : "Download", d.url, "download", "Download for " + name + ", " + (d.format || "").toUpperCase() + ", " + ARCH[d.arch], size);
+    : asFile(away(kind, size ? "Download for " + name : "Download", d.url, "download", "Download for " + name + ", " + (d.format || "").toUpperCase() + ", " + ARCH[d.arch], size));
 }
 function apkButton(f, kind, size) {
-  return away(kind, size ? "Download APK" : "Download", f.apk_url, "download", ["Download for Android, APK", f.version_name, ABIS[f.abi]].filter(Boolean).join(", "), size);
+  return asFile(away(kind, size ? "Download APK" : "Download", f.apk_url, "download", ["Download for Android, APK", f.version_name, ABIS[f.abi]].filter(Boolean).join(", "), size));
 }
 // ---- An Android app's files (decision 0042): one per processor, and older versions. The names are the ones splitAbi
 // knows (functions/_shared/builds.ts), without lookbehind: older Safari can't read that, and would show no page at all.
@@ -1423,6 +1442,41 @@ function downloads(a, apks) {
     apks.now.length ? h("p", null, "APKs come straight from the developer. The FreeSail app checks a file before it installs it; when you download it here, you can compare its SHA-256 yourself.") : null,
     unchecked ? h("p", null, "FreeSail doesn't check who signed files for computers. Your system may warn you when you open one. Only continue if you trust the developer.") : null,
     browsersOf(a).length ? h("p", null, "The browser's store checks its extensions and updates them; FreeSail doesn't scan them. Before you add one, look at what it may read and change.") : null);
+}
+// ---- The row of facts under the top of an app's page, like the App Store's: small label, big value, detail.
+// The place in its category is by rating (byRating), never by downloads (decision 0043), and only from 3 ratings:
+// with one or two it says nothing.
+function factBar(a, apps, downloaded, badge, size) {
+  function fact(label, value, detail, o) {
+    o = o || {};
+    return h(o.onclick ? "button" : o.href ? "a" : "div", { class: "gl", role: o.onclick || o.href ? null : "listitem", type: o.onclick ? "button" : null, href: o.href, onclick: o.onclick, title: o.title },
+      h("span", { class: "k", text: label }), h("span", { class: "v" }, value), h("span", { class: "d" }, detail));
+  }
+  var rated = a.rating_count > 0, avg = Number(a.rating_avg || 0);
+  var cat = a.category && catIcon(a.category), place = 0;
+  if (a.category && !a.is_adult && a.rating_count >= 3)
+    place = apps.filter(function (x) { return !x.is_adult && x.category === a.category; }).sort(byRating).map(function (x) { return x.id; }).indexOf(a.id) + 1;
+  var mbs = size ? (size / 1048576).toFixed(size < 10485760 ? 1 : 0) : "";
+  return h("div", { class: "glance", role: "list", "aria-label": "At a glance", tabindex: "0" }, [
+    fact(rated ? many(a.rating_count, "rating") : "Ratings", rated ? avg.toFixed(1) : "–",
+      rated ? h("span", { class: "fstars", role: "img", "aria-label": avg.toFixed(1) + " out of 5 stars", style: "--n:" + 20 * avg + "%" }, "★★★★★") : "None yet",
+      { onclick: function () { document.getElementById("reviews").scrollIntoView({ behavior: "smooth", block: "center" }); } }),
+    downloaded == null ? null : fact("Downloads", downloaded >= 1e4 ? (downloaded / 1e3).toFixed(downloaded < 1e5 ? 1 : 0) + "K" : count(downloaded), downloaded ? "Through FreeSail" : "So far",
+      { title: "Installs and updates by the FreeSail TV app, and downloads from this website" }),
+    !a.category ? null : fact(place ? "By rating" : "Category", place ? "No. " + place : ic(cat), catName(a.category),
+      { href: isGame(a) ? "#/arcade" : "#/browse?" + new URLSearchParams({ cat: a.category }) }),
+    a.developer_name ? fact("Developer", ic(badge === "developer" ? "verified" : "code"), a.developer_name, { title: a.developer_name }) : null,
+    mbs ? fact("Size", mbs, "MB") : null].map(function (f) { return f && f.getAttribute("role") !== "listitem" ? h("div", { class: "cell", role: "listitem" }, f) : f; }));
+}
+function catIcon(key) { var g = groupOf(key); return g ? g[2] : "apps"; }
+// Other apps with the same developer's name, best rated first. "user-1a2b3c4d" is whoever posted it without a name: not a developer.
+// 18+ apps only under another 18+ app, which is behind its question and PIN.
+function moreBy(a, apps) {
+  function key(x) { return String(x.developer_name || "").trim().toLowerCase(); }
+  var who = key(a);
+  if (!who || /^user-[0-9a-f]{8}$/.test(who)) return null;
+  var list = apps.filter(function (x) { return x.id !== a.id && key(x) === who && (a.is_adult || !x.is_adult); }).sort(byRating).slice(0, 8);
+  return list.length ? h("div", { id: "more-by" }, h("div", { class: "section" }, h("h2", { text: "More from " + a.developer_name })), grid(list)) : null;
 }
 function missing() {
   return state("?", "Not available", "There's no live app with that code. It may have been removed, or it's still being reviewed.",
