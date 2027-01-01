@@ -4,7 +4,8 @@
 
 # FreeSail
 
-A community app store for Android TV and Google TV.
+A community app store for Android TV and Google TV, plus phone apps, web games and browser extensions.
+New Android apps are scanned with VirusTotal before they're listed.
 
 Anyone can post a sideloadable app (by APK link, GitHub repo or upload) and get a short numeric
 code for it. People find apps on the TV by browsing, by the charts, or by typing the code
@@ -29,7 +30,8 @@ Scan the QR code to open the [install page](https://gitzero-io.github.io/FreeSai
 
 On a computer or phone, browse the apps and post your own in the
 **[web store](https://gitzero-io.github.io/FreeSail/store/)** (sign in with GitHub to post).
-Installing always happens on the TV: every app has a short code to type in FreeSail.
+To install an app on a TV, type its short code in FreeSail. Android apps can also be downloaded
+straight from the developer on their page in the store.
 
 <br clear="right">
 
@@ -41,19 +43,25 @@ Installing always happens on the TV: every app has a short code to type in FreeS
 
 ## Screenshots
 
-| Home (Spotlight) | Home (Expanded on focus) |
+FreeSail 0.17.0 on a TV, and the web store.
+
+| Home | Home (top app selected) |
 |------------------|--------------------------|
-| ![Home: ambient banner-tinted spotlight with sized-down banner and icon](docs/screenshots/1-home.png) | ![Home spotlight expanded to full screen with cards peeking below](docs/screenshots/12-home-expanded.png) |
-| **Home (Scrolled rows & See all card)** | **Apps (merged catalog & filters)** |
-| ![Home scrolled showing banner rows and the end-of-row See all card](docs/screenshots/9-home-see-all.png) | ![Apps: unified catalog with category FilterChips and 16:9 banner cards](docs/screenshots/7-apps.png) |
-| **Apps (filtered category)** | **Charts** |
-| ![Apps filtered to Video & players](docs/screenshots/8-apps-filtered.png) | ![Charts with Material 3 list items, working status and detail panel](docs/screenshots/2-leaderboard.png) |
-| **Search** | **App page (with Trust check)** |
-| ![Search with popular searches and categories](docs/screenshots/10-search.png) | ![App page with hero card, screenshots, working reports and trust check](docs/screenshots/3-app-page.png) |
+| ![Home: a crew pick at the top and the recently added apps below](docs/screenshots/1-home.png) | ![Home with the top app's Install button selected](docs/screenshots/12-home-expanded.png) |
+| **Home (more rows)** | **Apps** |
+| ![Home scrolled down to Top rated and Top favorites this week](docs/screenshots/9-home-see-all.png) | ![Apps: every app, with categories, sorting and filters](docs/screenshots/7-apps.png) |
+| **Apps (one category)** | **Charts** |
+| ![Apps showing only games](docs/screenshots/8-apps-filtered.png) | ![Charts ranked by favorites, with ratings and a detail panel](docs/screenshots/2-leaderboard.png) |
+| **Search** | **App page (with trust check)** |
+| ![Search with popular searches and categories](docs/screenshots/10-search.png) | ![App page with ratings, screenshots, version and trust check](docs/screenshots/3-app-page.png) |
 | **My apps** | **Enter code** |
-| ![My apps showing installed apps and update status](docs/screenshots/11-my-apps.png) | ![Number pad for entering a short code](docs/screenshots/4-enter-code.png) |
+| ![My apps showing the installed apps](docs/screenshots/11-my-apps.png) | ![Number pad for entering a short code](docs/screenshots/4-enter-code.png) |
 | **Post an app** | **Settings** |
-| ![Post an app: scan the QR code or type the 6-digit code on your phone](docs/screenshots/5-post-an-app.png) | ![Settings: updates, native Switch and FilterChip language selector](docs/screenshots/6-settings.png) |
+| ![Post an app: scan the QR code or type the 6-digit code on your phone](docs/screenshots/5-post-an-app.png) | ![Settings: updates, sounds and appearance](docs/screenshots/6-settings.png) |
+
+**Web store**
+
+![The web store's Home page in a browser](docs/screenshots/13-web-store.png)
 
 ## What works today
 
