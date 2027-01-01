@@ -480,4 +480,16 @@
     <string name="log_devices">Devices that got an app you posted</string>
     <string name="log_note">Put together on this TV. Only apps that are still installed or still favorites count.</string>
     <string name="log_empty">A quiet month at sea. Install or favorite an app and it shows up here.</string>
+
+    <!-- The row of facts, replies and more from a developer (decision 0043) -->
+    <string name="glance_ratings">Ratings</string>
+    <string name="glance_none">None yet</string>
+    <string name="glance_downloads">Downloads</string>
+    <string name="glance_through">Through FreeSail</string>
+    <string name="glance_by_rating">By rating</string>
+    <string name="glance_place">No. %1$s</string>
+    <string name="glance_size">Size</string>
+    <string name="more_from">More from %1$s</string>
+    <string name="reply_developer">Reply from the developer</string>
+    <string name="reply_poster">Reply from the person who posted this app</string>
 </resources>

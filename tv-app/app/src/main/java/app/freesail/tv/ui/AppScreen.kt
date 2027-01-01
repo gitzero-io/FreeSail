@@ -113,6 +113,7 @@ import app.freesail.tv.BuildConfig
 import app.freesail.tv.R
 import app.freesail.tv.Services
 import app.freesail.tv.data.AppDetail
+import app.freesail.tv.data.AppSummary
 import app.freesail.tv.data.Bottle
 import app.freesail.tv.data.AppEvent
 import app.freesail.tv.data.SourceInfo
@@ -149,6 +150,8 @@ import app.freesail.tv.util.formatCount
 import app.freesail.tv.util.ratingAfter
 import app.freesail.tv.util.formatSize
 import app.freesail.tv.util.galleryImages
+import app.freesail.tv.util.moreBy
+import app.freesail.tv.util.placeInCategory
 import app.freesail.tv.util.resolveStorageUrl
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.Job
@@ -177,6 +180,10 @@ class AppVm(app: Application) : AndroidViewModel(app) {
             // Without the function, or an answer, the page just has no badge.
             badge = runCatching { Services.catalog.appBadge(id) }.getOrNull()
         }
+        // Servers without app_downloads, or an answer: the row goes without the number.
+        if (!adult) viewModelScope.launch { downloads = runCatching { Services.catalog.appDownloads(id) }.getOrNull() ?: downloads }
+        // For the place in the category and the developer's other apps; without an answer both are left out.
+        viewModelScope.launch { others = runCatching { if (adult) Services.catalog.adultApps() else Services.catalog.allApps() }.getOrDefault(others) }
         // The developer's note, for people who have the app. Servers without it: no note.
         if (!adult && onThisTv) viewModelScope.launch { bottle = runCatching { Services.api.bottles().firstOrNull { it.appId == id } }.getOrNull() }
         if (!adult) viewModelScope.launch {
@@ -207,6 +214,11 @@ class AppVm(app: Application) : AndroidViewModel(app) {
     /** Whether the poster is signed in, or confirmed as the app's developer. */
     var badge by mutableStateOf<PosterBadge?>(null); private set
     var bottle by mutableStateOf<Bottle?>(null); private set
+    var downloads by mutableStateOf<Int?>(null); private set
+    /** The apps this one is compared with: all of them, or the 18+ ones. */
+    var others by mutableStateOf<List<AppSummary>>(emptyList()); private set
+    /** What gets focus once this page is left, kept while another app opened from here is on top. */
+    var cameFrom: String? = null
     var liked by mutableStateOf(false); private set
     /** Just liked: the stars ask for a rating too (decision 0024). */
     var likedNow by mutableStateOf(false); private set
@@ -297,7 +309,7 @@ class AppVm(app: Application) : AndroidViewModel(app) {
 
 /** App page, M3 Expressive tonal layout. */
 @Composable
-fun AppScreen(appId: String, autoInstall: Boolean, onBack: () -> Unit, needsSetup: () -> Unit, adult: Boolean = false) {
+fun AppScreen(appId: String, autoInstall: Boolean, onBack: () -> Unit, needsSetup: () -> Unit, adult: Boolean = false, onOpenApp: (String) -> Unit = {}) {
     val vm: AppVm = pageViewModel("app-$appId")
     LaunchedEffect(appId) { vm.load(appId, adult) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refreshInstalled() }
@@ -308,7 +320,7 @@ fun AppScreen(appId: String, autoInstall: Boolean, onBack: () -> Unit, needsSetu
     val primaryFocus = remember { FocusRequester() }
     // The skeleton's Back button has focus while the page loads; it moves on to Install.
     Loaded(vm.page, { AppScreenLoadingSkeleton(onBack) }, contentFocus = primaryFocus, goneRecovery = { appGone(onBack) }) { d ->
-        AppPage(vm, d, primaryFocus, autoInstall, onBack, needsSetup)
+        AppPage(vm, d, primaryFocus, autoInstall, onBack, needsSetup, onOpenApp)
     }
 }
 
@@ -321,7 +333,7 @@ internal fun appGone(onBack: () -> Unit) = RecoveryConfig(
 )
 
 @Composable
-private fun AppPage(vm: AppVm, d: AppDetail, primaryFocus: FocusRequester, autoInstall: Boolean, onBack: () -> Unit, needsSetup: () -> Unit) {
+private fun AppPage(vm: AppVm, d: AppDetail, primaryFocus: FocusRequester, autoInstall: Boolean, onBack: () -> Unit, needsSetup: () -> Unit, onOpenApp: (String) -> Unit) {
     val context = LocalContext.current
     val installFile: (InstallFile?) -> Unit = { if (!UnknownSources.allowed(context) && !Services.shizuku.ready) needsSetup() else vm.install(it) }
     val startInstall = { installFile(null) }
@@ -333,8 +345,17 @@ private fun AppPage(vm: AppVm, d: AppDetail, primaryFocus: FocusRequester, autoI
         }
     }
     val topBarHasFocus = LocalTopBarHasFocus.current
+    // The one this page was shown with: while it fades out it gets an empty one (ReturnFocusScope).
+    val current = LocalReturnFocus.current
+    val returnFocus = remember { current }
+    val more = remember(d.id, d.developerName, vm.others) { moreBy(d, vm.others) }
+    // Once its card has focus again, Back from here leads to where this page was opened.
+    LaunchedEffect(returnFocus.value) {
+        if (returnFocus.value == null) vm.cameFrom?.let { returnFocus.value = it; vm.cameFrom = null }
+    }
     LaunchedEffect(d.id) {
-        if (!topBarHasFocus.value) {
+        // Back from another of the developer's apps, its card takes focus instead.
+        if (more.none { MORE_KEY + it.id == returnFocus.value } && !topBarHasFocus.value) {
             withFrameNanos { }
             if (!topBarHasFocus.value) runCatching { primaryFocus.requestFocus() }
         }
@@ -354,12 +375,20 @@ private fun AppPage(vm: AppVm, d: AppDetail, primaryFocus: FocusRequester, autoI
             Card(weight = 1.3f) { TrustCard(d, vm.state, vm.source) }
         }
     }, rest = buildList {
+        add { AboutPage(d, vm.notes, Modifier.fillMaxSize().padding(bottom = FsSpacing.ScreenBottom), glanceFacts(d, vm.downloads, placeInCategory(d, vm.others), vm.badge)) }
         if (shots.isNotEmpty()) add { ScreenshotsPage(shots, Modifier.fillMaxSize().padding(bottom = FsSpacing.ScreenBottom)) }
         // 18+ apps have no ratings, likes or sharing: those are public or tied to this TV's account.
         if (!d.isAdult) add {
             ReviewsSection(vm.reviews, d.name, d.ratingAvg, d.ratingCount, canReview = vm.onThisTv, rateFocus, Modifier.fillMaxSize().padding(bottom = FsSpacing.ScreenBottom))
         }
-        add { AboutPage(d, vm.notes, Modifier.fillMaxSize().padding(bottom = FsSpacing.ScreenBottom)) }
+        // Last, so the pages above keep their place when it arrives.
+        if (more.isNotEmpty()) add {
+            MoreByPage(d.developerName.trim(), more, { id ->
+                vm.cameFrom = returnFocus.value
+                onOpenApp(id)
+                returnFocus.value = MORE_KEY + id
+            }, Modifier.fillMaxSize().padding(bottom = FsSpacing.ScreenBottom))
+        }
     })
 }
 
@@ -868,41 +897,45 @@ internal fun ScreenshotsPage(shots: List<String>, modifier: Modifier = Modifier)
     viewing?.let { ScreenshotViewer(shots, it, onClose = { viewing = null }) }
 }
 
-/** The last screenful: what changed in this version, when its developer says, and the app's facts. */
+/** The screenful under the first: the facts at a glance, what changed in this version, when its developer says, and the rest that's known. */
 @Composable
-internal fun AboutPage(d: AppDetail, notes: ReleaseNotes?, modifier: Modifier = Modifier) {
+internal fun AboutPage(d: AppDetail, notes: ReleaseNotes?, modifier: Modifier = Modifier, glance: List<GlanceFact> = emptyList()) {
     var reading by rememberSaveable(d.id) { mutableStateOf(false) }
     val notesFocus = remember { FocusRequester() }
     RestoreFocusOnClose(reading, notesFocus)
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(18.px)) {
-        if (notes != null) TonalSurface(
-            onClick = { reading = true },
-            modifier = Modifier.weight(1.2f).fillMaxHeight().focusRequester(notesFocus).testTag("notes-card"),
-            shape = FsShapes.Hero,
-            container = FsColors.SurfaceContainer,
-            focusedContainer = FsColors.SurfaceContainerHigh,
-            focusedScale = 1f, // fills the page: growing would cut it off
-        ) {
-            Column(Modifier.fillMaxSize().padding(28.px), verticalArrangement = Arrangement.spacedBy(FsSpacing.Sm)) {
-                CardTitle(t(R.string.whats_new), Icons.Rounded.NewReleases)
-                notesLine(d, notes)?.let { Text(it, style = FsType.Small, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                Text(notes.text, style = FsType.Body, overflow = TextOverflow.Ellipsis, maxLines = 40, modifier = Modifier.weight(1f, fill = false))
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(18.px)) {
+        if (glance.isNotEmpty()) GlanceBar(glance)
+        Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(18.px)) {
+            if (notes != null) TonalSurface(
+                onClick = { reading = true },
+                modifier = Modifier.weight(1.2f).fillMaxHeight().focusRequester(notesFocus).testTag("notes-card"),
+                shape = FsShapes.Hero,
+                container = FsColors.SurfaceContainer,
+                focusedContainer = FsColors.SurfaceContainerHigh,
+                focusedScale = 1f, // fills the page: growing would cut it off
+            ) {
+                Column(Modifier.fillMaxSize().padding(28.px), verticalArrangement = Arrangement.spacedBy(FsSpacing.Sm)) {
+                    CardTitle(t(R.string.whats_new), Icons.Rounded.NewReleases)
+                    notesLine(d, notes)?.let { Text(it, style = FsType.Small, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    Text(notes.text, style = FsType.Body, overflow = TextOverflow.Ellipsis, maxLines = 40, modifier = Modifier.weight(1f, fill = false))
+                }
             }
-        }
-        // Nothing to press here, but the remote has to be able to reach it.
-        var focused by remember { mutableStateOf(false) }
-        Column(
-            Modifier.weight(1f).fillMaxHeight().tonalCard(FsShapes.Hero, FsColors.SurfaceContainerLow)
-                .border(2.px, if (focused) FsColors.Accent else Color.Transparent, FsShapes.Hero)
-                .onFocusChanged { focused = it.isFocused }.focusable().testTag("information").padding(28.px),
-            verticalArrangement = Arrangement.spacedBy(16.px),
-        ) {
-            CardTitle(t(R.string.information), Icons.Rounded.Info)
-            WholeItems(gap = 14.px) {
-                appFacts(d).forEach { (label, value) ->
-                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.px)) {
-                        Text(t(label), style = FsType.Small.copy(color = FsColors.TextDim))
-                        Text(value, style = FsType.Body.copy(color = FsColors.Text), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            // Nothing to press here, but the remote has to be able to reach it.
+            var focused by remember { mutableStateOf(false) }
+            Column(
+                Modifier.weight(1f).fillMaxHeight().tonalCard(FsShapes.Hero, FsColors.SurfaceContainerLow)
+                    .border(2.px, if (focused) FsColors.Accent else Color.Transparent, FsShapes.Hero)
+                    .onFocusChanged { focused = it.isFocused }.focusable().testTag("information").padding(28.px),
+                verticalArrangement = Arrangement.spacedBy(16.px),
+            ) {
+                CardTitle(t(R.string.information), Icons.Rounded.Info)
+                WholeItems(gap = 14.px) {
+                    // Not twice: these are in the row above.
+                    appFacts(d).filter { glance.isEmpty() || it.first !in IN_GLANCE }.forEach { (label, value) ->
+                        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.px)) {
+                            Text(t(label), style = FsType.Small.copy(color = FsColors.TextDim))
+                            Text(value, style = FsType.Body.copy(color = FsColors.Text), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
                     }
                 }
             }
@@ -910,6 +943,8 @@ internal fun AboutPage(d: AppDetail, notes: ReleaseNotes?, modifier: Modifier = 
     }
     if (reading && notes != null) NotesDialog(d, notes, onClose = { reading = false })
 }
+
+private val IN_GLANCE = setOf(R.string.info_developer, R.string.info_category, R.string.info_size)
 
 /** What is known about the app; a fact it doesn't have is left out. */
 internal fun appFacts(d: AppDetail): List<Pair<Int, String>> = listOfNotNull(

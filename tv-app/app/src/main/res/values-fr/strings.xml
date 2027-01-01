@@ -478,4 +478,16 @@
     <string name="log_devices">Appareils ayant une appli que vous avez publiée</string>
     <string name="log_note">Préparé sur cette TV. Seules comptent les applis encore installées ou encore en favori.</string>
     <string name="log_empty">Un mois calme en mer. Installez une appli ou mettez-la en favori et elle apparaîtra ici.</string>
+
+    <!-- The row of facts, replies and more from a developer (decision 0043) -->
+    <string name="glance_ratings">Notes</string>
+    <string name="glance_none">Aucune</string>
+    <string name="glance_downloads">Téléchargements</string>
+    <string name="glance_through">Via FreeSail</string>
+    <string name="glance_by_rating">Selon les notes</string>
+    <string name="glance_place">N° %1$s</string>
+    <string name="glance_size">Taille</string>
+    <string name="more_from">Plus de %1$s</string>
+    <string name="reply_developer">Réponse du développeur</string>
+    <string name="reply_poster">Réponse de la personne qui a publié cette app</string>
 </resources>

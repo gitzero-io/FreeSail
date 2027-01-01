@@ -1,5 +1,7 @@
 package app.freesail.tv.ui
 
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.layout.widthIn
@@ -72,7 +74,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 /** "128 ratings". */
-private fun ratingsText(count: Int): String = if (count == 1) t(R.string.rating_one) else t(R.string.ratings_n, formatCount(count))
+internal fun ratingsText(count: Int): String = if (count == 1) t(R.string.rating_one) else t(R.string.ratings_n, formatCount(count))
 
 /** "★ 4.6", with "· 128 ratings" when [count] is given. Nothing while nobody has rated the app. */
 @Composable
@@ -390,6 +392,28 @@ private fun ReviewRow(r: Review, own: Boolean, modifier: Modifier, onClick: () -
                 if (own) Text(t(R.string.your_review), style = FsType.Small.copy(fontWeight = FontWeight(600), color = FsColors.Accent))
             }
             Text(r.body, style = FsType.Small.copy(color = FsColors.Text), maxLines = 3, overflow = TextOverflow.Ellipsis)
+            // Pressing your own review changes it, so there a long answer has to fit here.
+            ReviewReply(r, FsType.Small, maxLines = if (own) 12 else 3)
+        }
+    }
+}
+
+/** What the developer, or whoever posted the app, answered (decision 0043). Nothing without an answer. */
+@Composable
+private fun ReviewReply(r: Review, style: TextStyle, maxLines: Int = Int.MAX_VALUE) {
+    val text = r.reply ?: return
+    Row(Modifier.padding(top = 4.px).height(IntrinsicSize.Min).testTag("reply-${r.id}"), horizontalArrangement = Arrangement.spacedBy(12.px)) {
+        Box(Modifier.width(3.px).fillMaxHeight().background(FsColors.Accent, FsShapes.Pill))
+        Column(verticalArrangement = Arrangement.spacedBy(3.px)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.px)) {
+                Text(
+                    t(if (r.replyBy == "developer") R.string.reply_developer else R.string.reply_poster),
+                    style = FsType.Small.copy(fontWeight = FontWeight(600), color = FsColors.TextNav), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                r.repliedAt?.let { Text(ageLabel(it), style = FsType.Small) }
+            }
+            Text(text, style = style.copy(color = FsColors.Text), maxLines = maxLines, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -421,7 +445,10 @@ internal fun ReadReviewDialog(r: Review, report: suspend (ReviewReportReason) ->
                 if (r.verified) Icon(Icons.Rounded.HowToReg, contentDescription = t(R.string.badge_user), tint = FsColors.Accent, modifier = Modifier.size(16.px))
                 Text(ageLabel(r.updatedAt), style = FsType.Small)
             }
-            DialogBody { Text(r.body, style = FsType.Body.copy(color = FsColors.Text)) }
+            DialogBody(verticalArrangement = Arrangement.spacedBy(16.px)) {
+                Text(r.body, style = FsType.Body.copy(color = FsColors.Text))
+                ReviewReply(r, FsType.Body)
+            }
             when (step) {
                 Reporting.Why -> Text(t(R.string.report_why), style = FsType.Label)
                 Reporting.Sent -> Text(t(R.string.report_sent), style = FsType.Label)

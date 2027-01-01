@@ -228,9 +228,15 @@ data class SearchHit(
     )
 }
 
-/** Someone's written review (app_reviews), with the name they gave, if any. [verified]: they're signed in with an account. */
+/**
+ * Someone's written review (app_reviews), with the name they gave, if any. [verified]: they're signed in with an account.
+ * [reply]: the answer of whoever the app belongs to (decision 0043); [replyBy] says who that is, like app_badge.
+ */
 @Serializable
-data class Review(val id: String, val stars: Int, val body: String, val updatedAt: String, val author: String? = null, val verified: Boolean = false)
+data class Review(
+    val id: String, val stars: Int, val body: String, val updatedAt: String, val author: String? = null, val verified: Boolean = false,
+    val reply: String? = null, val repliedAt: String? = null, val replyBy: String? = null,
+)
 
 /** How many reviews gave this many stars (review_breakdown). */
 @Serializable
