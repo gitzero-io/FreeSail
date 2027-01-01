@@ -8,3 +8,5 @@
 .report.rev { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 10px; } .report.rev[hidden] { display:none; } .report.rev .when { margin-left:auto; } .report.rev p { flex-basis:100%; margin:0; padding:0; }
 .split5 { flex:1; display:grid; gap:4px; } .split5 > div { display:flex; align-items:center; gap:10px; font-size:13px; color:var(--fs-text-3); } .split5 span { width:9px; }
 .split5 i { flex:1; height:7px; border-radius:var(--r-full); background:var(--fs-surface-4); overflow:hidden; } .split5 b { display:block; height:100%; border-radius:var(--r-full); background:var(--fs-star); }
+.reply { flex-basis:100%; display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 10px; margin-top:8px; } .reply > p { white-space:normal; } .reply > textarea { width:100%; box-sizing:border-box; } .reply .line { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; flex-basis:100%; }
+.reply:has(> b) { padding:10px 14px; border-left:3px solid var(--fs-primary); border-radius:var(--r-sm); background:var(--fs-surface-2); } .reply > b { font-size:14px; } .reply > m3e-button { margin-left:-16px; }

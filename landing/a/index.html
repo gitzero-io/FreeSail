@@ -16,7 +16,7 @@
      tags and card (scripts/share/build.mjs, run on gh-pages). -->
 <script src="../js/look.js?v=1"></script>
 <link rel="stylesheet" href="../css/fs.css?v=3">
-<link rel="stylesheet" href="../css/reviews.css?v=2">
+<link rel="stylesheet" href="../css/reviews.css?v=3">
 <link rel="stylesheet" href="../css/shots.css?v=2">
 <style>
   /* Page layout. Tokens, buttons, fields, chips, states and motion: ../css/fs.css */
@@ -73,7 +73,7 @@
       <img id="icon" alt="">
       <div><h1 id="name"></h1><span id="dev"></span></div>
     </div>
-    <div class="stats"><span id="likes" class="likes"></span><span id="work"></span><a id="torate" href="#reviews">Rate it</a><a id="scan" class="scan" target="_blank" rel="noopener noreferrer" title="See the VirusTotal report" hidden></a></div>
+    <div class="stats"><span id="likes" class="likes"></span><span id="dls" hidden></span><span id="work"></span><a id="torate" href="#reviews">Rate it</a><a id="scan" class="scan" target="_blank" rel="noopener noreferrer" title="See the VirusTotal report" hidden></a></div>
     <p id="desc" class="desc"></p>
     <div id="tags" class="tags"></div>
     <div id="shots"></div>
@@ -101,7 +101,7 @@
   </div>
 </main>
 <script src="../js/session.js?v=4"></script>
-<script src="../js/reviews.js?v=2"></script>
+<script src="../js/reviews.js?v=3"></script>
 <script src="../js/shots.js?v=1"></script>
 <script>
 "use strict";
@@ -198,6 +198,8 @@ function render(a) {
   $("dev").textContent = a.developer_name ? "By " + a.developer_name : "";
   $("likes").textContent = "♥ " + count(a.like_count || 0) + (a.like_count === 1 ? " favorite" : " favorites");
   score(a);
+  // Everything downloaded through FreeSail (decision 0043).
+  rest("/rest/v1/rpc/app_downloads", { p_app_id: a.id }).then(function (n) { if (n) { $("dls").textContent = many(n, "download"); $("dls").hidden = false; } }).catch(function () {});
   // The file's own page on VirusTotal, once its scan has finished (decision 0028).
   var f = a.latest || {}, done = (f.scan_status === "clean" || f.scan_status === "unknown") && /^[0-9a-f]{64}$/.test(f.file_sha256 || "");
   if (done) {

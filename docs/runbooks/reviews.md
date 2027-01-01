@@ -19,6 +19,9 @@ commit;
 
 Either one settles the review's open reports.
 
+**Replies** (decision 0043): each new one sends a phone alert ("FreeSail: reply to a review"). Read it on the app's page.
+To take one away, as the service role like above: `select public.remove_review_reply('<review_id>');`
+
 To take out a fake rating altogether, delete its row from `public.reviews`; the average follows.
 
 If one app's average moves suddenly, look at when its ratings came in and how old the accounts are:
