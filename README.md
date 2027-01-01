@@ -4,7 +4,8 @@
 
 # FreeSail
 
-A community app store for Android TV and Google TV, plus phone apps, web games and browser extensions.
+A community software hub where people discover, share and install apps, games, tools and more.
+The FreeSail app runs on Android TV and Google TV. You'll also find apps for phones and computers, web games and browser extensions.
 New Android apps are scanned with VirusTotal before they're listed.
 
 Anyone can post a sideloadable app (by APK link, GitHub repo or upload) and get a short numeric
