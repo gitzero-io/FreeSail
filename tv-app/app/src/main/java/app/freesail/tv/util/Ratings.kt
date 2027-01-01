@@ -33,9 +33,13 @@ fun formatRating(avg: Double): String = String.format(Lang.locale, "%.1f", avg)
  */
 fun topRated(apps: List<AppSummary>, limit: Int): List<AppSummary> = apps
     .filter { it.ratingCount > 0 && (it.ratingAvg ?: 0.0) >= TOP_RATED_MIN }
-    .sortedWith(compareByDescending<AppSummary> { (it.ratingAvg!! * it.ratingCount + START_STARS * START_REVIEWS) / (it.ratingCount + START_REVIEWS) }
-        .thenByDescending { it.ratingCount }.thenByDescending { it.likeCount }.thenBy { it.name })
+    .sortedWith(BY_RATING)
     .take(limit)
+
+/** Best rated first, as [topRated] explains; unrated apps come last. */
+internal val BY_RATING: Comparator<AppSummary> =
+    compareByDescending<AppSummary> { if (it.ratingCount == 0) 0.0 else ((it.ratingAvg ?: 0.0) * it.ratingCount + START_STARS * START_REVIEWS) / (it.ratingCount + START_REVIEWS) }
+        .thenByDescending { it.ratingCount }.thenByDescending { it.likeCount }.thenBy { it.name }
 
 private const val TOP_RATED_MIN = 3.5
 private const val START_STARS = 3.5

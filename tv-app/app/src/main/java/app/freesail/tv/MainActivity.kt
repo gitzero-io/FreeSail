@@ -530,7 +530,7 @@ class MainActivity : ComponentActivity() {
                                     when (val top = entry.route) {
                                         is Route.App -> {
                                             RouteOwner(nav, entry, application) {
-                                                val page = @Composable { AppScreen(top.id, top.install, onBack = back, needsSetup = { nav.push(Route.Setup) }, adult = top.adult) }
+                                                val page = @Composable { AppScreen(top.id, top.install, onBack = back, needsSetup = { nav.push(Route.Setup) }, adult = top.adult, onOpenApp = if (top.adult) openAdult else open) }
                                                 if (top.adult) AdultOnly(itemKey == screenKey, back, page) else page()
                                             }
                                         }

@@ -30,6 +30,7 @@ interface CatalogSource {
     suspend fun versions(appId: String): List<Version> = emptyList()
     suspend fun appSource(appId: String): SourceInfo?
     suspend fun appBadge(appId: String): PosterBadge? = null
+    suspend fun appDownloads(appId: String): Int? = null
     suspend fun adultApps(): List<AppSummary> = emptyList()
     suspend fun adultApp(id: String): AppDetail? = null
     /** Written reviews, newest first; [after] is the last one of the page before. */
@@ -113,6 +114,7 @@ class CatalogRepository(
     suspend fun versions(appId: String): List<Version> = api.versions(appId)
     suspend fun appSource(appId: String): SourceInfo? = api.appSource(appId)
     suspend fun appBadge(appId: String): PosterBadge? = api.appBadge(appId)
+    suspend fun appDownloads(appId: String): Int? = api.appDownloads(appId)
 
     /** The 18+ apps. Their pages are never cached: nothing of them stays in memory once locked. */
     suspend fun adultApps(): List<AppSummary> = api.adultApps()

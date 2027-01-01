@@ -1,7 +1,7 @@
 # 0043: Replies to reviews, a download count, and the row of facts
 
 **Decided:** 2027-01-01, asked for by the owner. Migration: `20270101002000_review_replies_and_downloads.sql`.
-Database and website; the TV app doesn't show any of it yet.
+Database and website since 2027-01-01; the TV app from 0.18.0 (see the end).
 
 ## Replies
 - **Who:** whoever the app belongs to, signed in with GitHub. With the badge it says "Reply from the developer", else
@@ -32,3 +32,10 @@ Under the top of each app's page, like the App Store's: ratings, downloads, cate
 ## More from this developer
 At the bottom of an app's page: other apps with the same developer's name. The name is what the poster typed, so it is a hint and
 no proof; the badge is. Names FreeSail made up for posters ("user-1a2b3c4d") are left out.
+
+## On the TV (0.18.0)
+- The first screen of an app's page has no room for the row, so it's one press down, above What's new and Information. Screenshots,
+  reviews and the developer's other apps follow: the App Store's order. Facts in the row aren't repeated under Information.
+- Replies can be read on the TV, and written only on the website: a TV's account isn't the one that posted the app.
+- The place in the category is counted among the apps with an APK, which is all the TV app knows. The website counts every app.
+- Back from one of the developer's other apps returns to its card, and Back again to where the first app was opened.
