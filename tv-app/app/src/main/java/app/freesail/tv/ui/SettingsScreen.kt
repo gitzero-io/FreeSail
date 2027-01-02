@@ -1,5 +1,12 @@
 package app.freesail.tv.ui
 
+import app.freesail.tv.update.UpdateNotification
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
+import android.os.Build
+import android.Manifest
 import android.app.ActivityManager
 import android.content.Context
 import androidx.compose.foundation.BorderStroke
@@ -214,6 +221,9 @@ fun SettingsScreen(onAdult: () -> Unit = {}, onLinkTv: () -> Unit = {}) {
                 SettingSwitch(Icons.AutoMirrored.Rounded.VolumeUp, t(R.string.sounds_bell), t(R.string.sounds_text), bells.on, bells::change, Modifier.testTag("sounds"))
             }
 
+            // ---- Notifications about updates
+            Section(t(R.string.notices), Icons.Rounded.Notifications) { NoticesSetting() }
+
             // ---- Dark or light
             Section(t(R.string.look), Icons.Rounded.Contrast) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(10.px), verticalArrangement = Arrangement.spacedBy(10.px)) {
@@ -270,6 +280,26 @@ fun SettingsScreen(onAdult: () -> Unit = {}, onLinkTv: () -> Unit = {}) {
             }
         }
     }
+}
+
+/** The notification about updates. On only if Android allows it too; turning it on asks Android. */
+@Composable
+private fun NoticesSetting() {
+    val context = LocalContext.current
+    val notices = Services.notices
+    var allowed by remember { mutableStateOf(UpdateNotification.allowed(context)) }
+    var refused by remember { mutableStateOf(false) }
+    LifecycleResumeEffect(Unit) { allowed = UpdateNotification.allowed(context); onPauseOrDispose { } }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed = it; refused = !it }
+    SettingSwitch(
+        Icons.Rounded.Notifications, t(R.string.notices_title_setting), t(R.string.notices_text), notices.on && allowed,
+        onChange = { on ->
+            notices.change(on)
+            if (on && !allowed) if (Build.VERSION.SDK_INT >= 33) ask.launch(Manifest.permission.POST_NOTIFICATIONS) else refused = true
+        },
+        Modifier.testTag("notices"),
+    )
+    if (refused && !allowed) Text(t(R.string.notices_refused), style = FsType.Small)
 }
 
 /** Installing without Android's question (decision 0038), and what is still missing for it. */

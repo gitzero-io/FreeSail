@@ -130,6 +130,15 @@
     <string name="sounds">Sons</string>
     <string name="sounds_bell">Cloche de bateau</string>
     <string name="sounds_text">Un coup quand un téléchargement est terminé, deux quand il y a des mises à jour. Seulement quand FreeSail est ouvert.</string>
+    <string name="notices">Notifications</string>
+    <string name="notices_title_setting">M\'avertir des mises à jour</string>
+    <string name="notices_text">Vérifie une fois par jour, même quand FreeSail est fermé. Rien ne s\'installe tout seul.</string>
+    <string name="notices_refused">Android ne l\'autorise pas. Active les notifications de FreeSail dans les paramètres Android.</string>
+    <string name="notices_channel">Mises à jour</string>
+    <plurals name="notices_title">
+        <item quantity="one">%1$s mise à jour disponible</item>
+        <item quantity="other">%1$s mises à jour disponibles</item>
+    </plurals>
     <string name="this_tv">Cette TV</string>
     <string name="this_tv_text">Sans connexion. Favoris, notes et apps restent sur cette TV.</string>
     <string name="reset_data">Réinitialiser l\'appli</string>

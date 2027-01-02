@@ -130,6 +130,15 @@
     <string name="sounds">Töne</string>
     <string name="sounds_bell">Schiffsglocke</string>
     <string name="sounds_text">Ein Glockenschlag, wenn ein Download fertig ist, zwei bei neuen Updates. Nur solange FreeSail geöffnet ist.</string>
+    <string name="notices">Benachrichtigungen</string>
+    <string name="notices_title_setting">Über Updates informieren</string>
+    <string name="notices_text">Sucht einmal am Tag, auch wenn FreeSail geschlossen ist. Nichts wird von selbst installiert.</string>
+    <string name="notices_refused">Android erlaubt es nicht. Schalte die Benachrichtigungen für FreeSail in den Android-Einstellungen ein.</string>
+    <string name="notices_channel">Updates</string>
+    <plurals name="notices_title">
+        <item quantity="one">%1$s Update verfügbar</item>
+        <item quantity="other">%1$s Updates verfügbar</item>
+    </plurals>
     <string name="this_tv">Dieser Fernseher</string>
     <string name="this_tv_text">Keine Anmeldung. Favoriten, Bewertungen und Apps bleiben auf diesem TV.</string>
     <string name="reset_data">App-Daten zurücksetzen</string>

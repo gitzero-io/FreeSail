@@ -1,5 +1,14 @@
 package app.freesail.tv
 
+import app.freesail.tv.util.updatesOnTv
+import app.freesail.tv.util.UpdateNotices
+import app.freesail.tv.update.asUpdate
+import app.freesail.tv.update.UpdateNotification
+import app.freesail.tv.update.UpdateCheckJob
+import androidx.activity.result.contract.ActivityResultContracts
+import android.os.Build
+import android.content.Intent
+import android.Manifest
 import app.freesail.tv.ui.ReturnFocusScope
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import android.app.Application
@@ -61,14 +70,12 @@ import app.freesail.tv.install.ApkFiles
 import app.freesail.tv.install.ApkInstaller
 import app.freesail.tv.install.InstallCoordinator
 import app.freesail.tv.install.Installed
-import app.freesail.tv.install.InstallState
 import app.freesail.tv.install.BuildCodes
 import app.freesail.tv.install.InstalledApps
 import app.freesail.tv.install.PackageChanges
 import app.freesail.tv.install.PendingInstalls
 import app.freesail.tv.install.ShizukuInstalls
 import app.freesail.tv.install.installFailureText
-import app.freesail.tv.install.installState
 import app.freesail.tv.install.pendingInstallsStore
 import app.freesail.tv.ui.ADULT_OPEN
 import app.freesail.tv.ui.AdultOnly
@@ -161,6 +168,8 @@ object Services {
     lateinit var shizuku: ShizukuInstalls
     /** The two sounds. */
     lateinit var bells: Bells
+    /** Android's notification about updates, while FreeSail is closed. */
+    lateinit var notices: UpdateNotices
     private lateinit var app: Application
 
     /** Outlives the screens: opening an app leaves FreeSail while the count is still on its way. */
@@ -246,6 +255,13 @@ class FreeSailApplication : Application() {
             reportChanged = { versionId -> Services.api.reportSourceChanged(versionId) },
         )
         Services.bells = Bells(PrefsLockStore(this, "bells")) { sound -> bellScope.launch { Bells.play(this@FreeSailApplication, sound) } }
+        Services.notices = UpdateNotices(
+            PrefsLockStore(this, "notices"),
+            show = { names -> UpdateNotification.show(this, names) },
+            hide = { UpdateNotification.hide(this) },
+            schedule = { on -> UpdateCheckJob.schedule(this, on) },
+        )
+        UpdateCheckJob.schedule(this, Services.notices.on)
         Services.installs.onDownloaded = Services.bells::downloaded
         Services.updates.onDownloaded = Services.bells::downloaded
         Services.installs.onSelfFailure = Services.updates::installFailed
@@ -290,6 +306,17 @@ class MainActivity : ComponentActivity() {
         internal var hasPlayedLaunchReveal = false
     }
 
+    /** Came from the notification about updates: show the installed apps. */
+    private var openUpdates by mutableStateOf(false)
+
+    /** Android's question about notifications. The answer needs nothing here: Settings reads it from Android. */
+    private val askNotices = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.getBooleanExtra(UpdateNotification.OPEN_UPDATES, false)) openUpdates = true
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
@@ -297,6 +324,7 @@ class MainActivity : ComponentActivity() {
         Sizing.update(resources.configuration)
         Lang.refresh() // the TV's language may have changed
         Look.refresh(this)
+        if (savedInstanceState == null) openUpdates = intent.getBooleanExtra(UpdateNotification.OPEN_UPDATES, false)
         // Once a day at most (and only if turned on in Settings): is there a newer FreeSail?
         lifecycleScope.launch { Services.updates.checkIfDue() }
         setContent {
@@ -389,6 +417,14 @@ class MainActivity : ComponentActivity() {
             if (nav.top?.route == Route.Settings) returnFocus.value = ADULT_OPEN // back on the button that opened it
         }
 
+        LaunchedEffect(openUpdates) {
+            if (!openUpdates) return@LaunchedEffect
+            openUpdates = false
+            nav.clear()
+            myAppsTab = MyAppsTab.Installed
+            tab = Tab.MyApps
+        }
+
         // News at the start, one thing at a time: earned miles, a developer's note, last month's log. The rest waits for the next start.
         LaunchedEffect(launching) {
             if (launching) return@LaunchedEffect
@@ -402,11 +438,12 @@ class MainActivity : ComponentActivity() {
             if (launching || onTv == null) return@LaunchedEffect
             delay(1_500) // the checks finish one after another: one sound for all of them
             val apps = try { Services.catalog.allApps() } catch (e: CancellationException) { throw e } catch (_: Exception) { return@LaunchedEffect }
-            val updates = apps.mapNotNull { a ->
-                val latest = a.latest?.versionCode ?: return@mapNotNull null
-                "${a.packageName} $latest".takeIf { installState(onTv[a.packageName], latest, a.certSha256) == InstallState.UpdateAvailable }
+            val updates = updatesOnTv(apps, onTv) + listOfNotNull(own?.asUpdate())
+            Services.bells.updates(updates.map { it.key }.toSet())
+            Services.notices.seen(updates)
+            if (updates.isNotEmpty() && Build.VERSION.SDK_INT >= 33 && !UpdateNotification.allowed(this@MainActivity) && Services.notices.mayAsk()) {
+                askNotices.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
-            Services.bells.updates((updates + listOfNotNull(own?.let { "freesail ${it.versionCode}" })).toSet())
         }
 
         // Apps sent from a linked phone or computer. Asked for only while FreeSail is on screen.

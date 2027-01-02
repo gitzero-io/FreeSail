@@ -130,6 +130,15 @@
     <string name="sounds">Suoni</string>
     <string name="sounds_bell">Campana di bordo</string>
     <string name="sounds_text">Un rintocco quando un download è finito, due quando ci sono aggiornamenti. Solo con FreeSail aperto.</string>
+    <string name="notices">Notifiche</string>
+    <string name="notices_title_setting">Avvisami degli aggiornamenti</string>
+    <string name="notices_text">Controlla una volta al giorno, anche con FreeSail chiuso. Niente si installa da solo.</string>
+    <string name="notices_refused">Android non lo permette. Attiva le notifiche di FreeSail nelle impostazioni di Android.</string>
+    <string name="notices_channel">Aggiornamenti</string>
+    <plurals name="notices_title">
+        <item quantity="one">%1$s aggiornamento disponibile</item>
+        <item quantity="other">%1$s aggiornamenti disponibili</item>
+    </plurals>
     <string name="this_tv">Questa TV</string>
     <string name="this_tv_text">Nessun accesso. Preferite, valutazioni e app restano su questa TV.</string>
     <string name="reset_data">Azzera i dati dell\'app</string>

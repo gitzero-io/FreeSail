@@ -131,6 +131,15 @@
     <string name="sounds">Sounds</string>
     <string name="sounds_bell">Ship\'s bell</string>
     <string name="sounds_text">One bell when a download is done, two when there are updates. Only while FreeSail is open.</string>
+    <string name="notices">Notifications</string>
+    <string name="notices_title_setting">Tell me about updates</string>
+    <string name="notices_text">Checks once a day, also while FreeSail is closed. Nothing installs by itself.</string>
+    <string name="notices_refused">Android doesn\'t allow it. Turn on notifications for FreeSail in Android\'s settings.</string>
+    <string name="notices_channel">Updates</string>
+    <plurals name="notices_title">
+        <item quantity="one">%1$s update available</item>
+        <item quantity="other">%1$s updates available</item>
+    </plurals>
     <string name="this_tv">This TV</string>
     <string name="this_tv_text">No sign-in. Favorites, ratings and posted apps stay on this TV.</string>
     <string name="reset_data">Reset app data</string>
