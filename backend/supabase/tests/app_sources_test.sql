@@ -38,7 +38,7 @@ select is((select kind || ' ' || check_interval::text || ' ' || coalesce(last_se
 select is((select count(*)::int from public.app_sources s join public.apps a on a.id = s.app_id
   where a.source_type not in ('apk_url', 'github')), 0, 'no source for any uploaded app');
 select is((select count(*)::int from public.app_sources s join public.apps a on a.id = s.app_id
-  where a.package_name in ('tv.emby.embyatv', 'org.videolan.vlc', 'org.xbmc.kodi')), 0, 'other versioned links are not tracked yet');
+  where a.package_name in ('tv.emby.embyatv', 'org.videolan.vlc', 'org.xbmc.kodi') and s.kind = 'url_rolling'), 3, 'other versioned links are followed too (decision 0044)');
 
 -- ---------------------------------------------------------------- test apps
 -- Live apps of our own; the seeded sources are paused so claims are predictable.
@@ -57,6 +57,7 @@ declare a uuid; v uuid; begin
   insert into t (k, app, ver) values (key, a, v);
 end $$;
 create function pg_temp.src(key text, kind text, locator text, seen text) returns void language sql as $$
+  delete from public.app_sources where app_id = (select app from t where k = key);   -- its own source instead (decision 0044)
   insert into public.app_sources (app_id, kind, locator, last_seen) select app, kind, locator, seen from t where k = key;
   update t set src = (select id from public.app_sources where app_id = t.app) where k = key;
 $$;
@@ -76,7 +77,7 @@ select pg_temp.app('off', 'live', 'github');     select pg_temp.src('off', 'gith
 update public.app_sources set enabled = false where id = (select src from t where k = 'off');
 select pg_temp.app('later', 'live', 'github');   select pg_temp.src('later', 'github_release', 'org/later', 'v1');
 update public.app_sources set next_check_at = now() + interval '1 hour' where id = (select src from t where k = 'later');
-select pg_temp.app('none', 'live', 'apk_url');
+select pg_temp.app('none', 'live', 'apk_url');   delete from public.app_sources where app_id = (select app from t where k = 'none');
 select pg_temp.app('up', 'live', 'upload');
 
 select throws_ok(format($q$insert into public.app_sources (app_id, kind, locator) values (%L, 'url_rolling', 'https://example.org/a.apk')$q$,

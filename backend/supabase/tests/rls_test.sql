@@ -242,11 +242,14 @@ select results_eq(
      where p.pronamespace = 'public'::regnamespace
        and has_function_privilege('authenticated', p.oid, 'execute')
      order by 1 $$,
-  array['adult_app', 'adult_apps', 'answer_tv_send', 'app_badge', 'app_claim', 'app_claims_waiting', 'app_downloads', 'app_list', 'app_reviews', 'app_source', 'approve_app_claim', 'approve_post', 'bottles', 'catalog_app', 'catalog_apps', 'claim_referral', 'community_picks', 'credit_share', 'developer_candidates', 'earn_install',
-        'forget_tv', 'hide_note', 'is_moderator', 'is_pattern_code', 'is_public_app', 'is_reserved_code', 'leaderboard', 'lighthouse', 'link_tv', 'lookup_code', 'lookup_codes', 'mark_active', 'may_reply', 'moderate_review', 'my_app_stats', 'my_bottles', 'my_developer_claims', 'my_miles', 'my_posts',
-        'my_review', 'my_tv_links', 'normalize_name', 'other_systems_open', 'post_pairing_status', 'rate_app', 'recent_reports', 'record_app_event', 'record_share', 'refuse_app_claim', 'reject_post', 'remove_app', 'remove_bottle', 'remove_review_reply', 'reply_to_review', 'report_app',
-        'report_review', 'report_source_changed', 'reported_apps', 'reported_reviews', 'review_breakdown', 'save_app_list', 'search_apps', 'search_fold', 'search_key', 'send_bottle', 'send_to_tv', 'start_note_pairing', 'start_post_pairing',
-        'start_review_pairing', 'start_tv_link', 'stop_app_list', 'top_sharers', 'tv_inbox', 'tv_linked', 'unlink_tv', 'unverify_developer', 'verify_developer'],
+  array['adult_app', 'adult_apps', 'answer_tv_send', 'app_badge', 'app_claim', 'app_claims_waiting', 'app_downloads', 'app_list', 'app_reviews', 'app_source', 'approve_app_claim', 'approve_post', 'bottles',
+        'catalog_app', 'catalog_apps', 'check_app_now', 'claim_referral', 'community_picks', 'credit_share', 'developer_candidates', 'earn_install', 'forget_tv', 'hide_note', 'is_moderator',
+        'is_pattern_code', 'is_public_app', 'is_reserved_code', 'leaderboard', 'lighthouse', 'link_tv', 'lookup_code', 'lookup_codes', 'mark_active', 'may_reply', 'moderate_review', 'my_app_stats',
+        'my_bottles', 'my_developer_claims', 'my_miles', 'my_posts', 'my_review', 'my_tv_links', 'normalize_name', 'other_systems_open', 'post_pairing_status', 'publish_updates', 'rate_app',
+        'recent_reports', 'record_app_event', 'record_share', 'refuse_app_claim', 'reject_post', 'remove_app', 'remove_bottle', 'remove_review_reply', 'reply_to_review', 'report_app', 'report_review',
+        'report_source_changed', 'reported_apps', 'reported_reviews', 'review_breakdown', 'save_app_list', 'search_apps', 'search_fold', 'search_key', 'send_bottle', 'send_to_tv', 'skip_updates',
+        'start_note_pairing', 'start_post_pairing', 'start_review_pairing', 'start_tv_link', 'stop_app_list', 'top_sharers', 'tv_inbox', 'tv_linked', 'unlink_tv', 'unverify_developer', 'update_center',
+        'verify_developer'],
   'signed-in users can additionally call only moderation (role checked inside), sharing, pairing and recheck functions, and read their own posts and the numbers of their own apps'
 );
 

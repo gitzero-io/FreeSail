@@ -44,6 +44,7 @@ declare a uuid; v uuid; c text := md5(key) || md5(key); begin
     'clean', 0, now(), 'https://www.virustotal.com/gui/file/' || md5(key || 'f') || md5(key || 'f'), 'live')
   returning id into v;
   update public.apps set status = 'live' where id = a;
+  delete from public.app_sources where app_id = a;   -- its own source instead (decision 0044)
   insert into public.app_sources (app_id, kind, locator, asset_name, last_seen) values (a, 'github_release', 'o/' || key, 'app-1.apk', 'v1');
   insert into t values (key, a, v, (select id from public.app_sources where app_id = a), c);
 end $$;
