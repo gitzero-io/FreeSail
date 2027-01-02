@@ -1,3 +1,21 @@
+# Updates
+
+**Every day:** open https://gitzero-io.github.io/FreeSail/updates/ and sign in with GitHub (a moderator's account).
+Pick what should go live and choose **Publish**. **Skip** puts this one version aside; the next one is offered again.
+A push message comes once a day at 15:05 UTC when something is ready or broke ([decision 0044](../decisions/0044-updates-for-everything.md)).
+
+| On the page | What to do |
+|---|---|
+| Ready to publish | Scanned clean, same developer, higher version. Look at new permissions. |
+| Look closer | An engine objects (open the scan report), or the file changed name. Objected files can't be published here. |
+| Problems | The link is gone, the signer changed, or a release lacks the file. Find the new link, or take the entry down. |
+| Check by hand | The link never shows a new version (pixeldrain, Dropbox, a few sites). Look at the developer's page now and then. |
+
+A developer's site that changed its pages shows up under Problems as `site_no_version`: its rule is in
+`backend/supabase/functions/_shared/sites.ts`.
+
+Everything below is SQL, for when the page isn't enough.
+
 # Switching on the update tracker
 
 The tracker finds new versions of listed apps (decisions 0004 and 0005). Until it is started it only logs them.
@@ -41,8 +59,5 @@ update private.tracker_settings set tracker_user_id = null, updated_at = now(); 
 A bad version: `select private.withdraw_version('<version id>', '<reason>');` ([rollback](rollback.md)).
 
 ## Not followed
-Ente Auth and Thunderbird (their projects publish two apps in one place), and apps whose link names a version on the
-developer's own site, such as Kodi, VLC, Firefox and RetroArch.
-
-Apps somebody posts from GitHub or F-Droid are followed from the day they go live. To stop that for one, set
-`enabled = false` on its row in `app_sources`. Apps FreeSail adds still need a source in their migration.
+Uploads: their developers post the next version themselves. To stop following one app, set `enabled = false` on its row
+in `app_sources`. Every other live app gets its source by itself, also those added by a migration.

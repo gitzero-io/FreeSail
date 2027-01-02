@@ -26,13 +26,13 @@ select is(pg_temp.src('link'), 'github_release dev/link v2 a.apk', 'also when po
 select pg_temp.app('fd', 'https://f-droid.org/repo/org.fo.fd_12.apk', 'apk_url');
 select is(pg_temp.src('fd'), 'fdroid org.fo.fd 12', 'an F-Droid app too');
 select pg_temp.app('fdother', 'https://f-droid.org/repo/org.somebody.else_12.apk', 'apk_url');
-select is(pg_temp.src('fdother'), null, 'not another app''s F-Droid page');
+select is(pg_temp.src('fdother'), 'url_rolling https://f-droid.org/repo/org.somebody.else_12.apk', 'another app''s F-Droid page isn''t, only the file');
 select pg_temp.app('site', 'https://example.org/app.apk', 'apk_url');
-select is(pg_temp.src('site'), null, 'other links have nothing to follow');
+select is(pg_temp.src('site'), 'url_rolling https://example.org/app.apk', 'other links by the file (decision 0044)');
 select pg_temp.app('up', 'https://github.com/dev/up/releases/download/v1/a.apk', 'upload');
 select is(pg_temp.src('up'), null, 'nor do uploads');
 select pg_temp.app('ours', 'https://github.com/dev/ours/releases/download/v1/a.apk', 'github', null);
-select is(pg_temp.src('ours'), null, 'apps FreeSail added get theirs by hand');
+select is(pg_temp.src('ours'), 'github_release dev/ours v1 a.apk', 'apps FreeSail added too (decision 0044)');
 select pg_temp.app('wait', 'https://github.com/dev/wait/releases/download/v1/a.apk', 'github', st => 'review');
 select is(pg_temp.src('wait'), null, 'not while in review');
 
