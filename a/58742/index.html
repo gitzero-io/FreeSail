@@ -14,14 +14,14 @@
 <meta property="og:url" content="https://gitzero-io.github.io/FreeSail/a/58742/">
 <meta property="og:title" content="Wiseplay on FreeSail">
 <meta property="og:description" content="Video player for your own files, links and playlists, with a TV layout. No content is included. Install it on your Android TV or Google TV with code 58742.">
-<meta property="og:image" content="https://gitzero-io.github.io/FreeSail/a/58742/card.jpg?v=49acf24c43">
+<meta property="og:image" content="https://gitzero-io.github.io/FreeSail/a/58742/card.jpg?v=efa3b16806">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Wiseplay on FreeSail">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Wiseplay on FreeSail">
 <meta name="twitter:description" content="Video player for your own files, links and playlists, with a TV layout. No content is included. Install it on your Android TV or Google TV with code 58742.">
-<meta name="twitter:image" content="https://gitzero-io.github.io/FreeSail/a/58742/card.jpg?v=49acf24c43">
+<meta name="twitter:image" content="https://gitzero-io.github.io/FreeSail/a/58742/card.jpg?v=efa3b16806">
 <base href="../">
 <!-- /share-meta -->
 <!-- Each live app also has a copy of this page at a/<code>/ with its own preview
@@ -30,6 +30,7 @@
 <link rel="stylesheet" href="../css/fs.css?v=3">
 <link rel="stylesheet" href="../css/reviews.css?v=3">
 <link rel="stylesheet" href="../css/shots.css?v=2">
+<link rel="stylesheet" href="../css/sharecard.css?v=1">
 <style>
   /* Page layout. Tokens, buttons, fields, chips, states and motion: ../css/fs.css */
   main { max-width:560px; margin:0 auto; padding:14px 20px calc(32px + env(safe-area-inset-bottom)); }
@@ -115,6 +116,7 @@
 <script src="../js/session.js?v=4"></script>
 <script src="../js/reviews.js?v=3"></script>
 <script src="../js/shots.js?v=1"></script>
+<script src="../js/sharecard.js?v=1"></script>
 <script>
 "use strict";
 // Same backend and public key as the TV app and the post page; the database rules
@@ -201,7 +203,9 @@ function loadReviews(a) {
   });
 }
 
+var shown;   // the app on this page
 function render(a) {
+  shown = a;
   document.title = a.name + " · FreeSail";
   var cover = img(a.cover_url);
   if (cover) { $("cover").src = cover; $("cover").hidden = false; }
@@ -228,18 +232,14 @@ function render(a) {
   show("app");
 }
 
-$("share").onclick = function () {
-  var text = $("name").textContent + " on FreeSail: type code " + CODE + " on your TV.";
-  if (navigator.share) navigator.share({ title: $("name").textContent, text: text, url: shareUrl() }).catch(function () {});
-  else $("copy").onclick();
-};
+// A card to save or share as a photo, or the link (../js/sharecard.js).
+$("share").onclick = function () { FS.shareCard(shown, { link: shareUrl().split("?")[0], ref: Promise.resolve(REF), img: img }); };
 $("copy").onclick = function () {
   var b = $("copy"), url = shareUrl();
   function done(ok) { b.textContent = ok ? "Link copied" : url; setTimeout(function () { b.textContent = "Copy link"; }, 2500); }
   if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { done(true); }, function () { done(false); });
   else done(false);
 };
-if (!navigator.share) $("share").hidden = true;
 
 (function load() {
   if (!CODE) { show("gone"); return; }
@@ -248,7 +248,7 @@ if (!navigator.share) $("share").hidden = true;
     // Not an Android app: the store knows the others, and says so if there's nothing. (Their own pages here are made a little later.)
     if (!hit) { location.replace("../store/index.html#/app/" + CODE); return new Promise(function () {}); }
     if (hit.kind !== "app") throw new Error("not found");
-    var sel = "id,name,developer_name,description,icon_url,cover_url,preview_urls,like_count,rating_avg,rating_count,tags,latest:versions!latest_version_id(file_sha256,scan_status)";
+    var sel = "id,short_code,tv_ready,name,developer_name,description,icon_url,cover_url,preview_urls,like_count,rating_avg,rating_count,tags,latest:versions!latest_version_id(file_sha256,scan_status)";
     // A page view for the poster's numbers (decision 0016); no id is sent or kept here.
     fetch(API + "/rest/v1/rpc/record_app_event", { method: "POST", keepalive: true, headers: { "apikey": KEY, "authorization": "Bearer " + KEY, "content-type": "application/json" },
       body: JSON.stringify({ p_app_id: hit.id, p_kind: "view" }) }).catch(function () {});
