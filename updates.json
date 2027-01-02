@@ -1,9 +1,9 @@
 {
-  "version_code": 24,
-  "version_name": "0.18.0",
-  "url": "https://github.com/gitzero-io/FreeSail/releases/download/v0.18.0/FreeSail.apk",
-  "sha256": "b3fae63b5ecb9fc01fe914e5d9ae8c2ae4f6b85a8a3c61130a7341699cab773e",
-  "size": 3252491,
-  "notes": "App pages now show downloads, place in the category and size at a glance, developers' replies to reviews, and more apps from the same developer. FreeSail picks the build that fits your TV, and a code sets up another TV with the same apps.",
+  "version_code": 25,
+  "version_name": "0.19.0",
+  "url": "https://github.com/gitzero-io/FreeSail/releases/download/v0.19.0/FreeSail.apk",
+  "sha256": "b63d789c58a8dad66c1c8426a838b1b11d4a8706351438d0d6c0adff81392290",
+  "size": 3276659,
+  "notes": "FreeSail can now tell you when an app on your TV has an update, even while it is closed. It checks once a day, and nothing installs by itself. You can turn this off in Settings, Notifications.",
   "min_sdk": 29
 }
