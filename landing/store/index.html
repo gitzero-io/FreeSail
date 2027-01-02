@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="../css/fs.css?v=3">
 <link rel="stylesheet" href="../css/reviews.css?v=3">
 <link rel="stylesheet" href="../css/shots.css?v=2">
+<link rel="stylesheet" href="../css/sharecard.css?v=1">
 <script type="module" src="../vendor/m3e.js?v=2"></script>
 <style>
   /* Store layout. Tokens, states and motion: ../css/fs.css. Controls are M3E components
@@ -415,6 +416,7 @@
 <script src="../js/session.js?v=4"></script>
 <script src="../js/reviews.js?v=3"></script>
 <script src="../js/shots.js?v=1"></script>
+<script src="../js/sharecard.js?v=1"></script>
 <script>
 "use strict";
 // ---- Backend: the hosted project and its public key (the same as the TV app's).
@@ -659,14 +661,10 @@ function rating(a) {
 }
 function many(n, one) { return count(n) + " " + one + (n === 1 ? "" : "s"); }
 function shareButton(a, cls) {   // cls "bar": for the bar above a game
-  // The app's page with its own link preview (scripts/share).
-  var onTv = !a.platforms || a.platforms.indexOf("android") >= 0;
-  var url = new URL("../a/" + a.short_code + "/", location.href.split(/[?#]/)[0]).href;
-  // Asked for now, because the share sheet has to open the moment you press.
-  FS.myRef().then(function (r) { if (r) url += "?ref=" + r; });
+  // A card to save or share as a photo (js/sharecard.js), or the link to the app's page with its own preview (scripts/share).
   return btn(cls === "bar" ? "text" : cls === "ghost" ? "outlined" : "tonal", cls === "bar" ? h("span", { class: "long", text: "Share" }) : "Share", { icon: "share", label: "Share " + a.name, onclick: function () {
-    if (navigator.share) navigator.share({ title: a.name, text: a.name + " on FreeSail" + (onTv && a.tv_ready !== false ? ": type code " + a.short_code + " on your TV." : ""), url: url }).then(shared).catch(function () {});
-    else if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { FSUI.toast("Link copied"); shared(); });
+    // An app's own page knows its category, not the group the card names.
+    FS.shareCard(Object.assign({}, a, { category_group: a.category_group || (groupOf(a.category) || [])[1] }), { link: new URL("../a/" + a.short_code + "/", location.href.split(/[?#]/)[0]).href, ref: FS.myRef(), img: img, shared: shared });
   } });
   // Counts toward miles, for who has an account here: signed in, or a guest who rated something. Nobody gets one for sharing.
   function shared() {
